@@ -110,7 +110,7 @@ function MB.placementBanner(m, data, owner, flips, directCount)
             local default = Rules.name("ascension") .. "!"
             if hasModifierAtLeast(board, data.suit, 3) then
                 parts[#parts + 1] = Catalog.text("rule_specific_pollination_pushes_a_cards_modifier_to_3_or_higher",
-                    default, { AscensionSuit = L.suitNames[data.suit] })
+                    default, { AscensionSuit = Rules.ENGLISH_SUITS[data.suit] })
             else
                 parts[#parts + 1] = default
             end

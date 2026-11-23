@@ -47,7 +47,7 @@ local function filterBar(parent, onChange)
     function bar:Refresh()
         stars:SetText(filter.stars and L.starCountFmt:format(filter.stars) or L.allStarsFilter)
         suit:SetText(filter.suit and L.suitFilterNames[filter.suit] or L.allSuitsFilter)
-        fav:SetText((filter.favorites and "|cffff4040\226\153\165|r " or "") .. L.favoritesFilter)
+        fav:SetText((filter.favorites and (ns.GLYPH.heart .. " ") or "") .. L.favoritesFilter)
         if filter.stars or filter.suit or filter.favorites then clear:Show() else clear:Hide() end
     end
     -- Each click moves to the next choice: All, 1-5 stars / All, each suit.

@@ -78,3 +78,9 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
 2. Close the window, start combat, type `/honeycomb`: chat says it'll open when combat
    ends, and it does.
 3. Take a flight path: the window pops up as you take off.
+
+## H. Spanish (optional)
+
+1. In the Battle.net launcher, set WoW's game language to Español and restart the game.
+2. Open Honeycomb: buttons, rules, banners and messages are in Spanish.
+3. Set the language back to English afterwards.

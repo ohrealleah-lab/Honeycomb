@@ -2,7 +2,7 @@
 WOW ?= /Applications/World of Warcraft
 FLAVORS ?= _forever_ _retail_
 
-.PHONY: test bench install cards textures banners package
+.PHONY: test bench install cards textures banners spanish package
 
 # Shared capture + AI vectors (Mac is the source of truth), then the whole addon in a
 # fake WoW, playing matches through its own click and drag handlers.
@@ -13,6 +13,7 @@ test:
 	luajit tests/smoke_decks.lua
 	luajit tests/smoke_helpers.lua
 	luajit tests/smoke_wowlife.lua
+	luajit tests/smoke_spanish.lua
 
 # A zip ready to upload to CurseForge/WowUp by hand: dist/Honeycomb-<version>.zip
 # holding the Honeycomb folder (-FS keeps an existing zip in sync). Nothing is uploaded.
@@ -33,6 +34,10 @@ cards:
 # Re-export the app's banner catalog.
 banners:
 	python3 tools/export_banners.py
+
+# Re-export the app's Spanish strings (WoW-only lines are in Locale/esES_wow.lua).
+spanish:
+	python3 tools/export_spanish.py
 
 # Redraw the card pictures (needs Pillow).
 textures:

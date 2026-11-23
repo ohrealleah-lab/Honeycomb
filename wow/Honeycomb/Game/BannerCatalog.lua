@@ -6,7 +6,7 @@ local Catalog = {}
 ns.BannerCatalog = Catalog
 
 Catalog.honeyMode = true       -- the Honey Mode option
-Catalog.spanish = false        -- stage 7: Spanish text
+Catalog.spanish = ns.SPANISH or false   -- WoW set to Spanish: the catalog's Spanish lines
 Catalog.random = function(n) return math.random(n) end
 Catalog.randomFloat = function() return math.random() end
 

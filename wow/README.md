@@ -8,8 +8,8 @@ Stages: [PLAN.md](PLAN.md). Mac is the source of truth for rules and behavior.
 (roulette, or picked/banned on the Rules screen), click or drag to play, the deal,
 capture flips and sounds, banners from the app's catalog, Hint, Undo, Quit Match,
 stealing a card after a win, Rematch, Manage Decks with the Deck Builder, Options and
-Stats. It hides and pauses in combat and pops up when a flight starts. Still to come:
-Spanish text.
+Stats. It hides and pauses in combat, pops up when a flight starts, and speaks Spanish
+when WoW is set to Spanish. All seven stages are built; in-game testing is next.
 
 ## Layout
 
@@ -18,6 +18,7 @@ Spanish text.
 | `Honeycomb/Core/Board.lua` | Rules engine, a port of `shared/Honeycomb/Models/HoneycombBoard.swift` |
 | `Honeycomb/Core/AI.lua` | Computer opponent and hint, a port of `HoneycombAI.swift` (WoW depths: Hard 4, Ultra Hard 5) |
 | `Honeycomb/Data/Cards.lua` | The fixed 552-card pool, **generated** by `make cards` (don't edit) |
+| `Honeycomb/Locale/` | English, Spanish (**generated** by `make spanish`), WoW-only Spanish lines, symbol fix-ups |
 | `Honeycomb/Data/Banners.lua` | The app's banner catalog, **generated** by `make banners` (don't edit) |
 | `Honeycomb/Game/` | Card lookups, saved data (`HoneycombDB`), rules and roulette, one match's flow, rematch/steal state, the frame-by-frame AI runner |
 | `Honeycomb/UI/` | Card drawing, the main window, Rules screen, Manage Decks, banners |

@@ -42,12 +42,16 @@ local function suitList(suits)
     return list
 end
 
+-- English suit names, used where the app keeps English in every language (the
+-- suit-specific Pollination/Smoked Out explanation and that banner's {AscensionSuit}).
+Rules.ENGLISH_SUITS = { S = "Spades", H = "Hearts", D = "Diamonds", C = "Clubs" }
+
 -- The rule's explanation; Pollination/Smoked Out name the suits once they're known.
 function Rules.explanation(rule, suits)
     if rule == Rules.NORMAL then return L.normalModeBanListTooltip end
     if (rule == "ascension" or rule == "descension") and suits and next(suits) then
         local names = {}
-        for _, s in ipairs(suitList(suits)) do names[#names + 1] = L.suitNames[s] end
+        for _, s in ipairs(suitList(suits)) do names[#names + 1] = Rules.ENGLISH_SUITS[s] end
         return (rule == "ascension" and L.ruleExplanationAscensionFmt or L.ruleExplanationDescensionFmt)
             :format(table.concat(names, " and "))
     end

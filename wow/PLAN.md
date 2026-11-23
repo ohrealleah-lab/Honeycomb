@@ -26,7 +26,7 @@ Mac is the source of truth for rules and behavior.
 | 4 | Match setup and all rules (built, waiting on Leah's test) | All 4 difficulties, the rule roulette with all 13 rules (incl. Swap, Order, Chaos, Open, Capped Brood, Sudden Death), the rules bar and explanations |
 | 5 | Card Bank and decks (built, waiting on Leah's test) | Unlocks, Take a Card / Steal after a win, deck builder with rarity caps, saved decks, favorites |
 | 6 | Helpers and screens (built, waiting on Leah's test) | Hint, Undo, banners (from the banner catalog), statistics screen, options |
-| 7 | WoW life and polish (combat, flights and packaging built; Spanish waiting on Leah's decision) | Hide/pause in combat, pop up on flights, English + Spanish text from the xlsx pipeline, packaging for CurseForge |
+| 7 | WoW life and polish (built, waiting on Leah's test) | Hide/pause in combat, pop up on flights, English + Spanish text from the xlsx pipeline, packaging for CurseForge |
 
 Each stage ends with offline tests passing, `make install`, and numbered test steps for Leah.
 
@@ -38,6 +38,11 @@ Each stage ends with offline tests passing, `make install`, and numbered test st
 - Combat: every Honeycomb window hides and the computer stops thinking; the game comes
   back when combat ends if it was open (or was asked for during combat).
 - Flights: the window opens when a flight starts (after combat if you're fighting).
+- Spanish follows WoW's own language setting (esES/esMX), Leah's decision 2026-11-23.
+  Text comes from the app's Spanish via `make spanish`; WoW-only lines are hand-written
+  in `Locale/esES_wow.lua` for review. As in the app, the suit-specific Pollination/Smoked
+  Out explanation stays English.
+- WoW's fonts lack ★ and ♥, so `Locale/Glyphs.lua` swaps them for tiny inline pictures.
 - `make package` builds `dist/Honeycomb-<version>.zip` for a manual upload; nothing is
   uploaded automatically.
 - WoW's computer opponent thinks during the 2.5 s pause instead of after it (same move,
