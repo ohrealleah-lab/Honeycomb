@@ -67,7 +67,21 @@ Effort: **S** = small, **M** = medium, **L** = large. "Proven" means Bejeweled a
 
 ## 4. Recommended first stage
 
-> **Progress (2026-11-23):** Spike 1 is built in `wow/`. The Lua rules engine and AI pass all 800 capture vectors and all 200 AI vectors offline. Offline timings with LuaJIT's interpreter, which is faster than WoW's Lua, on the opening position: Ultra Hard 5 moves ahead ≈ 1.0 s, 6 moves ahead ≈ 5.8 s. After the first card, 6 moves ahead ≈ 2.2 s. The addon is installed in the Forever and Retail AddOns folders. In-game timings are still to come.
+> **Progress (2026-11-23):** Spike 1 is built in `wow/`. The Lua rules engine and AI pass all 800 capture vectors and all 200 AI vectors offline. Offline timings with LuaJIT's interpreter, which is faster than WoW's Lua, on the opening position: Ultra Hard 5 moves ahead ≈ 1.0 s, 6 moves ahead ≈ 5.8 s. After the first card, 6 moves ahead ≈ 2.2 s. The addon is installed in the Forever and Retail AddOns folders.
+>
+> **In-game results (2026-11-23, Retail 12.1.5, interface 120105, 8 ms of thinking per frame):** all 7 scores match the offline engine. WoW's Lua is about 3× slower than the offline numbers, and splitting the work across frames roughly doubles the wait:
+>
+> | Search | Thinking | Wait |
+> |---|---|---|
+> | Opening, 3 moves ahead | 0.2 s | 0.3 s |
+> | Opening, 4 moves ahead | 0.8 s | 1.7 s |
+> | Opening, 5 moves ahead (app's Hard, and Ultra Hard's opening) | 3.2 s | 7.0 s |
+> | After first card, 5 moves ahead | 2.2 s | 3.9 s |
+> | Opening hint, 5 moves ahead | 3.6 s | 5.7 s |
+> | After first card, 6 moves ahead (app's Ultra Hard) | 6.3 s | 11.3 s |
+> | Opening, 6 moves ahead | 17.6 s | 29.0 s |
+>
+> Running 5 moves ahead in one go (`nosplit`) froze the game for 2.9 s, but WoW did **not** stop it: no "script ran too long" outside combat for at least ~3 s on Retail. Combat start/end and flight start were detected (Retail). Flight end wasn't logged; it's unconfirmed whether the results were saved before landing. **Forever is not tested yet.** **Key finding:** the app's *Hard* (5 moves ahead) is also too slow on WoW today, not just Ultra Hard.
 
 
 **Spike 1: rules engine and AI timing.** It's the only risk that could force a product change. The ported rules and AI become the real game's core, so none of the work is thrown away. The steps:
@@ -82,7 +96,8 @@ You'd run the in-game step on Forever, then on Retail.
 
 **Decided (2026-11-23):**
 - **Fixed card pool on WoW.** No card generator in the addon. "Start Over" keeps the same cards.
-- **Ultra Hard looks fewer moves ahead on WoW**, because it's already slow on PC. The first spike sets the depth. This is a WoW-only exception to the 2026-09-28 rule that every platform uses the same search depth.
+- **Ultra Hard looks fewer moves ahead on WoW**, because it's already slow on PC. This is a WoW-only exception to the 2026-09-28 rule that every platform uses the same search depth.
+- **WoW depths (set after the Retail spike results):** Hard looks 4 moves ahead (app: 5). Ultra Hard looks 5 on every move (app: 6, or 5 on the opening). The hint stays at 5. Worst waits today: about 2 s for Hard and 7 s for Ultra Hard. Faster code and more thinking per frame should bring Ultra Hard to about 3 s.
 - **First release = the full Honeycomb game:** every rule, all difficulties, hints, undo, banners, stats, Sudden Death, Steal/Take a Card, collection and decks. Everything else comes in later releases.
 - **Combat:** the game hides and pauses when combat starts.
 - **Flights:** the game pops up when a flight starts.

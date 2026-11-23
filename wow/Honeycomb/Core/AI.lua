@@ -22,11 +22,17 @@ local place, copy = Board.place, Board.copy
 local NEG, POS = -math.huge, math.huge
 local TERMINAL = 1000   -- dominates any heuristic score (roughly +-135 at most)
 
--- Swift's search depths ("plies" = single moves looked ahead).
-AI.HARD_PLIES = 5
-AI.ULTRA_PLIES = 6
-AI.ULTRA_OPENING_PLIES = 5
+-- Search depths ("plies" = single moves looked ahead). WoW's Lua is ~3x slower than the
+-- app, so by Leah's decision (2026-11-23) WoW trims both deep difficulties by one move:
+-- Hard 4 (app: 5), Ultra Hard 5 on every move (app: 6, 5 on the opening). The hint
+-- stays at the app's 5, the same as Ultra Hard.
+AI.HARD_PLIES = 4
+AI.ULTRA_PLIES = 5
 AI.HINT_PLIES = 5
+
+-- The app's depths, used only by the shared test vectors (which are generated on Mac).
+AI.APP_HARD_PLIES = 5
+AI.APP_ULTRA_PLIES = 6
 
 -- Random source; replaced in game if needed. Returns 1..n.
 AI.random = function(n) return math.random(n) end
@@ -362,7 +368,7 @@ end
 local GENERIC = { id = -1, stats = { 6, 6, 6, 6 }, suit = "-" }
 
 -- difficulty: "easy" | "medium" | "hard" | "ultraHard". Returns handIndex, cell.
--- `ultraPlies` overrides Ultra Hard's depth (WoW may trim it; nil = Swift's 6, 5 on an empty board).
+-- `ultraPlies` overrides Ultra Hard's depth (nil = AI.ULTRA_PLIES).
 function AI.computeMove(difficulty, b, oppDeck, plDeck, unknown, hands, empties, rules, ultraPlies)
     local simPlayer = plDeck
     if unknown and unknown > 0 then
@@ -378,7 +384,7 @@ function AI.computeMove(difficulty, b, oppDeck, plDeck, unknown, hands, empties,
     elseif difficulty == "hard" then
         return AI.minimaxMove(b, oppDeck, simPlayer, 0, hands, empties, rules, AI.HARD_PLIES, false)
     else
-        local plies = ultraPlies or (#empties == 9 and AI.ULTRA_OPENING_PLIES or AI.ULTRA_PLIES)
+        local plies = ultraPlies or AI.ULTRA_PLIES
         return AI.minimaxMove(b, oppDeck, simPlayer, 0, hands, empties, rules, plies, true)
     end
 end

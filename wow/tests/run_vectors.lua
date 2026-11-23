@@ -142,8 +142,10 @@ for _, case in ipairs(ai.cases) do
         return x[2] < y[2]
     end)
     moves.n = #moves
-    local hard = AI.minimaxSearch(b, aiHand, playerHand, 0, aiIdx, empties, rules, AI.HARD_PLIES, false)
-    local ultra = AI.minimaxSearch(b, aiHand, playerHand, 0, aiIdx, empties, rules, AI.ULTRA_PLIES, true)
+    -- The vectors hold the app's depths; WoW plays shallower (see AI.lua) but must
+    -- compute the same score at the same depth.
+    local hard = AI.minimaxSearch(b, aiHand, playerHand, 0, aiIdx, empties, rules, AI.APP_HARD_PLIES, false)
+    local ultra = AI.minimaxSearch(b, aiHand, playerHand, 0, aiIdx, empties, rules, AI.APP_ULTRA_PLIES, true)
     local hint = AI.hintSearchScore(b, playerHand, aiHand, plIdx, empties, rules)
 
     local e, name = case.expect, case.name
