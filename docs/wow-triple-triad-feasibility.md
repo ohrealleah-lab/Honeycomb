@@ -110,7 +110,7 @@ You'd run the in-game step on Forever, then on Retail.
 - **Fixed card pool on WoW.** No card generator in the addon. "Start Over" keeps the same cards.
 - **Ultra Hard looks fewer moves ahead on WoW**, because it's already slow on PC. This is a WoW-only exception to the 2026-09-28 rule that every platform uses the same search depth.
 - **WoW depths (set after the Retail spike results):** Hard looks 4 moves ahead (app: 5). Ultra Hard looks 5 on every move (app: 6, or 5 on the opening). The hint stays at 5. Worst waits today: about 2 s for Hard and 7 s for Ultra Hard. Faster code and more thinking per frame should bring Ultra Hard to about 3 s.
-- **Thinking per frame: 16 ms** (`AI.FRAME_BUDGET_MS`). On Retail, Ultra Hard's slowest move waits about 3.3 s and the game stays at 40+ fps. Spike 1 is complete on Retail; Forever still needs one run of `/hc aitest`.
+- **Thinking per frame: 16 ms** (`AI.FRAME_BUDGET_MS`). On Retail, Ultra Hard's slowest move waits about 3.3 s and the game stays at 40+ fps. Spike 1 is complete. Leah skipped a separate Forever timing run (2026-11-23): Forever is the smaller client and is expected to run at least as fast as Retail.
 - **First release = the full Honeycomb game:** every rule, all difficulties, hints, undo, banners, stats, Sudden Death, Steal/Take a Card, collection and decks. Everything else comes in later releases.
 - **Combat:** the game hides and pauses when combat starts.
 - **Flights:** the game pops up when a flight starts.
