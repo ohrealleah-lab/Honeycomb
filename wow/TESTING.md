@@ -1,0 +1,80 @@
+# Honeycomb for WoW: test steps (stages 2–7)
+
+No test image or file is needed. Use **Retail or Forever**: the addon is installed in both.
+Log in, or type `/reload` if you're already in. In the AddOns list it's **Honeycomb**.
+If anything looks off or a red Lua error box appears, a screenshot is perfect.
+
+## A. Opening and the first match
+
+1. Type `/honeycomb`. The Honeycomb window opens with green felt, a "Rules:" strip on top,
+   an empty board, "Press Start Match to play." and a row of buttons at the bottom.
+   A welcome or time-of-day banner shows over the board for about 3 seconds.
+2. Press Escape: it closes. Open it again from **WoW's addon menu** (the addon button
+   near the minimap).
+3. Drag the window by its title bar to move it.
+4. Click **Start Match**. You'll hear the shuffle sound. Your 5 cards turn over one by one
+   on the left; the opponent's 5 SoliBee backs sit on the right. A banner says who moves first
+   (and the rules, if any).
+5. On your turn, **click** a card (blue outline), then an empty cell. It lands with a snap.
+6. Next turn, **drag** a card onto an empty cell instead.
+7. When a card captures: it pops bigger for a moment; its capturing numbers glow gold
+   for half a second (Honey Mode); captured cards then flip and change color (black = yours,
+   red = theirs). Symmetry, Math Bee, Queen's Fall and combos show a banner first.
+8. The opponent waits about 2.5 seconds before each move.
+9. Play to the end. The status says You Win! / You Lose / Tie!, and the victory sound
+   plays when you win. About 1.5 seconds later a box shows the result with **New Game**
+   and **Rematch** (and **Steal a Card** after some wins).
+
+## B. Rules and opponents
+
+1. Click **Rules**. Pick an opponent (Baby Bee, Honey Bee, Queen Bee, Killer Bee).
+2. Hover a rule to read it. Set rules to **Play** (up to 4), **–** (roulette) or **Ban**.
+   Try banning everything: the "silly bee" warning appears.
+3. Click **OK**. The Rules strip shows your picks. Start a match: those rules are active.
+4. Worth a look:
+   - **Clear Skies:** the opponent's cards turn face up after yours.
+   - **Hierarchy / Frenzy:** the card you must play has a thick yellow border.
+   - **Nectar Exchange:** after the deal, two cards light up and glide across.
+   - **Capped Brood:** each side's first card goes down face down and turns over 3 turns later, with a "Hive Swarms!" banner.
+   - **Pollination / Smoked Out:** "+1"/"-1" appears on cards of the chosen suit.
+   - **Swarm to the Death:** a draw restarts the match with the cards each side owns.
+5. Against **Killer Bee** the Hint button is gone (like the app).
+
+## C. Hint, Undo, Quit
+
+1. On your turn click **Hint**: a card and a cell get a gold outline for 2 seconds.
+2. Play a card, wait for the opponent, then click **Undo**: both moves go away.
+3. During a match the middle button says **Quit Match**. Click it: it asks first, and
+   quitting counts as a loss.
+
+## D. After a win: stealing and Rematch
+
+1. Win a match where you captured an opponent card you don't own. Click **Steal a Card**.
+2. Stealable cards get a yellow border. **Double-click** one, confirm, and the box says
+   "Card added to card bank."
+3. Click **Rematch**: same opponent cards and rules, and the other side moves first.
+
+## E. Manage Decks
+
+1. Click **Manage Decks**. Your saved decks are on the left, your Card Bank on the right.
+2. Click a bank card to mark it a favorite (red heart). Try the star, suit and Favorites filters.
+3. Type a number (or "A") in a box on the search card: matching cards come first; close
+   ones are dimmed.
+4. Click **Create** on an empty slot: name the deck, click 5 cards, then **Save Deck**.
+   Try two 5★ cards: it refuses with a message. Click **Set Active**: your next match deals that deck.
+5. **Start Over** asks first, then gives you a fresh starter deck.
+
+## F. Options and Stats
+
+1. Click **Options**. Try **Sound Effects** off (silence), **Manually Dismiss Banners**
+   (banners stay until clicked), **No Stress Mode** (next match deals you a strong random deck,
+   no stealing), **Honey Mode** off (no gold glow or flavor banners), **Hide Hint Button**,
+   **Hide the Bee** (no faint bee behind Manage Decks and Stats).
+2. **View Stats** opens Honeycomb Stats. **Reset Stats** asks first.
+
+## G. WoW life
+
+1. With the window open, attack something: the window disappears. When combat ends it comes back.
+2. Close the window, start combat, type `/honeycomb`: chat says it'll open when combat
+   ends, and it does.
+3. Take a flight path: the window pops up as you take off.
