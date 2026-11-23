@@ -7,7 +7,7 @@
 --   /hc aitest                     run the standard timing plan (split across frames)
 --   /hc aitest <position> <plies> [hint] [nosplit]
 --                                  one search; position = opening | second
---   /hc budget <ms>                thinking time allowed per frame (default 8)
+--   /hc budget <ms>                thinking time allowed per frame (default 16)
 --   /hc stop                       cancel the running test
 --   /hc results                    reprint saved results
 --   /hc clear                      forget saved results
@@ -17,7 +17,7 @@
 local addonName, ns = ...
 local AI, P = ns.AI, ns.Positions
 
-local budgetMs = 8
+local budgetMs = AI.FRAME_BUDGET_MS
 local printEvents = true
 local inCombat = false
 local onTaxi = false

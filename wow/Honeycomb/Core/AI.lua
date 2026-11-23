@@ -38,6 +38,11 @@ AI.HARD_PLIES = 4
 AI.ULTRA_PLIES = 5
 AI.HINT_PLIES = 5
 
+-- Thinking time per frame for the deep searches (Leah's decision, 2026-11-23): Ultra
+-- Hard's slowest move waits ~3.3 s at 40+ fps on Retail. 25 ms saved only 0.3 s more
+-- but dropped to ~29 fps.
+AI.FRAME_BUDGET_MS = 16
+
 -- The app's depths, used only by the shared test vectors (which are generated on Mac).
 AI.APP_HARD_PLIES = 5
 AI.APP_ULTRA_PLIES = 6

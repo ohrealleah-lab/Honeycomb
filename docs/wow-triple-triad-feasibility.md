@@ -83,7 +83,17 @@ Effort: **S** = small, **M** = medium, **L** = large. "Proven" means Bejeweled a
 >
 > Running 5 moves ahead in one go (`nosplit`) froze the game for 2.9 s, but WoW did **not** stop it: no "script ran too long" outside combat for at least ~3 s on Retail. Combat start/end and flight start were detected (Retail). Flight end wasn't logged; it's unconfirmed whether the results were saved before landing. **Forever is not tested yet.** **Key finding:** the app's *Hard* (5 moves ahead) is also too slow on WoW today, not just Ultra Hard.
 >
-> **Speed work (2026-11-23):** the Lua AI is now about 1.8× faster offline (opening, 5 moves ahead: 1.00 s → 0.56 s), with identical results: the same positions searched, the same scores, and all vectors pass. The changes: hands are tracked as bitmasks instead of new lists, boards are one flat table, the table key is built with one call, leaves skip the table lookup, and the combo check is cheaper. `/hc aitest` now times WoW's real depths at 8, 16 and 25 ms of thinking per frame, to choose the trade-off between the wait and smoothness. In-game numbers are still to come.
+> **Speed work (2026-11-23):** the Lua AI is now about 1.8× faster offline (opening, 5 moves ahead: 1.00 s → 0.56 s), with identical results: the same positions searched, the same scores, and all vectors pass. The changes: hands are tracked as bitmasks instead of new lists, boards are one flat table, the table key is built with one call, leaves skip the table lookup, and the combo check is cheaper. `/hc aitest` now times WoW's real depths at 8, 16 and 25 ms of thinking per frame, to choose the trade-off between the wait and smoothness.
+>
+> **In game after the speed work (Retail, 2026-11-23):** WoW's thinking time fell about 1.5× (opening, 5 moves ahead: 3.2 s → 2.0–2.2 s). All scores still match. Leah said every speed "feels good".
+>
+> | Search | ms/frame | Wait | Lowest fps |
+> |---|---|---|---|
+> | Opening, Ultra Hard (5) | 8 | 3.9 s | 53 |
+> | Opening, Ultra Hard (5) | 16 | 3.3 s | 40 |
+> | Opening, Ultra Hard (5) | 25 | 3.0 s | 29 |
+> | After first card, Ultra Hard (5) | 16 | 1.9 s | 29 |
+> | Opening hint (5) | 16 | 3.0 s | 40 |
 
 
 **Spike 1: rules engine and AI timing.** It's the only risk that could force a product change. The ported rules and AI become the real game's core, so none of the work is thrown away. The steps:
@@ -100,6 +110,7 @@ You'd run the in-game step on Forever, then on Retail.
 - **Fixed card pool on WoW.** No card generator in the addon. "Start Over" keeps the same cards.
 - **Ultra Hard looks fewer moves ahead on WoW**, because it's already slow on PC. This is a WoW-only exception to the 2026-09-28 rule that every platform uses the same search depth.
 - **WoW depths (set after the Retail spike results):** Hard looks 4 moves ahead (app: 5). Ultra Hard looks 5 on every move (app: 6, or 5 on the opening). The hint stays at 5. Worst waits today: about 2 s for Hard and 7 s for Ultra Hard. Faster code and more thinking per frame should bring Ultra Hard to about 3 s.
+- **Thinking per frame: 16 ms** (`AI.FRAME_BUDGET_MS`). On Retail, Ultra Hard's slowest move waits about 3.3 s and the game stays at 40+ fps. Spike 1 is complete on Retail; Forever still needs one run of `/hc aitest`.
 - **First release = the full Honeycomb game:** every rule, all difficulties, hints, undo, banners, stats, Sudden Death, Steal/Take a Card, collection and decks. Everything else comes in later releases.
 - **Combat:** the game hides and pauses when combat starts.
 - **Flights:** the game pops up when a flight starts.
