@@ -61,16 +61,10 @@ for _, case in ipairs(capture.cases) do
     local rules = ruleSet(case.rules)
     local b = Board.new(suitSet(case.ascensionSuits))
     -- Hand-built boards are set directly (no captures, no modifier pass), like Swift.
-    local c = b.c
     for i = 1, 9 do
         local d = case.board[i]
         if d ~= null then
-            local base = (i - 1) * Board.W
-            c[base + Board.DATA] = cardData(d)
-            c[base + Board.OWNER] = ownerOf(d.owner)
-            c[base + Board.ORIG] = ownerOf(d.owner)
-            c[base + Board.MOD] = 0
-            c[base + Board.FD] = d.faceDown
+            Board.setCell(b, i, cardData(d), ownerOf(d.owner), nil, 0, d.faceDown)
         end
     end
     local op = case.op
@@ -97,16 +91,17 @@ for _, case in ipairs(capture.cases) do
     table.sort(zeroBased)
 
     local e, name = case.expect, case.name
+    local f = Board.flags(b)
     if not same(e.owners, owners) then fail(name, "owners", e.owners, owners) end
     if not same(e.modifiers, mods) then fail(name, "modifiers", e.modifiers, mods) end
     if not same(e.faceDown, fds) then fail(name, "faceDown", e.faceDown, fds) end
     if not same(e.flips, zeroBased) then fail(name, "flips", e.flips, zeroBased) end
-    if e.sameTriggered ~= b.lastSame then fail(name, "sameTriggered", e.sameTriggered, b.lastSame) end
-    if e.plusTriggered ~= b.lastPlus then fail(name, "plusTriggered", e.plusTriggered, b.lastPlus) end
-    if e.fallenAceTriggered ~= b.lastAce then fail(name, "fallenAceTriggered", e.fallenAceTriggered, b.lastAce) end
-    if e.comboFlipCount ~= b.lastCombo then fail(name, "comboFlipCount", e.comboFlipCount, b.lastCombo) end
-    if e.samePlusTriggers ~= b.samePlus then fail(name, "samePlusTriggers", e.samePlusTriggers, b.samePlus) end
-    if e.fallenAceCaptures ~= b.aceCaps then fail(name, "fallenAceCaptures", e.fallenAceCaptures, b.aceCaps) end
+    if e.sameTriggered ~= f.lastSame then fail(name, "sameTriggered", e.sameTriggered, f.lastSame) end
+    if e.plusTriggered ~= f.lastPlus then fail(name, "plusTriggered", e.plusTriggered, f.lastPlus) end
+    if e.fallenAceTriggered ~= f.lastAce then fail(name, "fallenAceTriggered", e.fallenAceTriggered, f.lastAce) end
+    if e.comboFlipCount ~= f.lastCombo then fail(name, "comboFlipCount", e.comboFlipCount, f.lastCombo) end
+    if e.samePlusTriggers ~= f.samePlus then fail(name, "samePlusTriggers", e.samePlusTriggers, f.samePlus) end
+    if e.fallenAceCaptures ~= f.aceCaps then fail(name, "fallenAceCaptures", e.fallenAceCaptures, f.aceCaps) end
 end
 local captureFailures = failures
 print(("Capture vectors: %d cases, %d mismatches (%.2fs)"):format(#capture.cases, captureFailures, os.clock() - t0))

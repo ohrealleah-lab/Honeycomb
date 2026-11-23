@@ -52,15 +52,16 @@ end
 -- AI timing
 ---------------------------------------------------------------------------
 
--- Cheap searches first so results arrive early; the 6-move searches are the big ones.
+-- WoW's depths (decided 2026-11-23): Hard 4, Ultra Hard 5, hint 5. Each search runs
+-- with a different amount of thinking per frame (ms): more per frame = shorter wait
+-- but a lower frame rate while the computer thinks. 4 moves ahead stands in for Hard.
 local STANDARD_PLAN = {
-    { "opening", "ultra", 3 },
-    { "opening", "ultra", 4 },
-    { "opening", "ultra", 5 },
-    { "second", "ultra", 5 },
-    { "opening", "hint", 5 },
-    { "second", "ultra", 6 },
-    { "opening", "ultra", 6 },
+    { "opening", "ultra", 4, 16 },
+    { "opening", "ultra", 5, 8 },
+    { "opening", "ultra", 5, 16 },
+    { "opening", "ultra", 5, 25 },
+    { "second", "ultra", 5, 16 },
+    { "opening", "hint", 5, 16 },
 }
 
 local queue = {}
@@ -69,7 +70,9 @@ local runner = CreateFrame("Frame")
 runner:Hide()
 
 local function describe(j)
-    return ("%s %s, %d moves ahead"):format(j.name, j.kind == "hint" and "hint" or "Ultra Hard", j.plies)
+    local s = ("%s %s, %d moves ahead"):format(j.name, j.kind == "hint" and "hint" or "Ultra Hard", j.plies)
+    if j.budget then s = s .. (", %d ms/frame"):format(j.budget) end
+    return s
 end
 
 local function checkScore(j)
@@ -94,7 +97,7 @@ local function finish(j, err)
     end
     say(line)
     record("aitest", {
-        name = j.name, kind = j.kind, plies = j.plies, split = true, budgetMs = budgetMs,
+        name = j.name, kind = j.kind, plies = j.plies, split = true, budgetMs = j.budget,
         waitMs = wall, thinkMs = j.cpu, frames = j.frames, worstFrameMs = j.worst,
         minFps = j.minFps, nodes = AI.nodes, score = j.score, error = err and tostring(err) or nil,
         pausedFrames = j.pausedFrames,
@@ -109,7 +112,8 @@ local function startNext()
         say("timing finished. Type /hc results to see them again.")
         return
     end
-    AI.slice = { budgetMs = budgetMs, clock = now }
+    job.budget = job.budget or budgetMs
+    AI.slice = { budgetMs = job.budget, clock = now }
     AI.nodes = 0
     job.start, job.cpu, job.frames, job.worst, job.minFps, job.pausedFrames = now(), 0, 0, 0, 999, 0
     local j = job
@@ -227,9 +231,11 @@ local function printResults()
     local list = HoneycombSpikeDB and HoneycombSpikeDB.aitest
     if not list or #list == 0 then say("no saved results yet.") return end
     for _, r in ipairs(list) do
-        say(("%s %s %s %d: %s%.1f s wait, %.1f s thinking, score %s%s"):format(
+        say(("%s %s %s %d%s: %s%.1f s wait, %.1f s thinking, lowest %s fps, score %s%s"):format(
             r.client and r.client.interface or "?", r.name, r.kind, r.plies,
+            r.budgetMs and (" @%dms"):format(r.budgetMs) or "",
             r.split and "" or "NO SPLIT ", (r.waitMs or 0) / 1000, (r.thinkMs or 0) / 1000,
+            r.minFps and ("%.0f"):format(r.minFps) or "-",
             tostring(r.score), r.error and (" ERROR " .. r.error) or ""))
     end
 end
@@ -270,10 +276,10 @@ SlashCmdList.HONEYCOMBSPIKE = function(msg)
         else
             queue = {}
             for _, step in ipairs(STANDARD_PLAN) do
-                queue[#queue + 1] = { name = step[1], kind = step[2], plies = step[3] }
+                queue[#queue + 1] = { name = step[1], kind = step[2], plies = step[3], budget = step[4] }
             end
-            say(("running %d timing tests, %d ms of thinking per frame. You can keep playing; /hc stop cancels.")
-                :format(#queue, budgetMs))
+            say(("running %d timing tests. Watch how smooth the game feels during each one; /hc stop cancels.")
+                :format(#queue))
             startNext()
         end
     elseif cmd == "budget" then

@@ -61,6 +61,8 @@ UnitOnTaxi = function() return true end
 fire("UNIT_FLAGS", "player")
 UnitOnTaxi = function() return false end
 fire("PLAYER_CONTROL_GAINED")
+slash("aitest")          -- the standard plan, with its per-test frame budgets
+runFrames(1000000)
 slash("results")
 
 local text = table.concat(chat, "\n")
@@ -69,5 +71,6 @@ assert(not text:find("MISMATCH"), "score mismatch")
 assert(text:find("paused 5 frames for combat"), "combat pause not counted")
 assert(text:find("flight started"), "flight start not logged")
 assert(text:find("flight ended"), "flight end not logged")
-assert(#HoneycombSpikeDB.aitest == 3, "expected 3 saved results")
+assert(text:find("5 moves ahead, 25 ms/frame"), "standard plan budgets not applied")
+assert(#HoneycombSpikeDB.aitest == 9, "expected 9 saved results")
 print("SMOKE TEST PASSED")

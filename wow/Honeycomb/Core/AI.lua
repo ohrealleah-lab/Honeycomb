@@ -8,6 +8,13 @@
 -- WoW runs addon code on the frame that draws the game, so the deep searches can be
 -- run inside a coroutine: set AI.slice = { budgetMs = 8, clock = <ms clock> } and the
 -- search yields whenever it has used its budget for this frame (see Spike.lua).
+--
+-- Speed notes (WoW's Lua is ~3x slower than the offline test interpreter, and slow at
+-- creating tables): inside a search, each side's remaining hand is a bitmask over its
+-- starting hand instead of a new list per move; the transposition-table key is one
+-- short string built by a single string.char call; candidate moves live in one flat
+-- array; leaves skip the table lookup entirely (Swift never stores leaves anyway).
+-- None of this changes a search result; the shared vectors prove it.
 
 local _, ns = ...
 local Board = ns.Board
@@ -15,10 +22,11 @@ local AI = {}
 ns.AI = AI
 
 local PLAYER, OPPONENT = Board.PLAYER, Board.OPPONENT
-local W, DATA, OWNER, ORIG, FD = Board.W, Board.DATA, Board.OWNER, Board.ORIG, Board.FD
+local W, DATA, OWNER, ORIG, MOD, FD = Board.W, Board.DATA, Board.OWNER, Board.ORIG, Board.MOD, Board.FD
+local AD = Board.AD
 local NEIGHBOR, OPP = Board.NEIGHBOR, Board.OPP
-local stat, suitCount = Board.statOf, Board.suitCount
-local place, copy = Board.place, Board.copy
+local suitCount, copy, placeCount, isFull = Board.suitCount, Board.copy, Board.placeCount, Board.isFull
+local char, floor = string.char, math.floor
 local NEG, POS = -math.huge, math.huge
 local TERMINAL = 1000   -- dominates any heuristic score (roughly +-135 at most)
 
@@ -64,47 +72,53 @@ local function yieldCheck()
 end
 
 ---------------------------------------------------------------------------
--- Helpers
+-- Hand bitmasks: bit k (value POW2[k]) set = the k-th card of the starting hand is
+-- still in hand. Up to 10 cards per side.
 ---------------------------------------------------------------------------
-local function without(deck, h)
-    local r, n = {}, 0
-    for k = 1, #deck do
-        if k ~= h then n = n + 1; r[n] = deck[k] end
+local MAX_HAND = 10
+local POW2 = {}
+for k = 1, MAX_HAND + 1 do POW2[k] = 2 ^ (k - 1) end
+local POPCOUNT = { [0] = 0 }
+for m = 1, POW2[MAX_HAND + 1] - 1 do POPCOUNT[m] = POPCOUNT[floor(m / 2)] + m % 2 end
+
+local function has(mask, k)
+    return mask % POW2[k + 1] >= POW2[k]
+end
+
+local function fullMask(n) return POW2[n + 1] - 1 end
+
+---------------------------------------------------------------------------
+-- Search context: everything fixed for one search, so the recursion passes one table.
+---------------------------------------------------------------------------
+local function newContext(b, oppDeck, plDeck, unknown, rules, weighAce)
+    assert(#oppDeck <= MAX_HAND and #plDeck <= MAX_HAND, "hand too large for the AI")
+    -- Small number per distinct card, for the table key (one byte per cell).
+    local idx, n = {}, 0
+    local function add(d)
+        if d and not idx[d] then n = n + 1; idx[d] = n end
     end
-    return r
+    for base = 0, 8 * W, W do add(b[base + DATA]) end
+    for k = 1, #oppDeck do add(oppDeck[k]) end
+    for k = 1, #plDeck do add(plDeck[k]) end
+    assert(n <= 60, "too many distinct cards for the AI key")
+    local ace = (weighAce and rules.fallenAce) and true or false
+    return {
+        opp = oppDeck, nOpp = #oppDeck,
+        pl = plDeck, nPl = #plDeck,
+        unknown = unknown or 0,
+        idx = idx, tt = {},
+        rules = rules,
+        reverse = rules.reverse and true or false,
+        ace = ace,
+        -- Fallen Ace weighting: the stat an Ace can topple, and the one it can't.
+        aceVulnerable = rules.reverse and 1 or 10,
+        aceProtected = rules.reverse and 10 or 1,
+        same = rules.same and true or false,
+        plus = rules.plus and true or false,
+        asc = rules.ascension and true or false,
+        desc = rules.descension and true or false,
+    }
 end
-
-local function range(n)
-    local r = {}
-    for k = 1, n do r[k] = k end
-    return r
-end
-
-local function clamp(v)
-    if v > 10 then return 10 elseif v < 1 then return 1 end
-    return v
-end
-
--- Every (hand, cell) candidate for `owner`, simulated once and sorted by immediate
--- captures (strongest first, original order on ties) so alpha-beta prunes sooner.
-local function orderedCandidates(deck, hands, empties, b, owner, rules)
-    local list, n = {}, 0
-    for _, h in ipairs(hands) do
-        local d = deck[h]
-        for _, cell in ipairs(empties) do
-            local sim = copy(b)
-            local caps = #place(sim, cell, d, owner, rules)
-            n = n + 1
-            list[n] = { h = h, cell = cell, caps = caps, board = sim, order = n }
-        end
-    end
-    table.sort(list, function(x, y)
-        if x.caps ~= y.caps then return x.caps > y.caps end
-        return x.order < y.order
-    end)
-    return list
-end
-AI.orderedCandidates = orderedCandidates
 
 ---------------------------------------------------------------------------
 -- Evaluation
@@ -112,71 +126,113 @@ AI.orderedCandidates = orderedCandidates
 
 -- How safe one exposed stat is, centered on 0 (see Swift for the full reasoning).
 function AI.exposureValue(s, reverse, fallenAce)
-    local strength = reverse and (11 - s) or s
-    local v = strength - 5
+    local v = (reverse and (11 - s) or s) - 5
     if fallenAce and s == (reverse and 1 or 10) then v = v - 3 end   -- toppled by an Ace
     if fallenAce and s == (reverse and 10 or 1) then v = v + 3 end   -- immune to the 10
     return v
 end
-local exposureValue = AI.exposureValue
+
+-- Scratch for comboPotential (never re-entered, so sharing is safe).
+local cDir, cOwner, cStat, cSum = {}, {}, {}, {}
+local oppStats, plStats = {}, {}
+
+-- Fills `out` with the effective stats of every card still in hand: the printed stats,
+-- or (under Pollination/Smoked Out, for an affected suit) the stats the card would
+-- have if placed now, clamped to 1..10. Returns the count.
+local function gatherStats(out, deck, mask, n, b, useMod, asc)
+    local ad = b[AD]
+    local c = 0
+    for pos = 1, n do
+        if mask % POW2[pos + 1] >= POW2[pos] then
+            local cd = deck[pos]
+            local st = cd.stats
+            if useMod and ad[cd.suit] then
+                local count = suitCount(b, cd.suit) + 1
+                local mod = asc and count or -count
+                local adj = {}
+                for dir = 1, 4 do
+                    local a = st[dir] + mod
+                    if a > 10 then a = 10 elseif a < 1 then a = 1 end
+                    adj[dir] = a
+                end
+                st = adj
+            end
+            c = c + 1
+            out[c] = st
+        end
+    end
+    return c
+end
 
 -- Same/Plus chain-capture potential around each empty cell.
-function AI.comboPotential(b, oppDeck, plDeck, rules)
-    local same, plus = rules.same, rules.plus
-    if not same and not plus then return 0 end
-    local c, ad = b.c, b.ad
-    local asc, desc = rules.ascension, rules.descension
+local function comboPotential(ctx, b, oppMask, plMask)
+    local same, plus = ctx.same, ctx.plus
+    local useMod = (ctx.asc or ctx.desc) and next(b[AD]) ~= nil
+    local nOppStats, nPlStats   -- gathered on the first empty cell that needs them
     local score = 0
-    local nDir, nOwner, nStat, sums = {}, {}, {}, {}
     for e = 1, 9 do
-        if not c[(e - 1) * W + DATA] then
+        if not b[(e - 1) * W + DATA] then
             local k = 0
             local nbrs = NEIGHBOR[e]
             for dir = 1, 4 do
                 local nb = nbrs[dir]
                 if nb then
                     local base = (nb - 1) * W
-                    if c[base + DATA] and not c[base + FD] then
+                    local d = b[base + DATA]
+                    if d and not b[base + FD] then
+                        local s = d.stats[OPP[dir]] + b[base + MOD]
+                        if s > 10 then s = 10 elseif s < 1 then s = 1 end
                         k = k + 1
-                        nDir[k], nOwner[k], nStat[k] = dir, c[base + OWNER], stat(c, nb, OPP[dir])
+                        cDir[k], cOwner[k], cStat[k] = dir, b[base + OWNER], s
                     end
                 end
             end
             if k >= 2 then
+                if not nOppStats then
+                    nOppStats = gatherStats(oppStats, ctx.opp, oppMask, ctx.nOpp, b, useMod, ctx.asc)
+                    nPlStats = gatherStats(plStats, ctx.pl, plMask, ctx.nPl, b, useMod, ctx.asc)
+                end
                 for pass = 1, 2 do
-                    local target = pass == 1 and PLAYER or OPPONENT
-                    local deck = target == PLAYER and oppDeck or plDeck
+                    -- pass 1: can the computer's hand combo the player's cards? (+)
+                    -- pass 2: can the player's hand combo the computer's cards? (-)
+                    local target, stats, n
+                    if pass == 1 then
+                        target, stats, n = PLAYER, oppStats, nOppStats
+                    else
+                        target, stats, n = OPPONENT, plStats, nPlStats
+                    end
+                    -- A combo here only counts if it would capture a `target` card, so
+                    -- with no target neighbor there's nothing to check.
+                    local targetHere = false
+                    for j = 1, k do if cOwner[j] == target then targetHere = true break end end
                     local hasSame, hasPlus = false, false
-                    for _, cd in ipairs(deck) do
-                        local mod = 0
-                        if ad[cd.suit] then
-                            local count = suitCount(c, cd.suit) + 1
-                            if asc then mod = count elseif desc then mod = -count end
-                        end
-                        if same then
+                    for ci = 1, targetHere and n or 0 do
+                        local st = stats[ci]
+                        if same and not hasSame then
                             local matches, hit = 0, false
                             for j = 1, k do
-                                if clamp(cd.stats[nDir[j]] + mod) == nStat[j] then
+                                if st[cDir[j]] == cStat[j] then
                                     matches = matches + 1
-                                    if nOwner[j] == target then hit = true end
+                                    if cOwner[j] == target then hit = true end
                                 end
                             end
                             if matches >= 2 and hit then hasSame = true end
                         end
-                        if plus then
-                            for j = 1, k do sums[j] = clamp(cd.stats[nDir[j]] + mod) + nStat[j] end
+                        if plus and not hasPlus then
+                            -- A sum group of 2+ containing a target card = some target
+                            -- neighbor shares its sum with another neighbor.
+                            for j = 1, k do cSum[j] = st[cDir[j]] + cStat[j] end
                             for j = 1, k do
-                                local count, hit = 0, false
-                                for m = 1, k do
-                                    if sums[m] == sums[j] then
-                                        count = count + 1
-                                        if nOwner[m] == target then hit = true end
+                                if cOwner[j] == target then
+                                    local sj = cSum[j]
+                                    for m = 1, k do
+                                        if m ~= j and cSum[m] == sj then hasPlus = true break end
                                     end
+                                    if hasPlus then break end
                                 end
-                                if count >= 2 and hit then hasPlus = true end
                             end
                         end
-                        if hasSame and hasPlus then break end
+                        if (hasSame or not same) and (hasPlus or not plus) then break end
                     end
                     if hasSame or hasPlus then
                         local w = (hasSame and 6 or 0) + (hasPlus and 3 or 0)
@@ -188,105 +244,174 @@ function AI.comboPotential(b, oppDeck, plDeck, rules)
     end
     return score
 end
-local comboPotential = AI.comboPotential
 
 -- Positional heuristic, positive in the computer's favor.
-function AI.positionalEvaluation(b, oppDeck, plDeck, rules, weighAce)
-    local reverse = rules.reverse and true or false
-    local ace = (weighAce and rules.fallenAce) and true or false
-    local c = b.c
+local function evaluate(ctx, b, oppMask, plMask)
+    local reverse, ace = ctx.reverse, ctx.ace
+    local vulnerable, protected = ctx.aceVulnerable, ctx.aceProtected
     local score = 0
     for i = 1, 9 do
         local base = (i - 1) * W
-        if c[base + DATA] and not (c[base + FD] and c[base + ORIG] == PLAYER) then
+        local d = b[base + DATA]
+        if d and not (b[base + FD] and b[base + ORIG] == PLAYER) then
             local cs = 10
-            local nbrs = NEIGHBOR[i]
+            local nbrs, st, mod = NEIGHBOR[i], d.stats, b[base + MOD]
             for dir = 1, 4 do
                 local nb = nbrs[dir]
-                if nb and not c[(nb - 1) * W + DATA] then
-                    cs = cs + exposureValue(stat(c, i, dir), reverse, ace)
+                if nb and not b[(nb - 1) * W + DATA] then
+                    local s = st[dir] + mod
+                    if s > 10 then s = 10 elseif s < 1 then s = 1 end
+                    local v
+                    if reverse then v = 6 - s else v = s - 5 end
+                    if ace then
+                        if s == vulnerable then v = v - 3 elseif s == protected then v = v + 3 end
+                    end
+                    cs = cs + v
                 end
             end
-            if c[base + OWNER] == OPPONENT then score = score + cs else score = score - cs end
+            if b[base + OWNER] == OPPONENT then score = score + cs else score = score - cs end
         end
     end
-    return score + comboPotential(b, oppDeck, plDeck, rules)
+    if ctx.same or ctx.plus then
+        score = score + comboPotential(ctx, b, oppMask, plMask)
+    end
+    return score
 end
-local positionalEvaluation = AI.positionalEvaluation
+
+-- Array-based wrappers (same signatures as Swift), for callers outside the search.
+function AI.positionalEvaluation(b, oppDeck, plDeck, rules, weighAce)
+    local ctx = newContext(b, oppDeck, plDeck, 0, rules, weighAce)
+    return evaluate(ctx, b, fullMask(#oppDeck), fullMask(#plDeck))
+end
+
+function AI.comboPotential(b, oppDeck, plDeck, rules)
+    local ctx = newContext(b, oppDeck, plDeck, 0, rules, false)
+    if not (ctx.same or ctx.plus) then return 0 end
+    return comboPotential(ctx, b, fullMask(#oppDeck), fullMask(#plDeck))
+end
 
 ---------------------------------------------------------------------------
 -- Search
 ---------------------------------------------------------------------------
 local EXACT, LOWER, UPPER = 1, 2, 3
 
-local function sortedIds(deck)
-    local ids = {}
-    for k = 1, #deck do ids[k] = deck[k].id end
-    table.sort(ids)
-    return table.concat(ids, ",")
+local function cellCode(b, base, idx)
+    local d = b[base + DATA]
+    if not d then return 0 end
+    return idx[d] * 4 + (b[base + OWNER] == OPPONENT and 2 or 0) + (b[base + FD] and 1 or 0)
 end
 
--- Transposition-table key: cell contents + side to move + depth + both remaining hands.
-local function ttKey(b, maxOpp, depth, oppDeck, plDeck)
-    local c, parts = b.c, {}
-    for i = 1, 9 do
-        local base = (i - 1) * W
-        local d = c[base + DATA]
-        if d then
-            parts[i] = d.id * 4 + (c[base + OWNER] == OPPONENT and 2 or 0) + (c[base + FD] and 1 or 0)
+-- Transposition-table key: cell contents + both remaining hands + depth + side to move.
+local function ttKey(ctx, b, oppMask, plMask, maxOpp, depth)
+    local idx = ctx.idx
+    return char(
+        cellCode(b, 0, idx), cellCode(b, 5, idx), cellCode(b, 10, idx),
+        cellCode(b, 15, idx), cellCode(b, 20, idx), cellCode(b, 25, idx),
+        cellCode(b, 30, idx), cellCode(b, 35, idx), cellCode(b, 40, idx),
+        oppMask % 256, floor(oppMask / 256), plMask % 256, floor(plMask / 256),
+        depth, maxOpp and 1 or 0)
+end
+
+-- Every (hand card, empty cell) move for `owner`, each simulated once. Returns a flat
+-- array (stride 4: hand position, cell, immediate captures, resulting board), an order
+-- array (most captures first, original order on ties, so alpha-beta prunes sooner),
+-- and the move count. `empties` is optional (default: scan the board).
+local function candidates(ctx, b, deck, hands, nHands, owner, empties)
+    local rules = ctx.rules
+    local cand, n = {}, 0
+    for hi = 1, nHands do
+        local h = hands[hi]
+        local d = deck[h]
+        if empties then
+            for ei = 1, #empties do
+                local cell = empties[ei]
+                local sim = copy(b)
+                cand[n + 1], cand[n + 2], cand[n + 3], cand[n + 4] = h, cell, placeCount(sim, cell, d, owner, rules), sim
+                n = n + 4
+            end
         else
-            parts[i] = "_"
+            for cell = 1, 9 do
+                if not b[(cell - 1) * W + DATA] then
+                    local sim = copy(b)
+                    cand[n + 1], cand[n + 2], cand[n + 3], cand[n + 4] = h, cell, placeCount(sim, cell, d, owner, rules), sim
+                    n = n + 4
+                end
+            end
         end
     end
-    return table.concat(parts, ",") .. (maxOpp and "|M|" or "|m|") .. depth
-        .. "|" .. sortedIds(oppDeck) .. "|" .. sortedIds(plDeck)
+    local count = n / 4
+    -- Stable insertion sort by captures, descending (most moves capture 0, so it's quick).
+    local ord = {}
+    for k = 1, count do
+        local caps = cand[k * 4 - 1]
+        local j = k - 1
+        while j >= 1 and cand[ord[j] * 4 - 1] < caps do
+            ord[j + 1] = ord[j]
+            j = j - 1
+        end
+        ord[j + 1] = k
+    end
+    return cand, ord, count
 end
 
-local function minimaxScore(b, oppDeck, plDeck, unknown, maxOpp, depth, alpha, beta, rules, weighAce, tt)
+local function handsFromMask(mask, n)
+    local hands, c = {}, 0
+    for k = 1, n do
+        if has(mask, k) then c = c + 1; hands[c] = k end
+    end
+    return hands, c
+end
+
+local function minimaxScore(ctx, b, oppMask, plMask, maxOpp, depth, alpha, beta)
     yieldCheck()
-    local key = ttKey(b, maxOpp, depth, oppDeck, plDeck)
+
+    -- Decided match: score by final margin (board cells + cards still in hand).
+    if isFull(b) then
+        local margin = (Board.score(b, OPPONENT) + POPCOUNT[oppMask])
+            - (Board.score(b, PLAYER) + POPCOUNT[plMask] + ctx.unknown)
+        return margin * TERMINAL
+    end
+    local activeMask = maxOpp and oppMask or plMask
+    -- Leaves: no lookahead left, a side out of cards, or the player holding cards we
+    -- haven't seen (score here instead of cheating). Swift never stores these in its
+    -- table, so skipping the lookup changes nothing.
+    if depth <= 0 or activeMask == 0 or (not maxOpp and ctx.unknown > 0) then
+        return evaluate(ctx, b, oppMask, plMask)
+    end
+
+    local tt = ctx.tt
+    local key = ttKey(ctx, b, oppMask, plMask, maxOpp, depth)
     local e = tt[key]
     if e then
-        if e.flag == EXACT then return e.v end
-        if e.flag == LOWER and e.v >= beta then return e.v end
-        if e.flag == UPPER and e.v <= alpha then return e.v end
+        local v, flag = e[1], e[2]
+        if flag == EXACT then return v end
+        if flag == LOWER and v >= beta then return v end
+        if flag == UPPER and v <= alpha then return v end
     end
     local originalAlpha = alpha
 
-    -- Decided match: score by final margin (board cells + cards still in hand).
-    if Board.isFull(b) then
-        local margin = (Board.score(b, OPPONENT) + #oppDeck) - (Board.score(b, PLAYER) + #plDeck + unknown)
-        return margin * TERMINAL
-    end
+    local owner, deck, n
+    if maxOpp then owner, deck, n = OPPONENT, ctx.opp, ctx.nOpp else owner, deck, n = PLAYER, ctx.pl, ctx.nPl end
+    local hands, nHands = handsFromMask(activeMask, n)
+    local cand, ord, count = candidates(ctx, b, deck, hands, nHands, owner, nil)
 
-    local empties = Board.empties(b)
-    local active = maxOpp and oppDeck or plDeck
-
-    -- The player still holds cards we haven't seen: score here instead of cheating.
-    if not maxOpp and unknown > 0 then
-        return positionalEvaluation(b, oppDeck, plDeck, rules, weighAce)
-    end
-    if depth <= 0 or #empties == 0 or #active == 0 then
-        return positionalEvaluation(b, oppDeck, plDeck, rules, weighAce)
-    end
-
-    local owner = maxOpp and OPPONENT or PLAYER
-    local cands = orderedCandidates(active, range(#active), empties, b, owner, rules)
     local best
     if maxOpp then
         best = NEG
-        for _, cand in ipairs(cands) do
-            local score = minimaxScore(cand.board, without(oppDeck, cand.h), plDeck, unknown,
-                false, depth - 1, alpha, beta, rules, weighAce, tt)
+        for o = 1, count do
+            local k = ord[o] * 4
+            local score = minimaxScore(ctx, cand[k], oppMask - POW2[cand[k - 3]], plMask,
+                false, depth - 1, alpha, beta)
             if score > best then best = score end
             if best > alpha then alpha = best end
             if beta <= alpha then break end
         end
     else
         best = POS
-        for _, cand in ipairs(cands) do
-            local score = minimaxScore(cand.board, oppDeck, without(plDeck, cand.h), unknown,
-                true, depth - 1, alpha, beta, rules, weighAce, tt)
+        for o = 1, count do
+            local k = ord[o] * 4
+            local score = minimaxScore(ctx, cand[k], oppMask, plMask - POW2[cand[k - 3]],
+                true, depth - 1, alpha, beta)
             if score < best then best = score end
             if best < beta then beta = best end
             if beta <= alpha then break end
@@ -297,27 +422,28 @@ local function minimaxScore(b, oppDeck, plDeck, unknown, maxOpp, depth, alpha, b
     if best <= originalAlpha then flag = UPPER
     elseif best >= beta then flag = LOWER
     else flag = EXACT end
-    tt[key] = { v = best, flag = flag }
+    tt[key] = { best, flag }
     return best
 end
-AI.minimaxScore = minimaxScore
 
 -- Root of the deep search: the best score plus every move that reaches it
 -- ({h, cell, caps} entries). The root score is exact whatever the move order.
 function AI.minimaxSearch(b, oppDeck, plDeck, unknown, hands, empties, rules, plies, weighAce)
     if #empties == 0 or #hands == 0 then return NEG, {} end
+    local ctx = newContext(b, oppDeck, plDeck, unknown, rules, weighAce)
+    local oppFull, plFull = fullMask(#oppDeck), fullMask(#plDeck)
     local bestScore, bestMoves, alpha = NEG, {}, NEG
-    local tt = {}
-    local cands = orderedCandidates(oppDeck, hands, empties, b, OPPONENT, rules)
-    for _, cand in ipairs(cands) do
-        local score = minimaxScore(cand.board, without(oppDeck, cand.h), plDeck, unknown or 0,
-            false, plies - 1, alpha, POS, rules, weighAce, tt)
+    local cand, ord, count = candidates(ctx, b, oppDeck, hands, #hands, OPPONENT, empties)
+    for o = 1, count do
+        local k = ord[o] * 4
+        local h, cell, caps = cand[k - 3], cand[k - 2], cand[k - 1]
+        local score = minimaxScore(ctx, cand[k], oppFull - POW2[h], plFull, false, plies - 1, alpha, POS)
         if score > bestScore then
             bestScore = score
-            bestMoves = { { h = cand.h, cell = cand.cell, caps = cand.caps } }
+            bestMoves = { { h = h, cell = cell, caps = caps } }
             if bestScore > alpha then alpha = bestScore end
         elseif score == bestScore then
-            bestMoves[#bestMoves + 1] = { h = cand.h, cell = cand.cell, caps = cand.caps }
+            bestMoves[#bestMoves + 1] = { h = h, cell = cell, caps = caps }
         end
     end
     return bestScore, bestMoves
@@ -341,8 +467,7 @@ function AI.greedySearch(b, oppDeck, hands, empties, rules)
     local bestScore, bestMoves = -1, {}
     for _, h in ipairs(hands) do
         for _, cell in ipairs(empties) do
-            local sim = copy(b)
-            local score = #place(sim, cell, oppDeck[h], OPPONENT, rules)
+            local score = placeCount(copy(b), cell, oppDeck[h], OPPONENT, rules)
             if score > bestScore then
                 bestScore, bestMoves = score, { { h = h, cell = cell } }
             elseif score == bestScore then
@@ -392,11 +517,10 @@ end
 -- Mirror owners (and true owners) so the same search finds the PLAYER's best move.
 local function mirrored(b)
     local m = copy(b)
-    local c = m.c
-    for base = 0, 9 * W - 1, W do
-        if c[base + DATA] then
-            c[base + OWNER] = c[base + OWNER] == PLAYER and OPPONENT or PLAYER
-            c[base + ORIG] = c[base + ORIG] == PLAYER and OPPONENT or PLAYER
+    for base = 0, 8 * W, W do
+        if m[base + DATA] then
+            m[base + OWNER] = m[base + OWNER] == PLAYER and OPPONENT or PLAYER
+            m[base + ORIG] = m[base + ORIG] == PLAYER and OPPONENT or PLAYER
         end
     end
     return m

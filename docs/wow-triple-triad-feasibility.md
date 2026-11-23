@@ -82,6 +82,8 @@ Effort: **S** = small, **M** = medium, **L** = large. "Proven" means Bejeweled a
 > | Opening, 6 moves ahead | 17.6 s | 29.0 s |
 >
 > Running 5 moves ahead in one go (`nosplit`) froze the game for 2.9 s, but WoW did **not** stop it: no "script ran too long" outside combat for at least ~3 s on Retail. Combat start/end and flight start were detected (Retail). Flight end wasn't logged; it's unconfirmed whether the results were saved before landing. **Forever is not tested yet.** **Key finding:** the app's *Hard* (5 moves ahead) is also too slow on WoW today, not just Ultra Hard.
+>
+> **Speed work (2026-11-23):** the Lua AI is now about 1.8× faster offline (opening, 5 moves ahead: 1.00 s → 0.56 s), with identical results: the same positions searched, the same scores, and all vectors pass. The changes: hands are tracked as bitmasks instead of new lists, boards are one flat table, the table key is built with one call, leaves skip the table lookup, and the combo check is cheaper. `/hc aitest` now times WoW's real depths at 8, 16 and 25 ms of thinking per frame, to choose the trade-off between the wait and smoothness. In-game numbers are still to come.
 
 
 **Spike 1: rules engine and AI timing.** It's the only risk that could force a product change. The ported rules and AI become the real game's core, so none of the work is thrown away. The steps:
