@@ -48,7 +48,7 @@ for matchNo = 1, 30 do
     ns.UI.newMatch()
     local m = ns.UI.match
     assert(countSound("shuffle") == shuffles + 1, "a new match should play the shuffle sound")
-    assert(T.getButtonText() == L.newMatch)
+    assert(T.getButtonText() == L.toolbarQuitMatch, "during a match the main button is Quit Match")
     -- The deal: your cards start face down and can't be played until they turn over.
     assert(T.playerCards[5].back:IsShown(), "cards should start face down")
     if m:isPlayerTurn() then
@@ -87,19 +87,26 @@ for matchNo = 1, 30 do
             assert(Board.cell(m.board, cell), "card should be on the board")
             assert(#m.playerHand == handBefore - 1, "card should leave the hand")
             assert(T.cells[cell].card:IsShown(), "board cell should show the card")
-            assert(countSound("snap") == snaps + 1, "a placed card should snap")
-            -- Captures: the placed card pops, and each captured card flips, changing color
-            -- at the flip's midpoint (0.2 s).
+            -- Captures: the placed card pops at once; the captured cards keep their old
+            -- color through Honey Mode's 0.5 s gold highlight (and any banner's 1.44 s),
+            -- then flip, changing color at the flip's midpoint; the snap sounds then.
             local captured = {}
             for i = 1, 9 do
                 if i ~= cell and boardBefore[i] and boardBefore[i] ~= select(2, Board.cell(m.board, i)) then
                     captured[#captured + 1] = i
                 end
             end
-            if #captured > 0 then
+            local c = #captured > 0 and T.cells[captured[1]].card
+            if c then
                 assert((T.cells[cell].card.popAnim._plays or 0) == pops + 1, "the capturing card should pop")
-                local c = T.cells[captured[1]].card
-                assert(c.owner == ns.Board.OPPONENT, "captured card changes color only at the flip's midpoint")
+                assert(c.owner == ns.Board.OPPONENT, "captured card keeps its color during the pause")
+                assert(T.heldOwners() ~= nil, "captures are held back for the highlight")
+            end
+            local waited = 0
+            while countSound("snap") == snaps and waited < 3 do W.advance(0.05); waited = waited + 0.05 end
+            assert(countSound("snap") == snaps + 1, "a placed card should snap")
+            if c then
+                assert(waited >= 0.45, "Honey Mode holds the captures at least 0.5 s")
                 W.advance(0.25)
                 assert(c.owner == ns.Board.PLAYER, "captured card should show its new owner after the flip")
                 captureChecked = true

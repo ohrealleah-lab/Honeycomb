@@ -7,6 +7,7 @@ events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(self, event, name)
     if event == "ADDON_LOADED" and name == addonName then
         ns.Profile.load()
+        ns.Stats.load()
         self:UnregisterEvent("ADDON_LOADED")
     end
 end)

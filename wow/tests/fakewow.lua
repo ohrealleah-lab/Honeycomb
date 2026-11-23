@@ -47,6 +47,10 @@ function Widget.CreateAnimationGroup(o) return W.make("AnimationGroup", o) end
 function Widget.GetParent(o) return o._parent end
 function Widget.CreateAnimation(o) return W.make("Animation", o) end
 function Widget.GetStringHeight(o) return 14 end
+function Widget.SetChecked(o, v) o._checked = v and true or false end
+function Widget.GetChecked(o) return o._checked == true end
+function Widget.SetEnabled(o, v) o._enabled = v and true or false end
+function Widget.IsEnabled(o) return o._enabled ~= false end
 function Widget.AddLine(o, text) o._lines = o._lines or {}; o._lines[#o._lines + 1] = text end
 function Widget.SetOwner(o) o._lines = {} end
 function Widget.GetFrameLevel(o) return o._level or 1 end

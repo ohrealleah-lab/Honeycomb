@@ -1,11 +1,13 @@
 -- Toast banners over the board, shown one at a time from a queue for 2 seconds each
--- (the app's uniform toast time). Click one to dismiss it early. Stage 6 adds the
--- banner catalog's flavor texts and the Manually Dismiss Banners option.
+-- (the app's uniform toast time; the very first loading banner gets 3). Click one to
+-- dismiss it early. With Manually Dismiss Banners on, a banner stays until clicked (or
+-- until you click a card or the board).
 local _, ns = ...
 local Banner = {}
 ns.Banner = Banner
 
 Banner.DURATION = 2.0
+Banner.manual = false     -- the Manually Dismiss Banners option
 local queue = {}
 local frame, text
 local token = 0
@@ -18,12 +20,13 @@ local function showNext()
         frame:Hide()
         return
     end
-    text:SetText(item)
+    text:SetText(item.text)
     frame:SetHeight(text:GetStringHeight() + 28)
     frame:Show()
-    Banner.shownTexts[#Banner.shownTexts + 1] = item
+    Banner.shownTexts[#Banner.shownTexts + 1] = item.text
+    if Banner.manual then return end
     local mine = token
-    C_Timer.After(Banner.DURATION, function()
+    C_Timer.After(item.duration or Banner.DURATION, function()
         if token == mine then showNext() end
     end)
 end
@@ -46,9 +49,15 @@ function Banner.create(parent, anchor, width)
     frame:Hide()
 end
 
-function Banner.enqueue(t)
-    queue[#queue + 1] = t
+function Banner.enqueue(t, duration)
+    if not t or t == "" then return end
+    queue[#queue + 1] = { text = t, duration = duration }
     if frame and not frame:IsShown() then showNext() end
+end
+
+-- Dismisses the banner on screen (the next one in the queue shows).
+function Banner.dismiss()
+    if frame and frame:IsShown() then showNext() end
 end
 
 -- Empties the queue and hides the banner (a new match starts fresh).

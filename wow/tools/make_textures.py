@@ -88,6 +88,17 @@ def card_back():
     return on_tall_texture(img)
 
 
+def watermark():
+    """The whole SoliBee picture, fitted into 512 x 512, for faint window backgrounds
+    (the app shows it at 15% behind Manage Decks and Stats; Hide the Bee turns it off)."""
+    src = Image.open(SOLIBEE).convert("RGBA")
+    scale = min(512 / src.width, 512 / src.height)
+    art = src.resize((round(src.width * scale), round(src.height * scale)), Image.LANCZOS)
+    img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    img.paste(art, ((512 - art.width) // 2, (512 - art.height) // 2), art)
+    return img
+
+
 def glyph(draw_fn, size=128):
     """A white symbol on transparent, drawn big and shrunk for smooth edges."""
     big = Image.new("L", (size * SS, size * SS), 0)
@@ -183,6 +194,7 @@ def main():
     save(card_ring(10), "card_ring.tga")
     save(card_ring(18), "card_ring_thick.tga")  # the app's 14pt Hierarchy/Frenzy border
     save(card_back(), "card_back.tga")
+    save(watermark(), "solibee_watermark.tga")
     for name, fn in (("S", spade), ("H", heart), ("D", diamond), ("C", club)):
         save(glyph(fn), "suit_%s.tga" % name)
     save(star(), "star.tga")

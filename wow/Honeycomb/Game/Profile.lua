@@ -51,7 +51,15 @@ function Profile.load()
     o.forceNormalMode = o.forceNormalMode or false
     o.selectedRules = o.selectedRules or {}
     o.bannedRules = o.bannedRules or {}
+    -- The Options screen (the app's SharedGameOptions), with the app's defaults.
+    db.settings = db.settings or {}
+    local st = db.settings
+    local defaults = { sound = true, noStressMode = false, honeyMode = true, manuallyDismissBanners = false,
+                       hideHintButton = false, hideBee = false }
+    for k, v in pairs(defaults) do if st[k] == nil then st[k] = v end end
 end
+
+function Profile.settings() return HoneycombDB.settings end
 
 function Profile.options() return HoneycombDB.options end
 
@@ -128,6 +136,16 @@ function Profile.activeDeckCards()
     end
     if #out ~= 5 then out = Cards.randomCards(1, 5) end
     return out
+end
+
+-- No Stress Mode's deck: one 5-star, one 4-star and three 3-star cards at random (the
+-- strongest deck the rarity rules allow).
+function Profile.noStressDeck()
+    local deck = {}
+    for _, part in ipairs({ { 5, 1 }, { 4, 1 }, { 3, 3 } }) do
+        for _, c in ipairs(Cards.randomCards(part[1], part[2])) do deck[#deck + 1] = c end
+    end
+    return deck
 end
 
 -- Start Over (computeStartOverDecks / startOver): empties the decks and Card Bank,

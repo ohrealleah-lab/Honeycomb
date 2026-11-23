@@ -9,7 +9,7 @@ ns.DecksWindow = DecksWindow
 
 local WIDTH, HEIGHT = 820, 580
 local LEFT_W = 260
-local frame, main, builder
+local frame, main, builder, watermark
 local deckRows = {}
 local bankGrid, bankCount, statBoxes
 local filter = { stars = nil, suit = nil, favorites = false }
@@ -111,6 +111,7 @@ end
 
 function DecksWindow.refresh()
     if not frame then return end
+    if Profile.settings().hideBee then watermark:Hide() else watermark:Show() end
     refreshDecks()
     refreshBank(true)
 end
@@ -121,6 +122,12 @@ local function buildMain()
     main = CreateFrame("Frame", nil, frame)
     main:SetPoint("TOPLEFT", 8, -28)
     main:SetPoint("BOTTOMRIGHT", -8, 8)
+    -- The faint SoliBee behind the Card Bank (the app's 15% watermark; Hide the Bee).
+    watermark = main:CreateTexture(nil, "BACKGROUND")
+    watermark:SetTexture(CardView.MEDIA .. "solibee_watermark.tga")
+    watermark:SetSize(420, 420)
+    watermark:SetPoint("CENTER", main, "CENTER", LEFT_W / 2, -10)
+    watermark:SetAlpha(0.15)
 
     -- Freeform stat search: a card outline with a box on each side.
     local hint = label(main, "GameFontDisableSmall", L.statSearchHint)
@@ -381,6 +388,7 @@ local function create()
         button2 = L.cancel,
         OnAccept = function()
             Profile.startOver()
+            ns.Stats.add("timesStartedOver")
             DecksWindow.refresh()
             if DecksWindow.onChange then DecksWindow.onChange() end
         end,

@@ -10,6 +10,8 @@ local _, ns = ...
 local L, Board, Match, AIRunner, CardView, Profile, Sound, Rules, Banner, RulesPanel, Session, DecksWindow =
     ns.L, ns.Board, ns.Match, ns.AIRunner, ns.CardView, ns.Profile, ns.Sound, ns.Rules, ns.Banner, ns.RulesPanel,
     ns.Session, ns.DecksWindow
+local Stats, Catalog, MatchBanners, OptionsPanel, StatsWindow, AI =
+    ns.Stats, ns.BannerCatalog, ns.MatchBanners, ns.OptionsPanel, ns.StatsWindow, ns.AI
 local PLAYER, OPPONENT = Board.PLAYER, Board.OPPONENT
 
 local UI = {}
@@ -54,7 +56,22 @@ local POST_GAME_DELAY = 1.5  -- the app shows the after-match box 1.5 s after th
 local swapping = nil         -- the two cards Nectar Exchange is trading (highlighted)
 local shown = {}             -- what each board cell shows, so owner changes can flip
 local revealed = {}          -- hand cards that have turned face up after the deal
-local lastSwarmPhrase = nil
+local heldOwners = nil       -- captured cells still showing their old owner (banner pause)
+local holdBoard = false      -- the board isn't redrawn until a pending reveal commits
+local pointHighlight = nil   -- Honey Mode: {cell, dirs} stats that just captured, in gold
+local hintButton, undoButton, optionsButton
+local undoStack = {}         -- snapshots from before each of your moves this round
+local lastPlayerMove, pendingUndoRepeat = nil, nil
+local hintRunner = AIRunner.new()
+local hintCache, hintShown, hintRequested = nil, nil, false
+local hintUses = 0
+local turnToken = 0          -- changes whenever the position changes (hints go stale)
+local idleToken = 0
+local streak = { rematchWins = 0, rematchLosses = 0, sameDifficulty = 0, lastDifficulty = nil }
+local loadingShown = false
+local IDLE_DELAY = 60        -- the app's idle nudge after a minute without a move
+local HINT_TIME = 2.0        -- a hint stays highlighted for 2 seconds
+local HONEY_HIGHLIGHT = 0.5  -- Honey Mode: capturing stats glow gold this long first
 
 local function match() return UI.match end
 local function opponentName(m) return L.difficultyNames[(m and m.difficulty) or Profile.options().difficulty] end
@@ -132,23 +149,34 @@ function UI.refresh()
     local m = match()
     local playing = m and m.state == "playing"
 
+    local shownPlayerCells = 0
     for i = 1, 9 do
         local card = cells[i].card
-        local data, owner, mod, fd
-        if m then
-            local d, o, _, md, f = Board.cell(m.board, i)
-            data, owner, mod, fd = d or nil, o, md, f
+        if not holdBoard then
+            local data, owner, mod, fd
+            if m then
+                local d, o, _, md, f = Board.cell(m.board, i)
+                data, owner, mod, fd = d or nil, o, md, f
+                -- During a banner pause captured cards keep their old owner a moment.
+                if heldOwners and heldOwners[i] then owner = heldOwners[i] end
+            end
+            local s = shown[i]
+            if s and data and s.data == data and (s.owner ~= owner or s.fd ~= fd) then
+                -- Same card, new owner (a capture) or turned over: flip it like the app.
+                card:Flip(function()
+                    card:SetCard(data, owner, fd, mod)
+                    if pointHighlight and pointHighlight.cell == i then card:HighlightStats(pointHighlight.dirs) end
+                end)
+            elseif not (s and s.data == data and s.mod == mod) then
+                card:CancelFlip()
+                card:SetCard(data, owner, fd, mod)
+            end
+            shown[i] = data and { data = data, owner = owner, fd = fd, mod = mod } or nil
         end
+        if shown[i] and shown[i].owner == PLAYER then shownPlayerCells = shownPlayerCells + 1 end
+        card:HighlightStats(pointHighlight and pointHighlight.cell == i and pointHighlight.dirs or nil)
         card:SetRequired(stealing and m and Session.isStealEligible(m, i) or false)
-        local s = shown[i]
-        if s and data and s.data == data and (s.owner ~= owner or s.fd ~= fd) then
-            -- Same card, new owner (a capture) or turned over: flip it like the app.
-            card:Flip(function() card:SetCard(data, owner, fd, mod) end)
-        elseif not (s and s.data == data and s.mod == mod) then
-            card:CancelFlip()
-            card:SetCard(data, owner, fd, mod)
-        end
-        shown[i] = data and { data = data, owner = owner, fd = fd, mod = mod } or nil
+        if hintShown and hintShown.cell == i then cells[i].hintRing:Show() else cells[i].hintRing:Hide() end
     end
 
     local pMandated = playing and m:mandated(PLAYER)
@@ -160,7 +188,8 @@ function UI.refresh()
         local p = playerShown and playerShown[k] or nil
         pc:SetCard(p and p.data, PLAYER, p and m.state ~= "over" and not revealed[p])
         pc:SetSelected(selected == k)
-        pc:SetRequired((p and pMandated == k) or (p and swapping and swapping[p]) or false)
+        pc:SetRequired((p and pMandated == k) or (p and swapping and swapping[p])
+            or (p and hintShown and hintShown.k == k) or false)
         pc:SetAlpha(dragging == k and 0.35 or 1)
         local o = m and m.opponentHand[k] or nil
         local faceUp = o and m:isOpponentCardVisible(o) and revealed[o]
@@ -171,6 +200,13 @@ function UI.refresh()
     rulesBar.text:SetText(L.rulesBannerTitle .. "  " .. table.concat(rulesBarLines(), "  \194\183  "))
     if stealing then stealStrip:Show() else stealStrip:Hide() end
 
+    -- Toolbar: Hint is hidden against Killer Bee or with Hide Hint Button on.
+    local settings = Profile.settings()
+    local difficulty = (m and m.difficulty) or Profile.options().difficulty
+    if difficulty == "ultraHard" or settings.hideHintButton then hintButton:Hide() else hintButton:Show() end
+    hintButton:SetEnabled(UI.hintsAvailable() and true or false)
+    undoButton:SetEnabled(UI.canUndo() and true or false)
+
     if not m then
         playerLabel:SetText(L.you)
         opponentLabel:SetText(opponentName(nil))
@@ -178,10 +214,17 @@ function UI.refresh()
         mainButton:SetText(L.startMatch)
         return
     end
+    -- Scores as shown (a capture held back for its banner isn't counted yet).
     local p, o = m:scores()
+    if heldOwners then
+        local onBoard = 0
+        for i = 1, 9 do if Board.cell(m.board, i) then onBoard = onBoard + 1 end end
+        p = shownPlayerCells + #m.playerHand
+        o = (onBoard - shownPlayerCells) + #m.opponentHand
+    end
     playerLabel:SetText(("%s  |cffffffff%d|r"):format(L.you, p))
     opponentLabel:SetText(("%s  |cffffffff%d|r"):format(opponentName(m), o))
-    mainButton:SetText(L.newMatch)
+    if m.state == "over" then mainButton:SetText(L.newMatch) else mainButton:SetText(L.toolbarQuitMatch) end
     if m.state == "over" then
         statusText:SetText(m.outcome == "win" and L.youWin or (m.outcome == "loss" and L.youLose or L.tie))
     elseif m.state == "suddenDeath" then
@@ -198,14 +241,102 @@ end
 ---------------------------------------------------------------------------
 local startOpponentTurn, continueTurn
 
-local function swarmPhrase(owner, m)
-    local n = #L.swarmRevealPlayer
-    local choices = {}
-    for k = 1, n do if k ~= lastSwarmPhrase or n == 1 then choices[#choices + 1] = k end end
-    local k = choices[Rules.random(#choices)]
-    lastSwarmPhrase = k
-    if owner == PLAYER then return L.swarmRevealPlayer[k] end
-    return L.swarmRevealOpponentFmt[k]:format(opponentName(m))
+---------------------------------------------------------------------------
+-- Hint, Undo and the idle nudge
+---------------------------------------------------------------------------
+function UI.hintsAvailable()
+    local m = match()
+    return m and m.state == "playing" and m:isPlayerTurn() and not busy and #m.playerHand > 0
+        and #Board.empties(m.board) > 0 and m.difficulty ~= "ultraHard"
+        and not Profile.settings().hideHintButton
+end
+
+function UI.canUndo()
+    local m = match()
+    return m and m.state == "playing" and m:isPlayerTurn() and not busy and #undoStack > 0
+end
+
+local function clearHint()
+    hintRunner.cancel()
+    hintCache, hintShown, hintRequested = nil, nil, false
+end
+
+local function showHint(h, cell)
+    local m = match()
+    hintShown = { k = h, cell = cell }
+    UI.refresh()
+    local token = turnToken
+    later(m, HINT_TIME, function()
+        if turnToken == token then hintShown = nil; UI.refresh() end
+    end)
+end
+
+-- The best move for you, searched like Killer Bee would (using only the opponent cards
+-- you can see), spread over frames. Starts as soon as your turn begins.
+local function searchHint(m)
+    local token = turnToken
+    local hands = m:eligible(PLAYER)
+    local plDeck, oppDeck, unknown = {}, {}, 0
+    for i, c in ipairs(m.playerHand) do plDeck[i] = c.data end
+    for _, c in ipairs(m.opponentHand) do
+        if m:isOpponentCardVisible(c) then oppDeck[#oppDeck + 1] = c.data else unknown = unknown + 1 end
+    end
+    local board, empties, rules = Board.copy(m.board), Board.empties(m.board), m.rules
+    hintRunner.run(function()
+        local h, cell = AI.computeHint(board, plDeck, oppDeck, unknown, hands, empties, rules)
+        if not h then h, cell = hands[1], empties[1] end
+        return h, cell
+    end, 0, function(h, cell)
+        if match() ~= m or turnToken ~= token then return end
+        hintCache = { token = token, h = h, cell = cell }
+        if hintRequested then
+            hintRequested = false
+            showHint(h, cell)
+        end
+    end)
+end
+
+function UI.hint()
+    local m = match()
+    if not UI.hintsAvailable() then return end
+    hintUses = hintUses + 1
+    if hintUses == 3 then Banner.enqueue(Catalog.fire("gameplay_3_hints_used_in_one_match")) end
+    if hintCache and hintCache.token == turnToken then
+        showHint(hintCache.h, hintCache.cell)
+    else
+        hintRequested = true
+        if not hintRunner.isRunning() then searchHint(m) end
+    end
+end
+
+-- Your turn begins: get a hint ready and start the idle nudge's minute.
+local function onPlayerTurnStart(m)
+    turnToken = turnToken + 1
+    clearHint()
+    if UI.hintsAvailable() then searchHint(m) end
+    idleToken = idleToken + 1
+    local mine = idleToken
+    later(m, IDLE_DELAY, function()
+        if idleToken == mine and m.state == "playing" and m:isPlayerTurn() then
+            Banner.enqueue(Catalog.fire("idle_action_no_action_taken_for_one_minute"))
+        end
+    end)
+end
+
+-- Undo puts back the position before your last move (your move and the opponent's
+-- answer both go away).
+function UI.undo()
+    local m = match()
+    if not UI.canUndo() then return end
+    local snap = table.remove(undoStack)
+    AIRunner.cancel()
+    m:restore(snap)
+    Banner.clear()
+    pointHighlight, heldOwners, holdBoard, selected = nil, nil, false, nil
+    pendingUndoRepeat = lastPlayerMove
+    Banner.enqueue(Catalog.fire("gameplay_undo_used_immediately_after_a_placement"))
+    onPlayerTurnStart(m)
+    UI.refresh()
 end
 
 ---------------------------------------------------------------------------
@@ -235,18 +366,57 @@ local function showPostGame()
         title:SetText(L.youLose)
         title:SetTextColor(1, 1, 1)
     end
+    if m.flavor then table.insert(lines, 1, m.flavor) end
     postGame.lines:SetText(table.concat(lines, "\n"))
     if Session.canRematch() then postGame.rematch:Show() else postGame.rematch:Hide() end
     if Session.canSteal(m) then postGame.steal:Show() else postGame.steal:Hide() end
     postGame:Show()
 end
 
+-- The match is decided (settleMatch): statistics, flavor text, streak banners, then the
+-- result box 1.5 s later.
 local function finishMatch(m)
     busy = false
-    if m.outcome == "win" then Session.onWin(m) end
+    clearHint()
+    idleToken = idleToken + 1
+    local p, o = m:scores()
+    local f = Board.flags(m.board)
+    local tokens = { OpponentName = opponentName(m) }
+    Stats.recordGame(m.outcome, m.capturedThisMatch, f.samePlus, m.outcome == "win" and o == 0, m.difficulty, f.aceCaps)
+    m.recorded = true
+    m.flavor = MatchBanners.resultFlavor(m, p, o)
+    if m.outcome == "win" then
+        Sound.play("victory")
+        local won = Stats.get().matchesWon
+        local milestone = ({ [10] = "milestones_player_reaches_10_total_wins",
+            [100] = "milestones_player_reaches_100_total_wins",
+            [1000] = "milestones_player_reaches_1000_total_wins" })[won]
+        if milestone then Banner.enqueue(Catalog.fire(milestone)) end
+        Session.onWin(m)
+        streak.rematchLosses = 0
+        streak.rematchWins = streak.rematchWins + 1
+        if streak.rematchWins == 3 then
+            Banner.enqueue(Catalog.fire("gameplay_3_rematch_wins_in_a_row_against_the_same_opponent", tokens))
+        end
+    elseif m.outcome == "loss" then
+        streak.rematchWins = 0
+        streak.rematchLosses = streak.rematchLosses + 1
+        if streak.rematchLosses == 3 then
+            Banner.enqueue(Catalog.fire("gameplay_3_rematch_losses_in_a_row_against_the_same_opponent", tokens))
+        end
+    else
+        streak.rematchWins, streak.rematchLosses = 0, 0
+    end
     UI.refresh()
-    if m.outcome == "win" then Sound.play("victory") end
     later(m, POST_GAME_DELAY, showPostGame)
+end
+
+-- A match left before it ended (Quit, or a new match) counts as a loss.
+local function recordAbandoned(m)
+    if not m or m.recorded or (m.state ~= "playing" and m.state ~= "suddenDeath") then return end
+    local f = Board.flags(m.board)
+    Stats.recordGame("loss", m.capturedThisMatch, f.samePlus, false, nil, f.aceCaps)
+    m.recorded = true
 end
 
 -- Steal mode: eligible cards get a yellow border; double-click one to take it.
@@ -274,10 +444,13 @@ local function suddenDeath(m)
     UI.refresh()
     later(m, T.suddenDeath, function()
         Banner.enqueue(Rules.name("suddenDeath") .. "!")
+        Stats.add("suddenDeathCount")
         m:startSuddenDeath()
+        undoStack = {}
         for _, c in ipairs(m.playerHand) do revealed[c] = true end
         for _, c in ipairs(m.opponentHand) do revealed[c] = true end
         busy = false
+        if m.turn == PLAYER then onPlayerTurnStart(m) end
         UI.refresh()
         startOpponentTurn()
     end)
@@ -288,17 +461,17 @@ end
 local function endReveal(m)
     local first, second = m:endRevealGroups()
     later(m, T.revealWait, function()
-        if #first > 0 then
-            local flips = m:revealCells(first)
+        local function revealGroup(group)
+            if #group == 0 then return end
+            local flips = m:revealCells(group)
             UI.refresh()
             if #flips > 0 then Sound.play("snap") end
+            local combo = MatchBanners.comboText(m.board)
+            if combo then later(m, 0.5, function() Banner.enqueue(combo) end) end
         end
+        revealGroup(first)
         later(m, T.revealWait, function()
-            if #second > 0 then
-                local flips = m:revealCells(second)
-                UI.refresh()
-                if #flips > 0 then Sound.play("snap") end
-            end
+            revealGroup(second)
             later(m, T.revealWait, function()
                 if m:settle() == "suddenDeath" then suddenDeath(m) else finishMatch(m) end
             end)
@@ -311,6 +484,7 @@ function continueTurn(m)
     local step = m:afterPlacement()
     if step == "next" then
         busy = false
+        if m.turn == PLAYER then onPlayerTurnStart(m) end
         UI.refresh()
         startOpponentTurn()
     elseif step == "endReveal" then
@@ -323,30 +497,96 @@ function continueTurn(m)
     end
 end
 
--- After any card lands (either side): the capturing card pops, captured cards flip
--- (via refresh), the snap sounds; then Capped Brood timers tick, and a card whose time
--- is up turns over a second later (with its banner first), before the turn ends.
-local function afterPlacement(m, cell, flips)
-    busy = true
-    UI.refresh()
-    if #flips > 0 then cells[cell].card:Pop() end
-    Sound.play("snap")
+-- Capped Brood timers tick after each placement; a card whose time is up turns over a
+-- second later, with its banner (and any combo) shown first, before the turn ends.
+local function finishPlacement(m, cell)
     local due = m:tickCappedBrood(cell)
     if #due == 0 then
         continueTurn(m)
         return
     end
-    UI.refresh()
     later(m, T.revealWait, function()
-        for _, c in ipairs(due) do Banner.enqueue(swarmPhrase(m:cellOwner(c), m)) end
+        -- Reveal in the rules, but keep the board as it was until the banners have shown.
+        holdBoard = true
+        local allAttackers = {}
+        for _, c in ipairs(due) do
+            local owner = m:cellOwner(c)
+            local _, attackers = m:revealCells({ c })
+            for _, a in ipairs(attackers) do allAttackers[#allAttackers + 1] = a end
+            local line = MatchBanners.swarmLine(m, owner)
+            local combo = MatchBanners.comboText(m.board)
+            Banner.enqueue(combo and (line .. " " .. combo) or line)
+        end
         later(m, T.bannerPause, function()
-            local revealFlips, attackers = m:revealCells(due)
+            holdBoard = false
             UI.refresh()
-            for _, c in ipairs(attackers) do cells[c].card:Pop() end
+            for _, c in ipairs(allAttackers) do cells[c].card:Pop() end
             Sound.play("snap")
             continueTurn(m)
         end)
     end)
+end
+
+-- After any card lands (either side), as in the app's applyPlacement: the card shows,
+-- the capturing card pops; with Honey Mode its capturing stats glow gold for 0.5 s;
+-- a banner (Symmetry!, Math Bee!, HIVE MIND...) holds the captures back 1.44 s; then the
+-- captured cards flip and the snap sounds.
+-- `before` holds each cell's owner from just before the move.
+local function afterPlacement(m, cell, flips, before)
+    busy = true
+    turnToken = turnToken + 1
+    clearHint()
+    idleToken = idleToken + 1
+    local data, owner = Board.cell(m.board, cell)
+    local dirs, seen = {}, {}
+    for dir = 1, 4 do
+        local nb = Board.NEIGHBOR[cell][dir]
+        if nb and not seen[nb] then
+            for _, f in ipairs(flips) do
+                if f == nb then dirs[#dirs + 1] = dir; seen[nb] = true; break end
+            end
+        end
+    end
+    local banner = MatchBanners.placementBanner(m, data, owner, flips, #dirs)
+    if #flips > 0 then
+        heldOwners = {}
+        for _, f in ipairs(flips) do heldOwners[f] = heldOwners[f] or before[f] end
+    end
+    UI.refresh()
+    if #flips > 0 then cells[cell].card:Pop() end
+
+    local function commit()
+        heldOwners = nil
+        UI.refresh()
+        Sound.play("snap")
+        finishPlacement(m, cell)
+    end
+    local function stage()
+        if banner and #flips > 0 then
+            Banner.enqueue(banner)
+            later(m, T.bannerPause, commit)
+        else
+            if banner then Banner.enqueue(banner) end
+            commit()
+        end
+    end
+    if Profile.settings().honeyMode and #dirs > 0 then
+        pointHighlight = { cell = cell, dirs = dirs }
+        UI.refresh()
+        later(m, HONEY_HIGHLIGHT, function()
+            pointHighlight = nil
+            UI.refresh()
+            stage()
+        end)
+    else
+        stage()
+    end
+end
+
+local function ownersNow(m)
+    local t = {}
+    for i = 1, 9 do t[i] = select(2, Board.cell(m.board, i)) end
+    return t
 end
 
 function startOpponentTurn(minDelay)
@@ -354,30 +594,21 @@ function startOpponentTurn(minDelay)
     if not m or m.state ~= "playing" or m.turn ~= OPPONENT then return end
     AIRunner.start(m:aiRequest(), minDelay or T.opponentMove, function(h, cell)
         if match() ~= m or m.state ~= "playing" then return end
+        -- About to place the last card while two ahead.
+        local p, o = m:scores()
+        if #Board.empties(m.board) == 1 and o - p == 2 then
+            Banner.enqueue(Catalog.fire("gameplay_opponent_is_winning_by_two_cards_and_is_about_to_place_the",
+                { OpponentName = opponentName(m) }))
+        end
+        local before = ownersNow(m)
         local flips = m:place(OPPONENT, h, cell)
-        if flips then afterPlacement(m, cell, flips) end
+        if flips then afterPlacement(m, cell, flips, before) end
     end)
 end
 
 ---------------------------------------------------------------------------
 -- Match start: deal, banner, Nectar Exchange
 ---------------------------------------------------------------------------
-
--- The opening banner: who moves first, then each rule (the app's start banner).
-local function startBanner(m)
-    local lines = { m.playerStarted and L.firstMovePlayer or L.firstMoveOpponentFmt:format(opponentName(m)) }
-    for _, r in ipairs(m.ruleList) do
-        if (r == "ascension" or r == "descension") and next(m.adSuits) then
-            local names = {}
-            for s in pairs(m.adSuits) do names[#names + 1] = L.suitNames[s] end
-            table.sort(names)
-            lines[#lines + 1] = Rules.name(r) .. ": " .. table.concat(names, ", ")
-        else
-            lines[#lines + 1] = Rules.name(r)
-        end
-    end
-    Banner.enqueue(table.concat(lines, "\n"))
-end
 
 -- Deal: your cards turn over one by one, then any of the opponent's an Open rule shows.
 -- Returns how long the deal takes (the app's dealFlipTotalDuration).
@@ -470,21 +701,31 @@ local function playSwap(m, dealTime)
     return start + T.swapLift + T.swapFlight + T.swapLand + T.swapHold
 end
 
-local function startMatch(m)
+local function startMatch(m, isRematch)
+    recordAbandoned(match())
     AIRunner.cancel()
+    clearHint()
     Banner.clear()
     selected, dragging, swapping, busy, stealing = nil, nil, nil, false, false
+    heldOwners, holdBoard, pointHighlight = nil, false, nil
+    undoStack, lastPlayerMove, pendingUndoRepeat, hintUses = {}, nil, nil, 0
+    if not isRematch then streak.rematchWins, streak.rematchLosses = 0, 0 end
     if postGame then postGame:Hide() end
     revealed = {}
     UI.match = m
     Sound.play("shuffle")
-    startBanner(m)
+    Banner.enqueue(MatchBanners.startBanner(m))
     UI.refresh()
     local dealTime = deal(m)
     local firstMoveDelay = T.opponentMove
     if m.pendingSwap then
         busy = true
         firstMoveDelay = playSwap(m, dealTime)
+        if m.turn == PLAYER then
+            later(m, firstMoveDelay, function() onPlayerTurnStart(m); UI.refresh() end)
+        end
+    elseif m.turn == PLAYER then
+        onPlayerTurnStart(m)
     end
     UI.refresh()
     startOpponentTurn(firstMoveDelay)
@@ -498,7 +739,32 @@ end
 -- The same opponent cards and rules again (whoever didn't start last time starts).
 function UI.rematch()
     if RulesPanel.isOpen() then return end
-    startMatch(Session.rematch())
+    startMatch(Session.rematch(), true)
+end
+
+-- Quit Match (after confirming): the match counts as a loss and the board clears.
+function UI.quitMatch()
+    local m = match()
+    if not m then return end
+    recordAbandoned(m)
+    AIRunner.cancel()
+    clearHint()
+    Banner.clear()
+    idleToken = idleToken + 1
+    busy, stealing, heldOwners, holdBoard, pointHighlight = false, false, nil, false, nil
+    if postGame then postGame:Hide() end
+    UI.match = nil
+    UI.refresh()
+end
+
+-- The toolbar's main button: Start Match / Quit Match (asks first) / New Match.
+local function onMainButton()
+    local m = match()
+    if m and (m.state == "playing" or m.state == "suddenDeath") then
+        StaticPopup_Show("HONEYCOMB_QUIT_MATCH")
+    else
+        UI.newMatch()
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -507,10 +773,20 @@ end
 local function playerPlay(k, cell)
     local m = match()
     if busy or not m or not m:isPlayerTurn() then return end
+    local card = m.playerHand[k]
+    local snap = m:snapshot()
+    local before = ownersNow(m)
     local flips = m:place(PLAYER, k, cell)
     if not flips then return end
+    undoStack[#undoStack + 1] = snap
+    -- Undid, thought about it, and made the very same move again.
+    if pendingUndoRepeat and pendingUndoRepeat.id == card.data.id and pendingUndoRepeat.cell == cell then
+        Banner.enqueue(Catalog.fire("gameplay_player_uses_undo_thinks_about_it_and_then_makes_the_exact"))
+    end
+    pendingUndoRepeat = nil
+    lastPlayerMove = { id = card.data.id, cell = cell }
     selected = nil
-    afterPlacement(m, cell, flips)
+    afterPlacement(m, cell, flips, before)
 end
 
 -- Only face-up cards you're allowed to play, on your turn, with nothing animating.
@@ -522,7 +798,13 @@ local function canPlay(m, k)
     return mandated == nil or mandated == k
 end
 
+-- With Manually Dismiss Banners on, clicking a card or the board dismisses a banner.
+local function dismissBannerOnClick()
+    if Banner.manual and Banner.isShowing() then Banner.dismiss() end
+end
+
 local function onHandClick(k)
+    dismissBannerOnClick()
     if justDragged then return end
     local m = match()
     if not canPlay(m, k) then return end
@@ -531,6 +813,7 @@ local function onHandClick(k)
 end
 
 local function onCellClick(i)
+    dismissBannerOnClick()
     local m = match()
     if selected and canPlay(m, selected) and not Board.cell(m.board, i) then
         playerPlay(selected, i)
@@ -651,6 +934,13 @@ local function create()
         cell.card = CardView.create(cell, CARD_W, CARD_H)
         cell.card:SetAllPoints()
         cell.card:EnableMouse(false)
+        -- The hint's gold outline on the suggested empty cell.
+        cell.hintRing = cell:CreateTexture(nil, "OVERLAY", nil, 7)
+        cell.hintRing:SetTexture(CardView.MEDIA .. "card_ring_thick.tga")
+        cell.hintRing:SetTexCoord(0, 1, 0, 362 / 512)
+        cell.hintRing:SetAllPoints()
+        cell.hintRing:SetVertexColor(1, 0.843, 0)
+        cell.hintRing:Hide()
         cell:SetScript("OnClick", function() onCellClick(i) end)
         cell:SetScript("OnDoubleClick", function() onCellDoubleClick(i) end)
         cells[i] = cell
@@ -691,21 +981,31 @@ local function create()
     ghost:Hide()
     ghost:SetScript("OnUpdate", moveGhostToCursor)
 
-    -- Footer: Rules and Start Match / New Match.
-    mainButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    mainButton:SetSize(150, 26)
+    -- Toolbar: Rules, Hint, Undo, Start/Quit/New Match, Manage Decks, Options.
+    local function toolButton(text, w)
+        local b = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+        b:SetSize(w, 26)
+        b:SetText(text)
+        return b
+    end
+    mainButton = toolButton(L.startMatch, 104)
     mainButton:SetPoint("BOTTOM", content, "BOTTOM", 0, 10)
-    mainButton:SetScript("OnClick", UI.newMatch)
-    rulesButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    rulesButton:SetSize(100, 26)
-    rulesButton:SetPoint("RIGHT", mainButton, "LEFT", -10, 0)
-    rulesButton:SetText(L.toolbarRules)
+    mainButton:SetScript("OnClick", onMainButton)
+    undoButton = toolButton(L.undo, 56)
+    undoButton:SetPoint("RIGHT", mainButton, "LEFT", -6, 0)
+    undoButton:SetScript("OnClick", function() UI.undo() end)
+    hintButton = toolButton(L.hint, 56)
+    hintButton:SetPoint("RIGHT", undoButton, "LEFT", -6, 0)
+    hintButton:SetScript("OnClick", function() UI.hint() end)
+    rulesButton = toolButton(L.toolbarRules, 64)
+    rulesButton:SetPoint("RIGHT", hintButton, "LEFT", -6, 0)
     rulesButton:SetScript("OnClick", function() RulesPanel.open() end)
-    decksButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    decksButton:SetSize(120, 26)
-    decksButton:SetPoint("LEFT", mainButton, "RIGHT", 10, 0)
-    decksButton:SetText(L.manageDecks)
+    decksButton = toolButton(L.manageDecks, 110)
+    decksButton:SetPoint("LEFT", mainButton, "RIGHT", 6, 0)
     decksButton:SetScript("OnClick", function() DecksWindow.open() end)
+    optionsButton = toolButton(L.options, 72)
+    optionsButton:SetPoint("LEFT", decksButton, "RIGHT", 6, 0)
+    optionsButton:SetScript("OnClick", function() OptionsPanel.open() end)
     DecksWindow.onChange = UI.refresh
 
     -- The after-match box, over the board.
@@ -775,9 +1075,21 @@ local function create()
         timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
     }
 
+    StaticPopupDialogs["HONEYCOMB_QUIT_MATCH"] = {
+        text = L.quitMatchConfirmTitle .. "\n\n" .. L.quitMatchConfirmBody,
+        button1 = L.quitButton,
+        button2 = L.cancel,
+        OnAccept = function() UI.quitMatch() end,
+        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    }
+
     Banner.create(content, boardArea, BOARD_W + 120)
     RulesPanel.create(content)
     RulesPanel.onClose = UI.refresh
+    OptionsPanel.create(content)
+    OptionsPanel.onApply = UI.applySettings
+    OptionsPanel.onViewStats = function() StatsWindow.open() end
+    UI.applySettings()
 
     frame:SetScript("OnHide", function()
         if dragging then onDragStop() end
@@ -791,9 +1103,41 @@ function UI.getFrame()
     return frame
 end
 
+-- Settings from the Options screen that change how things behave right away.
+function UI.applySettings()
+    local s = Profile.settings()
+    Sound.enabled = s.sound
+    Catalog.honeyMode = s.honeyMode
+    Banner.manual = s.manuallyDismissBanners
+    if DecksWindow.refresh then DecksWindow.refresh() end
+    UI.refresh()
+end
+
+-- The first time the window opens in a play session: the loading banner (holidays,
+-- time of day, or a plain welcome), shown a little longer than other banners.
+local function loadingBanner()
+    if loadingShown then return end
+    loadingShown = true
+    local db = HoneycombDB
+    local now = time and time() or os.time()
+    db.firstPlayed = db.firstPlayed or now
+    local oneYear = false
+    if not db.oneYearBannerShown and now - db.firstPlayed >= 365 * 24 * 3600 then
+        oneYear = true
+        db.oneYearBannerShown = true
+    end
+    local t = (date or os.date)("*t")
+    Banner.enqueue(Catalog.fire(Catalog.loadingBannerId(t, true, oneYear)), 3.0)
+end
+
 function UI.toggle()
     local f = UI.getFrame()
-    if f:IsShown() then f:Hide() else f:Show() end
+    if f:IsShown() then
+        f:Hide()
+    else
+        f:Show()
+        loadingBanner()
+    end
 end
 
 -- For the offline tests.
@@ -805,6 +1149,12 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              getRulesBar = function() return rulesBar.text:GetText() end,
              getButtonText = function() return mainButton:GetText() end,
              postGame = function() return postGame end,
+             hintButton = function() return hintButton end,
+             undoButton = function() return undoButton end,
+             mainButton = function() return mainButton end,
+             hintShown = function() return hintShown end,
+             undoDepth = function() return #undoStack end,
+             heldOwners = function() return heldOwners end,
              isStealing = function() return stealing end,
              onCellDoubleClick = function(i) onCellDoubleClick(i) end,
              openRules = function() RulesPanel.open() end }

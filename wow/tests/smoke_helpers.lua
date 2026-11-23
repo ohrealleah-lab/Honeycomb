@@ -1,0 +1,302 @@
+-- Stage 6 tests: banners (catalog, loading banner), statistics, Hint, Undo, Quit Match,
+-- the Options screen and the Stats window. Run from wow/:  luajit tests/smoke_helpers.lua
+package.path = "tests/?.lua;" .. package.path
+local W = require("fakewow")
+W.install()
+math.randomseed(21)
+
+local ns = W.loadAddon()
+W.fire("ADDON_LOADED", "Honeycomb")
+local Board, L, Stats, Catalog, Profile, Banner, Sound =
+    ns.Board, ns.L, ns.Stats, ns.BannerCatalog, ns.Profile, ns.Banner, ns.Sound
+local PLAYER, OPPONENT = Board.PLAYER, Board.OPPONENT
+local checks = 0
+local function check(cond, msg)
+    checks = checks + 1
+    if not cond then error(msg, 2) end
+end
+
+---------------------------------------------------------------------------
+-- Every banner id the code uses exists in the exported catalog.
+---------------------------------------------------------------------------
+do
+    local files = {}
+    for line in io.lines("Honeycomb/Honeycomb_Mainline.toc") do
+        if not line:match("^##") and line:match("%.lua") then files[#files + 1] = "Honeycomb/" .. line:gsub("\\", "/") end
+    end
+    local used = 0
+    for _, path in ipairs(files) do
+        if not path:match("Data/") then
+            local src = io.open(path):read("*a")
+            for id in src:gmatch('"((%l[%l%d]*)_[%l%d_]+)"') do
+                local prefix = id:match("^(%l+)_")
+                if prefix == "gameplay" or prefix == "rule" or prefix == "milestones" or prefix == "idle" or prefix == "loading" then
+                    used = used + 1
+                    check(ns.BANNERS[id], "banner id not in the catalog: " .. id .. " (" .. path .. ")")
+                end
+            end
+        end
+    end
+    check(used > 40, "found the banner ids in the code")
+end
+
+---------------------------------------------------------------------------
+-- Banner catalog
+---------------------------------------------------------------------------
+do
+    local saveRand = Catalog.randomFloat
+    Catalog.randomFloat = function() return 0 end            -- gates always pass
+    check(Catalog.fire("gameplay_combo_x4_or_higher", { ComboCount = "5" }) ~= nil, "a banner fires")
+    local t = Catalog.fire("gameplay_3_rematch_losses_in_a_row_against_the_same_opponent", { OpponentName = "Queen Bee" })
+    check(t and not t:find("{OpponentName}", 1, true), "tokens are filled in")
+    Catalog.honeyMode = false
+    check(Catalog.fire("gameplay_combo_x4_or_higher") == nil, "Honey Mode off: flavor banners don't fire")
+    local achievement
+    for id, def in pairs(ns.BANNERS) do if def.type == "achievement" then achievement = id end end
+    if achievement then check(Catalog.fire(achievement) ~= nil, "Honey Mode off: achievements still fire") end
+    Catalog.honeyMode = true
+    Catalog.randomFloat = function() return 0.99 end         -- gates always fail
+    local gated
+    for id, def in pairs(ns.BANNERS) do if def.gated then gated = id end end
+    check(Catalog.fire(gated) == nil, "a gated banner can miss")
+    check(Catalog.text(gated, "Default!") == "Default!", "a missed gate falls back to the plain text")
+    Catalog.randomFloat = saveRand
+
+    local function idFor(y, mo, d, h, mi, first)
+        return Catalog.loadingBannerId({ year = y, month = mo, day = d, hour = h, min = mi }, first, false)
+    end
+    check(idFor(2026, 12, 25, 10, 0, true) == "loading_game_loads_on_christmas_dec_25", "Christmas")
+    check(idFor(2026, 3, 3, 10, 0, false) == "loading_game_loads_on_holi", "Holi 2026")
+    check(idFor(2026, 11, 8, 10, 0, true) == "loading_game_loads_on_diwali", "Diwali 2026")
+    check(idFor(2026, 6, 2, 12, 1, true) == "loading_match_starts_within_a_minute_of_local_noon", "noon")
+    check(idFor(2026, 6, 2, 3, 0, true) == "loading_match_starts_between_12_00_am_and_5_00_am_local_time", "night")
+    check(idFor(2026, 6, 2, 22, 0, true) == "loading_match_starts_between_9_00_pm_and_midnight_local_time", "late")
+    check(idFor(2026, 6, 2, 22, 0, false) == "loading_on_game_load", "plain loading banner")
+    check(Catalog.loadingBannerId({ year = 2026, month = 6, day = 2, hour = 9, min = 0 }, true, true)
+        == "loading_first_launch_after_playing_for_one_year", "one-year banner")
+end
+
+---------------------------------------------------------------------------
+-- Statistics
+---------------------------------------------------------------------------
+do
+    Stats.reset()
+    Stats.recordGame("win", 3, 1, true, "hard", 1)
+    Stats.recordGame("win", 2, 0, false, "easy", 0)
+    Stats.recordGame("tie", 1, 0, false, "easy", 0)
+    Stats.recordGame("win", 0, 0, false, "ultraHard", 0)
+    local s = Stats.get()
+    check(s.gamesPlayed == 4 and s.matchesWon == 3 and s.matchesDrawn == 1, "counts")
+    check(s.currentWinStreak == 1 and s.longestWinStreak == 2, "a draw ends the streak")
+    check(s.flawlessVictories == 1 and s.hardWins == 1 and s.easyWins == 1 and s.ultraHardWins == 1, "per-opponent wins")
+    check(s.cardsCaptured == 6 and s.samePlusTriggers == 1 and s.fallenAces == 1, "totals")
+    check(math.abs(Stats.winRate() - 100) < 0.001, "win rate leaves out draws")
+    Stats.recordGame("loss", 0, 0, false, "hard", 0)
+    check(s.currentWinStreak == 0 and math.abs(Stats.winRate() - 75) < 0.001, "a loss ends the streak")
+    Stats.reset()
+end
+
+---------------------------------------------------------------------------
+-- Through the window
+---------------------------------------------------------------------------
+local UI, T = ns.UI, ns.UI._test
+SlashCmdList.HONEYCOMB("")
+check(#Banner.shownTexts >= 1, "the loading banner shows when the window first opens")
+local opts = HoneycombDB.options
+opts.forceNormalMode = true
+
+local function playerTurn(m)
+    local n = 0
+    while not (m:isPlayerTurn() and not T.isBusy() and not T.playerCards[1].back:IsShown()) do
+        W.advance(0.1)
+        n = n + 1
+        check(n < 400, "never got a turn")
+        if m.state ~= "playing" then return false end
+    end
+    return true
+end
+
+-- Quit Match asks first, then counts as a loss.
+do
+    UI.newMatch()
+    check(T.mainButton():GetText() == L.toolbarQuitMatch, "Quit Match during a match")
+    T.mainButton():GetScript("OnClick")()
+    check(W.acceptPopup("HONEYCOMB_QUIT_MATCH"), "Quit Match asks first")
+    check(UI.match == nil and T.getButtonText() == L.startMatch, "back to the start screen")
+    check(Stats.get().matchesLost == 1 and Stats.get().gamesPlayed == 1, "quitting counts as a loss")
+end
+
+-- Hint: shows a card and a cell for 2 seconds; hidden against Killer Bee.
+do
+    local found = false
+    for _ = 1, 10 do
+        UI.newMatch()
+        local m = UI.match
+        if playerTurn(m) then
+            check(T.hintButton():IsShown(), "Hint shows against Honey Bee")
+            UI.hint()
+            local n = 0
+            while not T.hintShown() and n < 200 do W.advance(0.05); n = n + 1 end
+            local h = T.hintShown()
+            check(h, "the hint appears")
+            check(T.playerCards[h.k].thickRing:IsShown(), "the hinted card is outlined")
+            check(T.cells[h.cell].hintRing:IsShown() and not Board.cell(m.board, h.cell), "the hinted empty cell is outlined")
+            W.advance(2.1)
+            check(not T.hintShown() and not T.cells[h.cell].hintRing:IsShown(), "the hint clears after 2 seconds")
+            found = true
+            break
+        end
+    end
+    check(found, "never tried a hint")
+    opts.difficulty = "ultraHard"
+    UI.quitMatch()
+    UI.refresh()
+    check(not T.hintButton():IsShown(), "no Hint against Killer Bee")
+    opts.difficulty = "medium"
+    Profile.settings().hideHintButton = true
+    UI.refresh()
+    check(not T.hintButton():IsShown(), "Hide Hint Button")
+    Profile.settings().hideHintButton = false
+    UI.refresh()
+end
+
+-- Undo: puts back the position before your move (and the opponent's answer).
+do
+    local tried = false
+    for _ = 1, 10 do
+        UI.newMatch()
+        local m = UI.match
+        if playerTurn(m) then
+            local handBefore = #m.playerHand
+            local emptiesBefore = #Board.empties(m.board)
+            check(not UI.canUndo(), "nothing to undo yet")
+            T.onHandClick(1)
+            T.onCellClick(Board.empties(m.board)[1])
+            if playerTurn(m) and m.state == "playing" then
+                check(T.undoDepth() == 1 and UI.canUndo(), "one move to undo")
+                UI.undo()
+                check(#m.playerHand == handBefore and #Board.empties(m.board) == emptiesBefore, "undo restores the position")
+                check(m:isPlayerTurn(), "still your turn after undo")
+                check(not UI.canUndo(), "nothing left to undo")
+                tried = true
+                break
+            end
+        end
+    end
+    check(tried, "never tried undo")
+end
+
+-- Options: Sound off silences; Manually Dismiss keeps a banner up; No Stress deck.
+do
+    UI.quitMatch()
+    local P = ns.OptionsPanel._test
+    ns.OptionsPanel.open()
+    for _, cb in ipairs(P.boxes) do
+        if cb.key == "sound" then cb:SetChecked(false) end
+        if cb.key == "manuallyDismissBanners" then cb:SetChecked(true) end
+        if cb.key == "noStressMode" then cb:SetChecked(true) end
+    end
+    P.ok:GetScript("OnClick")()
+    check(not Profile.settings().sound and not Sound.enabled, "Sound off")
+    local before = #Sound.played
+    UI.newMatch()
+    check(#Sound.played == before, "no sounds with Sound Effects off")
+    -- No Stress Mode: one 5-star, one 4-star, three 3-star.
+    local stars = {}
+    for _, c in ipairs(UI.match.playerStartingDeck) do stars[#stars + 1] = c.data.stars end
+    table.sort(stars)
+    check(table.concat(stars) == "33345", "No Stress Mode deals a strong deck")
+    check(UI.match.noStress, "No Stress Mode is on for this match")
+    -- Manually dismissed banners stay until clicked.
+    W.advance(5)
+    check(Banner.isShowing(), "a banner stays up with Manually Dismiss Banners")
+    Banner.dismiss()
+    -- Cancel throws changes away.
+    ns.OptionsPanel.open()
+    for _, cb in ipairs(P.boxes) do if cb.key == "sound" then cb:SetChecked(true) end end
+    P.cancel:GetScript("OnClick")()
+    check(not Profile.settings().sound, "Cancel keeps the old settings")
+    -- Back to normal.
+    local s = Profile.settings()
+    s.sound, s.manuallyDismissBanners, s.noStressMode = true, false, false
+    UI.applySettings()
+end
+
+-- Stats window: rows, and Reset Stats asks first.
+do
+    P = ns.OptionsPanel._test
+    P.stats:GetScript("OnClick")()
+    check(HoneycombStatsFrame:IsShown(), "View Stats opens the Stats window")
+    local S = ns.StatsWindow._test
+    check(S.rows[1][1].label:GetText() == L.gamesPlayed, "first row")
+    check(S.rows[2][1].label:GetText() == L.statCardsUnlockedLabel, "collection column")
+    check(S.watermark:IsShown(), "the bee shows")
+    Profile.settings().hideBee = true
+    ns.StatsWindow.refresh()
+    check(not S.watermark:IsShown(), "Hide the Bee")
+    Profile.settings().hideBee = false
+    S.reset:GetScript("OnClick")()
+    check(W.acceptPopup("HONEYCOMB_RESET_STATS"), "Reset asks first")
+    check(Stats.get().gamesPlayed == 0, "stats reset")
+end
+
+-- Honey Mode off: captures aren't held for the gold highlight.
+do
+    Profile.settings().honeyMode = false
+    UI.applySettings()
+    local seen = false
+    for _ = 1, 20 do
+        UI.newMatch()
+        local m = UI.match
+        while m.state == "playing" and not seen do
+            if playerTurn(m) and m.state == "playing" then
+                local before = {}
+                for i = 1, 9 do before[i] = select(2, Board.cell(m.board, i)) end
+                T.onHandClick(1)
+                local cell = Board.empties(m.board)[1]
+                T.onCellClick(cell)
+                local flipped = false
+                for i = 1, 9 do if before[i] and before[i] ~= select(2, Board.cell(m.board, i)) then flipped = true end end
+                if flipped then
+                    local f = Board.flags(m.board)
+                    if not (f.lastSame or f.lastPlus or f.lastAce or f.lastCombo > 0) then
+                        check(T.heldOwners() == nil, "no hold without Honey Mode or a banner")
+                        seen = true
+                    end
+                end
+            end
+        end
+        if seen then break end
+    end
+    check(seen, "never saw a plain capture")
+    Profile.settings().honeyMode = true
+    UI.applySettings()
+end
+
+-- A finished match is recorded in the statistics. (Leaving the unfinished match from
+-- the test above counts as a loss, so clear the stats after that.)
+do
+    UI.quitMatch()
+    Stats.reset()
+    UI.newMatch()
+    local m = UI.match
+    local n = 0
+    while m.state ~= "over" do
+        n = n + 1
+        check(n < 4000, "match stuck")
+        if m:isPlayerTurn() and not T.isBusy() and not T.playerCards[1].back:IsShown() then
+            T.onHandClick(1)
+            T.onCellClick(Board.empties(m.board)[1])
+        end
+        W.advance(0.1)
+    end
+    local s = Stats.get()
+    check(s.gamesPlayed == 1, "the match is counted")
+    check(s.matchesWon + s.matchesLost + s.matchesDrawn == 1, "with its result")
+    check(s.cardsCaptured == m.capturedThisMatch, "cards flipped are counted")
+    W.advance(1.6)
+    check(T.postGame():IsShown(), "result box")
+end
+
+print(("Helpers tests passed (%d checks)"):format(checks))
+print("HELPERS SMOKE TEST PASSED")

@@ -136,6 +136,7 @@ function CardView.create(parent, w, h)
     b.SetCard = CardView.setCard
     b.SetSelected = CardView.setSelected
     b.SetRequired = CardView.setRequired
+    b.HighlightStats = CardView.highlightStats
     b.Flip = CardView.flip
     b.CancelFlip = CardView.cancelFlip
     b.Pop = CardView.pop
@@ -172,6 +173,7 @@ end
 -- faceDown = show the back; mod = Pollination/Smoked Out modifier (stage 4 shows it).
 function CardView.setCard(b, data, owner, faceDown, mod)
     b.data, b.owner, b.faceDown = data, owner, faceDown
+    b.highlighted = nil
     if not data then
         b:Hide()
         return
@@ -192,6 +194,7 @@ function CardView.setCard(b, data, owner, faceDown, mod)
     if owner == CardView.NATURAL then color = naturalColor(data.suit)
     elseif owner == Board.OPPONENT then color = OPPONENT_COLOR
     else color = PLAYER_COLOR end
+    b.color = color
     b.suit:SetTexture(MEDIA .. "suit_" .. data.suit .. ".tga")
     b.suit:SetVertexColor(color[1], color[2], color[3])
     b.suit:Show()
@@ -232,6 +235,20 @@ end
 
 function CardView.setSelected(b, on)
     if on then b.ring:Show() else b.ring:Hide() end
+end
+
+-- Honey Mode's point highlight: the stats that just captured turn gold (nil = normal).
+local GOLD = { 1, 0.85, 0 }
+function CardView.highlightStats(b, dirs)
+    if not b.data or b.faceDown or not b.color then return end
+    if dirs == b.highlighted then return end
+    b.highlighted = dirs
+    for dir = 1, 4 do
+        local on = false
+        for _, d in ipairs(dirs or {}) do if d == dir then on = true end end
+        local c = on and GOLD or b.color
+        b.nums[dir]:SetTextColor(c[1], c[2], c[3])
+    end
 end
 
 -- The thick yellow border on the card Hierarchy/Frenzy says must be played (also used

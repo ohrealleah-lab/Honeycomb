@@ -2,7 +2,7 @@
 WOW ?= /Applications/World of Warcraft
 FLAVORS ?= _forever_ _retail_
 
-.PHONY: test bench install cards textures
+.PHONY: test bench install cards textures banners
 
 # Shared capture + AI vectors (Mac is the source of truth), then the whole addon in a
 # fake WoW, playing matches through its own click and drag handlers.
@@ -11,6 +11,7 @@ test:
 	luajit tests/smoke_game.lua
 	luajit tests/smoke_rules.lua
 	luajit tests/smoke_decks.lua
+	luajit tests/smoke_helpers.lua
 
 # Rough offline AI timings (WoW's own Lua is about 3x slower than this).
 bench:
@@ -19,6 +20,10 @@ bench:
 # Regenerate the fixed card pool from the app's generator (needs Xcode's swiftc).
 cards:
 	sh tools/export_cards.sh
+
+# Re-export the app's banner catalog.
+banners:
+	python3 tools/export_banners.py
 
 # Redraw the card pictures (needs Pillow).
 textures:

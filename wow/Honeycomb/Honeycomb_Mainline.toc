@@ -10,11 +10,15 @@ Locale\enUS.lua
 Core\Board.lua
 Core\AI.lua
 Data\Cards.lua
+Data\Banners.lua
 Game\Cards.lua
 Game\Profile.lua
+Game\Stats.lua
+Game\BannerCatalog.lua
 Game\Rules.lua
 Game\Match.lua
 Game\Session.lua
+Game\MatchBanners.lua
 Game\AIRunner.lua
 UI\Sound.lua
 UI\CardView.lua
@@ -22,5 +26,7 @@ UI\CardGrid.lua
 UI\Banner.lua
 UI\RulesPanel.lua
 UI\DecksWindow.lua
+UI\OptionsPanel.lua
+UI\StatsWindow.lua
 UI\MainFrame.lua
 Honeycomb.lua

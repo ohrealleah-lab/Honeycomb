@@ -4,10 +4,12 @@ Honeycomb's card game as a WoW addon for **WoW: Forever** and **Retail**. Decisi
 research: [docs/wow-triple-triad-feasibility.md](../docs/wow-triple-triad-feasibility.md).
 Stages: [PLAN.md](PLAN.md). Mac is the source of truth for rules and behavior.
 
-**Status: stages 2-5.** You can play full matches against all four opponents with all
-13 rules (roulette, or picked/banned on the Rules screen), by clicking or dragging cards,
-with the deal, capture flips and sounds; steal a card after a win, rematch, and build
-decks from your Card Bank in Manage Decks. No hints, undo, stats or options yet.
+**Status: stages 2-6.** The full Honeycomb game: all four opponents and all 13 rules
+(roulette, or picked/banned on the Rules screen), click or drag to play, the deal,
+capture flips and sounds, banners from the app's catalog, Hint, Undo, Quit Match,
+stealing a card after a win, Rematch, Manage Decks with the Deck Builder, Options and
+Stats. Still to come (stage 7): hide/pause in combat, pop-up on flights, Spanish, and
+packaging.
 
 ## Layout
 
@@ -16,11 +18,12 @@ decks from your Card Bank in Manage Decks. No hints, undo, stats or options yet.
 | `Honeycomb/Core/Board.lua` | Rules engine, a port of `shared/Honeycomb/Models/HoneycombBoard.swift` |
 | `Honeycomb/Core/AI.lua` | Computer opponent and hint, a port of `HoneycombAI.swift` (WoW depths: Hard 4, Ultra Hard 5) |
 | `Honeycomb/Data/Cards.lua` | The fixed 552-card pool, **generated** by `make cards` (don't edit) |
+| `Honeycomb/Data/Banners.lua` | The app's banner catalog, **generated** by `make banners` (don't edit) |
 | `Honeycomb/Game/` | Card lookups, saved data (`HoneycombDB`), rules and roulette, one match's flow, rematch/steal state, the frame-by-frame AI runner |
 | `Honeycomb/UI/` | Card drawing, the main window, Rules screen, Manage Decks, banners |
 | `Honeycomb/Media/` | Card pictures, **generated** by `make textures` (the SoliBee back comes from the Mac app) |
 | `tests/` | Shared-vector tests, a fake WoW for smoke tests, the AI benchmark |
-| `tools/` | Card-pool exporter, picture generator, sound converter |
+| `tools/` | Card-pool and banner exporters, picture generator, sound converter |
 
 Both rules files pass the shared vectors in `shared/Honeycomb/TestVectors/`: 800 capture
 cases and 200 AI cases.

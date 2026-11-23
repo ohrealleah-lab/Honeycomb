@@ -25,7 +25,15 @@ Mac is the source of truth for rules and behavior.
 | 3 | Feel (built, waiting on Leah's test) | Deal, placement and capture-flip animations, capture flashes, sounds |
 | 4 | Match setup and all rules (built, waiting on Leah's test) | All 4 difficulties, the rule roulette with all 13 rules (incl. Swap, Order, Chaos, Open, Capped Brood, Sudden Death), the rules bar and explanations |
 | 5 | Card Bank and decks (built, waiting on Leah's test) | Unlocks, Take a Card / Steal after a win, deck builder with rarity caps, saved decks, favorites |
-| 6 | Helpers and screens | Hint, Undo, banners (from the banner catalog), statistics screen, options |
+| 6 | Helpers and screens (built, waiting on Leah's test) | Hint, Undo, banners (from the banner catalog), statistics screen, options |
 | 7 | WoW life and polish | Hide/pause in combat, pop up on flights, English + Spanish text from the xlsx pipeline, packaging for CurseForge |
 
 Each stage ends with offline tests passing, `make install`, and numbered test steps for Leah.
+
+## Notes
+
+- The app's "first launch ever" and "same opponent 5 times" banners are queued at match
+  setup and then cleared by the start banner on Mac, so they never show there; WoW
+  matches that by not queuing them.
+- WoW's computer opponent thinks during the 2.5 s pause instead of after it (same move,
+  shorter wait). The hint is searched as soon as your turn begins, like the app's prewarm.

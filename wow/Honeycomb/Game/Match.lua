@@ -248,6 +248,8 @@ function Match.new(opts)
     m.bombTimers = {}        -- cell -> turns left before a Capped Brood card flips
     m.chaos = {}             -- side -> the hand index Frenzy requires this turn
     m.suddenDeathRounds = 0
+    m.capturedThisMatch = 0
+    m.noStress = opts.noStress or false   -- No Stress Mode for this match (no stealing)
 
     -- Nectar Exchange: one random card from each hand trades places before the first turn.
     if m.rules.swap and #m.playerHand > 0 and #m.opponentHand > 0 then
@@ -298,6 +300,37 @@ function Match:applySwap()
 end
 
 function Match:hand(side) return side == PLAYER and self.playerHand or self.opponentHand end
+
+---------------------------------------------------------------------------
+-- Undo: a snapshot from before your move, restored whole (your move and the
+-- opponent's answer both go away), like the app's HoneycombSnapshot.
+---------------------------------------------------------------------------
+local function copySet(set)
+    local out = {}
+    for k, v in pairs(set) do out[k] = v end
+    return out
+end
+
+function Match:snapshot()
+    return {
+        board = Board.copy(self.board),
+        playerHand = copyList(self.playerHand), opponentHand = copyList(self.opponentHand),
+        openOpponent = copySet(self.openOpponent), openPlayer = copySet(self.openPlayer),
+        turn = self.turn, chaos = copySet(self.chaos), cellCard = copySet(self.cellCard),
+        bombTimers = copySet(self.bombTimers), captured = self.capturedThisMatch,
+        lastPlacer = self.lastPlacer,
+    }
+end
+
+function Match:restore(s)
+    self.board = Board.copy(s.board)
+    self.playerHand, self.opponentHand = copyList(s.playerHand), copyList(s.opponentHand)
+    self.openOpponent, self.openPlayer = copySet(s.openOpponent), copySet(s.openPlayer)
+    self.turn, self.chaos, self.cellCard = s.turn, copySet(s.chaos), copySet(s.cellCard)
+    self.bombTimers, self.capturedThisMatch = copySet(s.bombTimers), s.captured
+    self.lastPlacer = s.lastPlacer
+    self.awaitingFinish = false
+end
 function Match:isPlayerTurn() return self.state == "playing" and self.turn == PLAYER and not self.awaitingFinish end
 
 -- Can the player see this card of the opponent's? / Can the computer see this one of yours?
@@ -350,8 +383,9 @@ function Match:place(side, k, cell)
     self.cellCard[cell] = card
     self.lastPlacer = side
     self.lastMove = { side = side, cell = cell, card = card, cappedBrood = cappedBrood }
-    self.capturedThisMatch = (self.capturedThisMatch or 0)
-    if side == PLAYER then self.capturedThisMatch = self.capturedThisMatch + #flips end
+    -- Cards flipped this match by either side's placements (the app's
+    -- sessionCardsCaptured, the "Total Cards Flipped" statistic).
+    self.capturedThisMatch = (self.capturedThisMatch or 0) + #flips
     self.awaitingFinish = true
     return flips
 end

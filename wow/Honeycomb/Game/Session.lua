@@ -22,16 +22,24 @@ Session.state = s
 
 function Session.canRematch() return s.rematchDeck ~= nil end
 
+-- No Stress Mode (an option, fixed for the whole match): a strong random deck, and no
+-- stealing.
+local function playerDeck()
+    if Profile.settings().noStressMode then return Profile.noStressDeck(), true end
+    return Profile.activeDeckCards(), false
+end
+
 -- A brand-new match from the Rules screen's options.
 function Session.newMatch()
     local o = Profile.options()
     local ruleList, adSuits = Rules.setup(o, o.difficulty)
-    local deck = Match.rollOpponentDeck(o.difficulty, Rules.set(ruleList), adSuits, Profile.owned())
+    local deckCards, noStress = playerDeck()
+    local deck = Match.rollOpponentDeck(o.difficulty, Rules.set(ruleList), adSuits, (not noStress) and Profile.owned() or nil)
     s.rematchDeck, s.rematchRules, s.rematchSuits, s.rematchDifficulty = deck, ruleList, adSuits, o.difficulty
     s.isRematch, s.noStealWins, s.protection = false, 0, false
     return Match.new({
-        playerDeck = Profile.activeDeckCards(), opponentDeck = deck, difficulty = o.difficulty,
-        ruleList = ruleList, adSuits = adSuits,
+        playerDeck = deckCards, opponentDeck = deck, difficulty = o.difficulty,
+        ruleList = ruleList, adSuits = adSuits, noStress = noStress,
     })
 end
 
@@ -39,10 +47,11 @@ end
 function Session.rematch(last)
     if not s.rematchDeck then return Session.newMatch() end
     s.isRematch = true
+    local deckCards, noStress = playerDeck()
     return Match.new({
-        playerDeck = Profile.activeDeckCards(), opponentDeck = s.rematchDeck,
+        playerDeck = deckCards, opponentDeck = s.rematchDeck,
         difficulty = s.rematchDifficulty, ruleList = s.rematchRules, adSuits = s.rematchSuits,
-        playerStarts = Match.alternateStarter(),
+        playerStarts = Match.alternateStarter(), noStress = noStress,
     })
 end
 
@@ -79,18 +88,23 @@ end
 -- Can the player steal after this match? (A win, the bank not full, not stolen yet,
 -- something to steal.)
 function Session.canSteal(m)
-    return m.state == "over" and m.outcome == "win" and not Profile.isBankFull()
+    return m.state == "over" and m.outcome == "win" and not m.noStress and not Profile.isBankFull()
         and not m.hasStolen and Session.hasStealableCard(m)
 end
 
 -- Takes the card into your Card Bank (one per match).
 function Session.steal(m, cell)
-    if m.hasStolen or not Session.isStealEligible(m, cell) then return false end
+    if m.noStress or m.hasStolen or not Session.isStealEligible(m, cell) then return false end
     local data = Board.cell(m.board, cell)
     Profile.unlock(data.id)
+    ns.Stats.add("cardsStolen")
     m.hasStolen = true
     return true
 end
+
+-- Rematch streak banners and the same-difficulty banner need to know whether this match
+-- is a rematch.
+function Session.isRematch() return s.isRematch end
 
 function Session.hasObtainedAllOpponentCards()
     if not s.rematchDeck then return false end
