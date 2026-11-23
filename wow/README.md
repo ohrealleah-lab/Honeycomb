@@ -4,8 +4,8 @@ Honeycomb's card game as a WoW addon for **WoW: Forever** and **Retail**. Decisi
 research: [docs/wow-triple-triad-feasibility.md](../docs/wow-triple-triad-feasibility.md).
 Stages: [PLAN.md](PLAN.md). Mac is the source of truth for rules and behavior.
 
-**Status: stage 2 (walking skeleton).** You can play a whole match against Honey Bee (Medium)
-by clicking or dragging cards, with no rules yet.
+**Status: stages 2-3.** You can play a whole match against Honey Bee (Medium)
+by clicking or dragging cards, with the deal, capture flips and sounds. No rules yet.
 
 ## Layout
 
@@ -18,7 +18,7 @@ by clicking or dragging cards, with no rules yet.
 | `Honeycomb/UI/` | Card drawing and the main window |
 | `Honeycomb/Media/` | Card pictures, **generated** by `make textures` (the SoliBee back comes from the Mac app) |
 | `tests/` | Shared-vector tests, a fake WoW for smoke tests, the AI benchmark |
-| `tools/` | Card-pool exporter and picture generator |
+| `tools/` | Card-pool exporter, picture generator, sound converter |
 
 Both rules files pass the shared vectors in `shared/Honeycomb/TestVectors/`: 800 capture
 cases and 200 AI cases.

@@ -12,8 +12,10 @@ local function newObject(kind, parent)
     local o = { _kind = kind, _parent = parent, _shown = true, _scripts = {}, _events = {},
                 _text = nil, _alpha = 1, _scale = 1, _mouseOver = false }
     return setmetatable(o, { __index = function(t, k)
-        -- Any method we don't model is a no-op returning nothing.
-        return function() end
+        -- Any WoW method we don't model (they start with a capital) is a no-op returning
+        -- nothing; any other missing field is nil, like on a real widget.
+        if type(k) == "string" and k:match("^%u") then return function() end end
+        return nil
     end })
 end
 
@@ -43,6 +45,11 @@ function Widget.CreateTexture(o) return W.make("Texture", o) end
 function Widget.CreateFontString(o) return W.make("FontString", o) end
 function Widget.CreateAnimationGroup(o) return W.make("AnimationGroup", o) end
 function Widget.GetParent(o) return o._parent end
+function Widget.CreateAnimation(o) return W.make("Animation", o) end
+function Widget.GetFrameLevel(o) return o._level or 1 end
+function Widget.SetFrameLevel(o, l) o._level = l end
+function Widget.Play(o) o._playing = true; o._plays = (o._plays or 0) + 1 end
+function Widget.Stop(o) o._playing = false end
 
 function W.make(kind, parent)
     local o = newObject(kind, parent)
@@ -61,7 +68,7 @@ function W.install()
     CreateFrame = function(kind, name, parent, template)
         local f = W.make(kind, parent)
         if name then _G[name] = f end
-        -- Fields real templates provide (any other missing field reads as a no-op method).
+        -- Fields real templates provide.
         if template == "BasicFrameTemplateWithInset" then f.TitleText = W.make("FontString", f) end
         return f
     end

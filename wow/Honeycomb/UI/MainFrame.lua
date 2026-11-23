@@ -3,7 +3,8 @@
 -- opponent's hand on the right. Play a card by clicking it then a cell, or by dragging
 -- it onto the board.
 local _, ns = ...
-local L, Board, Match, AIRunner, CardView, Profile = ns.L, ns.Board, ns.Match, ns.AIRunner, ns.CardView, ns.Profile
+local L, Board, Match, AIRunner, CardView, Profile, Sound =
+    ns.L, ns.Board, ns.Match, ns.AIRunner, ns.CardView, ns.Profile, ns.Sound
 local PLAYER, OPPONENT = Board.PLAYER, Board.OPPONENT
 
 local UI = {}
@@ -22,11 +23,17 @@ local CONTENT_H = HEADER_H + BOARD_H + FOOTER_H
 local FELT = { 0.0, 0.5, 0.0 }   -- the app's Felt Green
 local OPPONENT_MOVE_DELAY = 2.5  -- the app's pause before the opponent's move (seconds)
 
+local DEAL_STAGGER = 0.4          -- the app's dealFlipStagger: one card turns every 0.4 s
+
 local frame, content
 local cells, playerCards, opponentCards = {}, {}, {}
 local ghost, statusText, playerLabel, opponentLabel, mainButton
 local selected, dragging, justDragged = nil, nil, false
 local showFirstMove = false
+-- What each board cell currently shows, so a change of owner can be animated as a flip.
+local shown = {}
+-- Your hand cards that have turned face up after the deal (card data -> true).
+local revealed = {}
 
 -- Hand slot k's offset from the hand column's top-left (2 on top, 2 below, 1 centered).
 local function handOffset(k)
@@ -46,16 +53,25 @@ function UI.refresh()
     local m = match()
     for i = 1, 9 do
         local card = cells[i].card
+        local data, owner, mod, fd
         if m then
-            local data, owner, _, mod, fd = Board.cell(m.board, i)
-            card:SetCard(data or nil, owner, fd, mod)
-        else
-            card:SetCard(nil)
+            local d, o, _, md, f = Board.cell(m.board, i)
+            data, owner, mod, fd = d or nil, o, md, f
         end
+        local s = shown[i]
+        if s and data and s.data == data and (s.owner ~= owner or s.fd ~= fd) then
+            -- Same card, new owner (a capture) or turned over: flip it like the app.
+            card:Flip(function() card:SetCard(data, owner, fd, mod) end)
+        elseif not (s and s.data == data and s.mod == mod) then
+            card:CancelFlip()
+            card:SetCard(data, owner, fd, mod)
+        end
+        shown[i] = data and { data = data, owner = owner, fd = fd, mod = mod } or nil
     end
     for k = 1, 5 do
         local pc, oc = playerCards[k], opponentCards[k]
-        pc:SetCard(m and m.playerHand[k] or nil, PLAYER, false)
+        local data = m and m.playerHand[k] or nil
+        pc:SetCard(data, PLAYER, data and not revealed[data])
         pc:SetSelected(selected == k)
         pc:SetAlpha(dragging == k and 0.35 or 1)
         -- Without the Open rules the opponent's cards stay face down.
@@ -88,44 +104,82 @@ end
 ---------------------------------------------------------------------------
 -- Turns
 ---------------------------------------------------------------------------
+-- After any card lands (either side): the capturing card pops, captured cards flip
+-- (via refresh), the snap sounds, and a win plays the victory sound.
+local function afterPlacement(m, cell, flips)
+    UI.refresh()
+    if #flips > 0 then cells[cell].card:Pop() end
+    Sound.play("snap")
+    if m.state == "over" and m.outcome == "win" then Sound.play("victory") end
+end
+
 local function startOpponentTurn()
     local m = match()
     if not m or m.state ~= "playing" or m:isPlayerTurn() then return end
     AIRunner.start(m:aiRequest(), OPPONENT_MOVE_DELAY, function(h, cell)
         if match() ~= m or m.state ~= "playing" then return end
         showFirstMove = false
-        m:play(OPPONENT, h, cell)
-        UI.refresh()
+        local flips = m:play(OPPONENT, h, cell)
+        if flips then afterPlacement(m, cell, flips) end
     end)
+end
+
+-- Deal: your cards start face down and turn over one by one (the app's deal flip).
+local function dealPlayerHand(m)
+    for i, data in ipairs(m.playerHand) do
+        C_Timer.After((i - 1) * DEAL_STAGGER, function()
+            if match() ~= m or revealed[data] then return end
+            for k = 1, 5 do
+                if m.playerHand[k] == data then
+                    playerCards[k]:Flip(function()
+                        if match() ~= m then return end
+                        revealed[data] = true
+                        UI.refresh()
+                    end)
+                    return
+                end
+            end
+        end)
+    end
 end
 
 function UI.newMatch()
     AIRunner.cancel()
     selected, dragging = nil, nil
+    revealed = {}
     UI.match = Match.new({
         playerDeck = Profile.activeDeckCards(),
         opponentDeck = Match.rollOpponentDeck("medium"),
         difficulty = "medium",
     })
     showFirstMove = true
+    Sound.play("shuffle")
     UI.refresh()
+    dealPlayerHand(UI.match)
     startOpponentTurn()
 end
 
 local function playerPlay(k, cell)
     local m = match()
     if not m or not m:isPlayerTurn() then return end
-    if not m:playerPlay(k, cell) then return end
+    local flips = m:playerPlay(k, cell)
+    if not flips then return end
     selected = nil
     showFirstMove = false
-    UI.refresh()
+    afterPlacement(m, cell, flips)
     startOpponentTurn()
+end
+
+-- Only face-up cards of yours can be played (not while the deal is still turning them).
+local function canPlay(m, k)
+    local data = m and m.playerHand[k]
+    return data and revealed[data] and m:isPlayerTurn()
 end
 
 local function onHandClick(k)
     if justDragged then return end
     local m = match()
-    if not m or not m:isPlayerTurn() or not m.playerHand[k] then return end
+    if not canPlay(m, k) then return end
     if selected == k then selected = nil else selected = k end
     UI.refresh()
 end
@@ -149,7 +203,7 @@ end
 
 local function onDragStart(k)
     local m = match()
-    if not m or not m:isPlayerTurn() or not m.playerHand[k] then return end
+    if not canPlay(m, k) then return end
     dragging = k
     selected = nil
     ghost:SetScale(content:GetEffectiveScale() / UIParent:GetEffectiveScale())

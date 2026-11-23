@@ -12,6 +12,8 @@ CardView.MEDIA = MEDIA
 -- Card pictures fill the top 362 of their 512-tall textures (see make_textures.py).
 local CARD_TEX_BOTTOM = 362 / 512
 local FONT = "Fonts\\ARIALN.TTF"
+local FLIP_HALF = 0.2          -- HoneycombFlipTiming: 0.4 s flip, content swaps at 0.2 s
+CardView.FLIP_TIME = 2 * FLIP_HALF
 
 local PLAYER_COLOR = { 0.1, 0.1, 0.1 }
 local OPPONENT_COLOR = { 0.8, 0.1, 0.1 }
@@ -83,9 +85,68 @@ function CardView.create(parent, w, h)
     b.ring:SetVertexColor(unpack(CardView.SELECT_COLOR))
     b.ring:Hide()
 
+    -- Flip: the app turns a card over in 0.4 s (squash to edge-on, swap what's shown at
+    -- the 0.2 s midpoint, open back up). WoW has no 3D turn, so it squashes sideways.
+    -- Scale steps in one animation group add up, so each pair returns to normal size.
+    b.flipAnim = b:CreateAnimationGroup()
+    local closing = b.flipAnim:CreateAnimation("Scale")
+    closing:SetScale(0.02, 1)
+    closing:SetDuration(FLIP_HALF)
+    closing:SetSmoothing("IN")
+    closing:SetOrder(1)
+    local opening = b.flipAnim:CreateAnimation("Scale")
+    opening:SetScale(50, 1)
+    opening:SetDuration(FLIP_HALF)
+    opening:SetSmoothing("OUT")
+    opening:SetOrder(2)
+
+    -- Capture pop: the card that captured grows to 1.2x for about a second (the app's
+    -- triggerRulePop: 0.2 s up, back down at 1.0 s).
+    b.popAnim = b:CreateAnimationGroup()
+    local grow = b.popAnim:CreateAnimation("Scale")
+    grow:SetScale(1.2, 1.2)
+    grow:SetDuration(0.2)
+    grow:SetSmoothing("OUT")
+    grow:SetOrder(1)
+    local shrink = b.popAnim:CreateAnimation("Scale")
+    shrink:SetScale(1 / 1.2, 1 / 1.2)
+    shrink:SetStartDelay(0.6)
+    shrink:SetDuration(0.2)
+    shrink:SetSmoothing("IN")
+    shrink:SetOrder(2)
+
     b.SetCard = CardView.setCard
     b.SetSelected = CardView.setSelected
+    b.Flip = CardView.flip
+    b.CancelFlip = CardView.cancelFlip
+    b.Pop = CardView.pop
     return b
+end
+
+-- Turns the card over: `atMidpoint` runs when it's edge-on (that's when to change what
+-- it shows). The change is timed separately from the animation, so the card always
+-- ends up right even if WoW skips the animation.
+function CardView.flip(b, atMidpoint)
+    b.flipToken = (b.flipToken or 0) + 1
+    local token = b.flipToken
+    b.flipAnim:Stop()
+    b.flipAnim:Play()
+    C_Timer.After(FLIP_HALF, function()
+        if b.flipToken == token then atMidpoint() end
+    end)
+end
+
+-- Drops a flip in progress (its midpoint change won't happen), e.g. when the board is
+-- cleared for a new match.
+function CardView.cancelFlip(b)
+    b.flipToken = (b.flipToken or 0) + 1
+    b.flipAnim:Stop()
+end
+
+function CardView.pop(b)
+    b:SetFrameLevel(b:GetParent():GetFrameLevel() + 5)  -- draw over its neighbors
+    b.popAnim:Stop()
+    b.popAnim:Play()
 end
 
 -- data = card data or nil (hides the card); owner = Board.PLAYER/OPPONENT;

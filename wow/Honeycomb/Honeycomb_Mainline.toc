@@ -14,6 +14,7 @@ Game\Cards.lua
 Game\Profile.lua
 Game\Match.lua
 Game\AIRunner.lua
+UI\Sound.lua
 UI\CardView.lua
 UI\MainFrame.lua
 Honeycomb.lua
