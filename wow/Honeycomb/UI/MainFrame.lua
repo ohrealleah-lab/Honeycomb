@@ -7,8 +7,9 @@
 -- Nectar Exchange's trade, the opponent's 2.5 s pause, Capped Brood reveals and Swarm
 -- to the Death restarts, with the same delays.
 local _, ns = ...
-local L, Board, Match, AIRunner, CardView, Profile, Sound, Rules, Banner, RulesPanel =
-    ns.L, ns.Board, ns.Match, ns.AIRunner, ns.CardView, ns.Profile, ns.Sound, ns.Rules, ns.Banner, ns.RulesPanel
+local L, Board, Match, AIRunner, CardView, Profile, Sound, Rules, Banner, RulesPanel, Session, DecksWindow =
+    ns.L, ns.Board, ns.Match, ns.AIRunner, ns.CardView, ns.Profile, ns.Sound, ns.Rules, ns.Banner, ns.RulesPanel,
+    ns.Session, ns.DecksWindow
 local PLAYER, OPPONENT = Board.PLAYER, Board.OPPONENT
 
 local UI = {}
@@ -47,6 +48,9 @@ local ghost, statusText, playerLabel, opponentLabel, mainButton, rulesButton, ru
 local flyers = {}
 local selected, dragging, justDragged = nil, nil, false
 local busy = false           -- an animation sequence is running: no moves
+local stealing = false       -- choosing a card to steal after a win
+local postGame, stealStrip, decksButton
+local POST_GAME_DELAY = 1.5  -- the app shows the after-match box 1.5 s after the result
 local swapping = nil         -- the two cards Nectar Exchange is trading (highlighted)
 local shown = {}             -- what each board cell shows, so owner changes can flip
 local revealed = {}          -- hand cards that have turned face up after the deal
@@ -135,6 +139,7 @@ function UI.refresh()
             local d, o, _, md, f = Board.cell(m.board, i)
             data, owner, mod, fd = d or nil, o, md, f
         end
+        card:SetRequired(stealing and m and Session.isStealEligible(m, i) or false)
         local s = shown[i]
         if s and data and s.data == data and (s.owner ~= owner or s.fd ~= fd) then
             -- Same card, new owner (a capture) or turned over: flip it like the app.
@@ -148,10 +153,12 @@ function UI.refresh()
 
     local pMandated = playing and m:mandated(PLAYER)
     local oMandated = playing and m:mandated(OPPONENT)
+    -- After the match your hand shows the deck you started with (as in the app).
+    local playerShown = m and (m.state == "over" and m.playerStartingDeck or m.playerHand)
     for k = 1, 5 do
         local pc, oc = playerCards[k], opponentCards[k]
-        local p = m and m.playerHand[k] or nil
-        pc:SetCard(p and p.data, PLAYER, p and not revealed[p])
+        local p = playerShown and playerShown[k] or nil
+        pc:SetCard(p and p.data, PLAYER, p and m.state ~= "over" and not revealed[p])
         pc:SetSelected(selected == k)
         pc:SetRequired((p and pMandated == k) or (p and swapping and swapping[p]) or false)
         pc:SetAlpha(dragging == k and 0.35 or 1)
@@ -162,6 +169,7 @@ function UI.refresh()
     end
 
     rulesBar.text:SetText(L.rulesBannerTitle .. "  " .. table.concat(rulesBarLines(), "  \194\183  "))
+    if stealing then stealStrip:Show() else stealStrip:Hide() end
 
     if not m then
         playerLabel:SetText(L.you)
@@ -200,10 +208,64 @@ local function swarmPhrase(owner, m)
     return L.swarmRevealOpponentFmt[k]:format(opponentName(m))
 end
 
+---------------------------------------------------------------------------
+-- After the match: the result box with New Game / Rematch / Steal a Card
+---------------------------------------------------------------------------
+local function showPostGame()
+    local m = match()
+    if not m or m.state ~= "over" then return end
+    local title, lines = postGame.title, {}
+    if m.outcome == "win" then
+        title:SetText(m.hasStolen and L.cardAddedToBank or L.youWin)
+        title:SetTextColor(1, 0.85, 0)
+        if Profile.isBankFull() then
+            lines = { L.cardBankFullLine1, L.cardBankFullLine2 }
+        elseif Session.hasObtainedAllOpponentCards() then
+            lines = { L.obtainedAllCardsFmt:format(opponentName(m)) }
+        elseif m.hasStolen then
+            local left = Session.opponentCardsRemaining()
+            lines = { L.rematchToTakeAnother, left == 1 and L.cardToSteal or L.cardsToStealFmt:format(left) }
+        elseif Session.stealProtectionActive() and Session.hasStealableCard(m) then
+            lines = { L.stealProtectionLine }
+        end
+    elseif m.outcome == "tie" then
+        title:SetText(L.tie)
+        title:SetTextColor(1, 0.85, 0)
+    else
+        title:SetText(L.youLose)
+        title:SetTextColor(1, 1, 1)
+    end
+    postGame.lines:SetText(table.concat(lines, "\n"))
+    if Session.canRematch() then postGame.rematch:Show() else postGame.rematch:Hide() end
+    if Session.canSteal(m) then postGame.steal:Show() else postGame.steal:Hide() end
+    postGame:Show()
+end
+
 local function finishMatch(m)
     busy = false
+    if m.outcome == "win" then Session.onWin(m) end
     UI.refresh()
     if m.outcome == "win" then Sound.play("victory") end
+    later(m, POST_GAME_DELAY, showPostGame)
+end
+
+-- Steal mode: eligible cards get a yellow border; double-click one to take it.
+local function startStealing()
+    postGame:Hide()
+    stealing = true
+    UI.refresh()
+end
+
+local function stopStealing()
+    stealing = false
+    UI.refresh()
+    showPostGame()
+end
+
+local function onCellDoubleClick(i)
+    local m = match()
+    if not stealing or not m or not Session.isStealEligible(m, i) then return end
+    StaticPopup_Show("HONEYCOMB_CONFIRM_STEAL", nil, nil, { match = m, cell = i })
 end
 
 -- Swarm to the Death: show "Draw - Swarm to the Death!", then restart with the cards
@@ -408,22 +470,12 @@ local function playSwap(m, dealTime)
     return start + T.swapLift + T.swapFlight + T.swapLand + T.swapHold
 end
 
-function UI.newMatch()
-    if RulesPanel.isOpen() then return end
+local function startMatch(m)
     AIRunner.cancel()
     Banner.clear()
-    selected, dragging, swapping, busy = nil, nil, nil, false
+    selected, dragging, swapping, busy, stealing = nil, nil, nil, false, false
+    if postGame then postGame:Hide() end
     revealed = {}
-    local o = Profile.options()
-    local ruleList, adSuits = Rules.setup(o, o.difficulty)
-    local ruleSet = Rules.set(ruleList)
-    local m = Match.new({
-        playerDeck = Profile.activeDeckCards(),
-        opponentDeck = Match.rollOpponentDeck(o.difficulty, ruleSet, adSuits, Profile.owned()),
-        difficulty = o.difficulty,
-        ruleList = ruleList,
-        adSuits = adSuits,
-    })
     UI.match = m
     Sound.play("shuffle")
     startBanner(m)
@@ -436,6 +488,17 @@ function UI.newMatch()
     end
     UI.refresh()
     startOpponentTurn(firstMoveDelay)
+end
+
+function UI.newMatch()
+    if RulesPanel.isOpen() then return end
+    startMatch(Session.newMatch())
+end
+
+-- The same opponent cards and rules again (whoever didn't start last time starts).
+function UI.rematch()
+    if RulesPanel.isOpen() then return end
+    startMatch(Session.rematch())
 end
 
 ---------------------------------------------------------------------------
@@ -589,6 +652,7 @@ local function create()
         cell.card:SetAllPoints()
         cell.card:EnableMouse(false)
         cell:SetScript("OnClick", function() onCellClick(i) end)
+        cell:SetScript("OnDoubleClick", function() onCellDoubleClick(i) end)
         cells[i] = cell
     end
 
@@ -637,6 +701,79 @@ local function create()
     rulesButton:SetPoint("RIGHT", mainButton, "LEFT", -10, 0)
     rulesButton:SetText(L.toolbarRules)
     rulesButton:SetScript("OnClick", function() RulesPanel.open() end)
+    decksButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+    decksButton:SetSize(120, 26)
+    decksButton:SetPoint("LEFT", mainButton, "RIGHT", 10, 0)
+    decksButton:SetText(L.manageDecks)
+    decksButton:SetScript("OnClick", function() DecksWindow.open() end)
+    DecksWindow.onChange = UI.refresh
+
+    -- The after-match box, over the board.
+    postGame = CreateFrame("Frame", nil, content)
+    postGame:SetSize(BOARD_W + 150, 190)
+    postGame:SetPoint("CENTER", boardArea, "CENTER")
+    postGame:SetFrameLevel(content:GetFrameLevel() + 45)
+    postGame:EnableMouse(true)
+    local pgBg = postGame:CreateTexture(nil, "BACKGROUND")
+    pgBg:SetAllPoints()
+    pgBg:SetColorTexture(0, 0, 0, 0.8)
+    postGame.title = postGame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    postGame.title:SetPoint("TOP", 0, -22)
+    postGame.lines = postGame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    postGame.lines:SetPoint("TOP", postGame.title, "BOTTOM", 0, -12)
+    postGame.lines:SetWidth(BOARD_W + 120)
+    postGame.newGame = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
+    postGame.newGame:SetSize(110, 26)
+    postGame.newGame:SetText(L.newGame)
+    postGame.newGame:SetScript("OnClick", function() UI.newMatch() end)
+    postGame.rematch = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
+    postGame.rematch:SetSize(110, 26)
+    postGame.rematch:SetText(L.rematch)
+    postGame.rematch:SetScript("OnClick", function() UI.rematch() end)
+    postGame.steal = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
+    postGame.steal:SetSize(110, 26)
+    postGame.steal:SetText(L.stealCard)
+    postGame.steal:SetScript("OnClick", startStealing)
+    postGame.rematch:SetPoint("BOTTOM", postGame, "BOTTOM", 0, 16)
+    postGame.newGame:SetPoint("RIGHT", postGame.rematch, "LEFT", -8, 0)
+    postGame.steal:SetPoint("LEFT", postGame.rematch, "RIGHT", 8, 0)
+    local close = CreateFrame("Button", nil, postGame, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 2, 2)
+    close:SetScript("OnClick", function() postGame:Hide() end)
+    postGame:Hide()
+
+    -- Steal instructions, over the rules bar, with a Cancel button.
+    stealStrip = CreateFrame("Frame", nil, content)
+    stealStrip:SetPoint("TOPLEFT", MARGIN, -2)
+    stealStrip:SetPoint("TOPRIGHT", -MARGIN, -2)
+    stealStrip:SetHeight(HEADER_H - 6)
+    stealStrip:SetFrameLevel(content:GetFrameLevel() + 20)
+    stealStrip:EnableMouse(true)
+    local ssBg = stealStrip:CreateTexture(nil, "BACKGROUND")
+    ssBg:SetAllPoints()
+    ssBg:SetColorTexture(0, 0, 0, 0.85)
+    local ssText = stealStrip:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    ssText:SetPoint("LEFT", 12, 0)
+    ssText:SetJustifyH("LEFT")
+    ssText:SetText(L.stealInstruction)
+    local ssCancel = CreateFrame("Button", nil, stealStrip, "UIPanelButtonTemplate")
+    ssCancel:SetSize(90, 24)
+    ssCancel:SetPoint("RIGHT", -10, 0)
+    ssCancel:SetText(L.cancel)
+    ssCancel:SetScript("OnClick", stopStealing)
+    stealStrip:Hide()
+
+    StaticPopupDialogs["HONEYCOMB_CONFIRM_STEAL"] = {
+        text = L.confirmStealTitle,
+        button1 = L.ok,
+        button2 = L.cancel,
+        OnAccept = function(self, data)
+            if data and data.match == match() and Session.steal(data.match, data.cell) then
+                stopStealing()
+            end
+        end,
+        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    }
 
     Banner.create(content, boardArea, BOARD_W + 120)
     RulesPanel.create(content)
@@ -667,4 +804,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              getStatus = function() return statusText:GetText() end,
              getRulesBar = function() return rulesBar.text:GetText() end,
              getButtonText = function() return mainButton:GetText() end,
+             postGame = function() return postGame end,
+             isStealing = function() return stealing end,
+             onCellDoubleClick = function(i) onCellDoubleClick(i) end,
              openRules = function() RulesPanel.open() end }

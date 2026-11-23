@@ -205,6 +205,19 @@ local function tossForFirstMove()
     return playerStarts
 end
 
+-- A rematch hands the first move to whoever didn't have it last match.
+function Match.alternateStarter()
+    local playerStarts = true
+    if lastStarterWasPlayer ~= nil then playerStarts = not lastStarterWasPlayer end
+    if lastStarterWasPlayer ~= nil and lastStarterWasPlayer == playerStarts then
+        starterStreak = starterStreak + 1
+    else
+        starterStreak = 1
+    end
+    lastStarterWasPlayer = playerStarts
+    return playerStarts
+end
+
 -- Clear Skies shows every card; Scouting Party shows 3 random ones. `eventual` is the
 -- hand as it will be after Nectar Exchange.
 local function openSet(ruleSet, eventual)

@@ -1,16 +1,25 @@
 -- Saved player data (HoneycombDB, per account), mirroring HoneycombProfileManager in
--- HoneycombDeck.swift. Stage 2 only needs the starter cards and deck; the Card Bank,
--- deck builder and favorites arrive in stage 5.
+-- HoneycombDeck.swift: the Card Bank (unlocked cards), 5 saved decks, the active deck,
+-- favorites, and the Rules screen's match options.
 local _, ns = ...
 local Cards = ns.Cards
 local Profile = {}
 ns.Profile = Profile
+
+Profile.DECK_SLOTS = 5
+Profile.MAX_NAME = 20
 
 local function sortedCopy(list)
     local copy = {}
     for k = 1, #list do copy[k] = list[k] end
     table.sort(copy)
     return copy
+end
+
+local function emptyDecks()
+    local decks = {}
+    for k = 1, Profile.DECK_SLOTS do decks[k] = { name = "", cardIds = {} } end
+    return decks
 end
 
 -- Called once HoneycombDB has been loaded by WoW (ADDON_LOADED).
@@ -26,13 +35,14 @@ function Profile.load()
         db.unlocked = {}
         for _, id in ipairs(ids) do db.unlocked[id] = true end
         -- 5 deck slots; the starters go in slot 1, "Default" (sorted, like the app).
-        db.decks = {}
-        for k = 1, 5 do db.decks[k] = { name = "", cardIds = {} } end
+        db.decks = emptyDecks()
         db.decks[1] = { name = "Default", cardIds = sortedCopy(ids) }
         db.activeDeck = 1
     end
-    db.decks = db.decks or {}
+    db.decks = db.decks or emptyDecks()
+    for k = 1, Profile.DECK_SLOTS do db.decks[k] = db.decks[k] or { name = "", cardIds = {} } end
     db.activeDeck = db.activeDeck or 1
+    db.favorites = db.favorites or {}
     db.window = db.window or {}
     -- Match options from the Rules screen (the app's HoneycombOptions).
     db.options = db.options or {}
@@ -45,8 +55,65 @@ end
 
 function Profile.options() return HoneycombDB.options end
 
+---------------------------------------------------------------------------
+-- Card Bank
+---------------------------------------------------------------------------
+
 -- Set of card ids the player owns.
 function Profile.owned() return HoneycombDB.unlocked end
+function Profile.owns(id) return HoneycombDB.unlocked[id] == true end
+function Profile.unlock(id) HoneycombDB.unlocked[id] = true end
+
+function Profile.ownedCount()
+    local n = 0
+    for _ in pairs(HoneycombDB.unlocked) do n = n + 1 end
+    return n
+end
+
+function Profile.isBankFull() return Profile.ownedCount() >= Cards.count() end
+
+function Profile.isFavorite(id) return HoneycombDB.favorites[id] == true end
+function Profile.toggleFavorite(id)
+    HoneycombDB.favorites[id] = (not HoneycombDB.favorites[id]) or nil
+end
+
+---------------------------------------------------------------------------
+-- Decks
+---------------------------------------------------------------------------
+function Profile.deck(index) return HoneycombDB.decks[index] end
+function Profile.activeIndex() return HoneycombDB.activeDeck end
+function Profile.setActive(index)
+    if HoneycombDB.decks[index] and #HoneycombDB.decks[index].cardIds == 5 then HoneycombDB.activeDeck = index end
+end
+
+function Profile.saveDeck(index, name, cardIds)
+    if index < 1 or index > Profile.DECK_SLOTS then return end
+    local ids = {}
+    for k = 1, #cardIds do ids[k] = cardIds[k] end
+    HoneycombDB.decks[index] = { name = name, cardIds = ids }
+end
+
+-- The deck builder's rules (validateDeck): returns the error text key, or nil if fine.
+-- At most one 5-star; with a 5-star at most one 4-star; otherwise at most two 4-star.
+function Profile.deckError(cardIds, name)
+    local five, four = 0, 0
+    for _, id in ipairs(cardIds) do
+        local c = Cards.byId(id)
+        if c and c.stars == 5 then five = five + 1 end
+        if c and c.stars == 4 then four = four + 1 end
+    end
+    if five > 1 then return "errTooMany5star" end
+    if five == 1 and four > 1 then return "err5star4starCombo" end
+    if five == 0 and four > 2 then return "errTooMany4star" end
+    if name and #name > Profile.MAX_NAME then return "errNameTooLong" end
+    return nil
+end
+
+-- Save Deck is allowed only with no error, exactly 5 cards and a name.
+function Profile.canSaveDeck(cardIds, name)
+    return Profile.deckError(cardIds, name) == nil and #cardIds == 5 and name ~= nil and name ~= ""
+        and #name <= Profile.MAX_NAME
+end
 
 -- The active deck's 5 cards, or 5 random 1-star cards if it isn't a valid deck (the
 -- app's fallback for a corrupted saved deck).
@@ -61,4 +128,34 @@ function Profile.activeDeckCards()
     end
     if #out ~= 5 then out = Cards.randomCards(1, 5) end
     return out
+end
+
+-- Start Over (computeStartOverDecks / startOver): empties the decks and Card Bank,
+-- clears favorites, and deals a new "Default" deck with the same star make-up as the
+-- old first deck (or three 1-star and two 2-star). The card pool itself stays the same
+-- on WoW (Leah's decision: one fixed pool).
+function Profile.startOver()
+    local db = HoneycombDB
+    local stars = {}
+    for _, id in ipairs(db.decks[1] and db.decks[1].cardIds or {}) do
+        local c = Cards.byId(id)
+        if c then stars[#stars + 1] = c.stars end
+    end
+    if #stars == 0 then stars = { 1, 1, 1, 2, 2 } end
+    local drawn, ids = {}, {}
+    for _, s in ipairs(stars) do
+        local candidates = Cards.randomCards(s, 5)
+        local pick
+        for _, c in ipairs(candidates) do
+            if not drawn[c.id] then pick = c break end
+        end
+        pick = pick or candidates[1]
+        if pick then drawn[pick.id] = true; ids[#ids + 1] = pick.id end
+    end
+    db.decks = emptyDecks()
+    db.decks[1] = { name = "Default", cardIds = ids }
+    db.unlocked = {}
+    for _, id in ipairs(ids) do db.unlocked[id] = true end
+    db.favorites = {}
+    db.activeDeck = 1
 end

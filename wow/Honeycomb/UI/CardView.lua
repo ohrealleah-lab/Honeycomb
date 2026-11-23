@@ -17,6 +17,12 @@ CardView.FLIP_TIME = 2 * FLIP_HALF
 
 local PLAYER_COLOR = { 0.1, 0.1, 0.1 }
 local OPPONENT_COLOR = { 0.8, 0.1, 0.1 }
+-- In the Card Bank and deck builder cards use their suit's own color instead of owner.
+CardView.NATURAL = "natural"
+local function naturalColor(suit)
+    if suit == "H" or suit == "D" then return OPPONENT_COLOR end
+    return PLAYER_COLOR
+end
 CardView.SELECT_COLOR = { 0.2, 0.45, 1 }     -- the app's blue selection outline
 CardView.REQUIRED_COLOR = { 1, 0.85, 0 }     -- Hierarchy/Frenzy's thick yellow border
 
@@ -68,6 +74,8 @@ function CardView.create(parent, w, h)
     end
     b.starSize = starSize
 
+    -- Tiny cards (saved-deck previews) skip the numbers: they'd be unreadable.
+    b.compact = w < 40
     local fontSize = math.max(10, math.floor(w * 0.2))
     local pad = math.floor(w * 0.06)
     b.nums = {}
@@ -180,7 +188,10 @@ function CardView.setCard(b, data, owner, faceDown, mod)
     end
     b.face:Show()
     b.back:Hide()
-    local color = owner == Board.OPPONENT and OPPONENT_COLOR or PLAYER_COLOR
+    local color
+    if owner == CardView.NATURAL then color = naturalColor(data.suit)
+    elseif owner == Board.OPPONENT then color = OPPONENT_COLOR
+    else color = PLAYER_COLOR end
     b.suit:SetTexture(MEDIA .. "suit_" .. data.suit .. ".tga")
     b.suit:SetVertexColor(color[1], color[2], color[3])
     b.suit:Show()
@@ -191,7 +202,7 @@ function CardView.setCard(b, data, owner, faceDown, mod)
         local fs = b.nums[dir]
         fs:SetText(statText(v))
         fs:SetTextColor(color[1], color[2], color[3])
-        fs:Show()
+        if b.compact then fs:Hide() else fs:Show() end
     end
     if mod ~= 0 then
         b.modText:SetText(mod > 0 and ("+" .. mod) or tostring(mod))

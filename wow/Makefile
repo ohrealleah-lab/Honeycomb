@@ -10,6 +10,7 @@ test:
 	luajit tests/run_vectors.lua
 	luajit tests/smoke_game.lua
 	luajit tests/smoke_rules.lua
+	luajit tests/smoke_decks.lua
 
 # Rough offline AI timings (WoW's own Lua is about 3x slower than this).
 bench:

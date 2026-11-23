@@ -14,10 +14,13 @@ Game\Cards.lua
 Game\Profile.lua
 Game\Rules.lua
 Game\Match.lua
+Game\Session.lua
 Game\AIRunner.lua
 UI\Sound.lua
 UI\CardView.lua
+UI\CardGrid.lua
 UI\Banner.lua
 UI\RulesPanel.lua
+UI\DecksWindow.lua
 UI\MainFrame.lua
 Honeycomb.lua

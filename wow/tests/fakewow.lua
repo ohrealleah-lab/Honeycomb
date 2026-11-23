@@ -66,6 +66,11 @@ function W.install()
     UIParent = W.make("Frame")
     UISpecialFrames = {}
     GameTooltip = W.make("GameTooltip")
+    StaticPopupDialogs = {}
+    W.popups = {}
+    StaticPopup_Show = function(name, a, b, data)
+        W.popups[#W.popups + 1] = { name = name, data = data }
+    end
     tinsert = table.insert
     DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) print("  chat> " .. tostring(msg)) end }
     SlashCmdList = {}
@@ -82,6 +87,25 @@ function W.install()
     GetCursorPosition = function() return W.cursor[1], W.cursor[2] end
     InCombatLockdown = function() return false end
     C_Timer = { After = function(sec, fn) W.timers[#W.timers + 1] = { at = clock + sec, fn = fn } end }
+end
+
+-- Clicks "OK" on the most recent popup of that name (runs its OnAccept).
+function W.acceptPopup(name)
+    for k = #W.popups, 1, -1 do
+        local p = W.popups[k]
+        if p.name == name then
+            table.remove(W.popups, k)
+            StaticPopupDialogs[name].OnAccept(nil, p.data)
+            return true
+        end
+    end
+    return false
+end
+
+-- Types text into an edit box and fires its OnTextChanged script (as WoW does).
+function W.type(box, text)
+    box:SetText(text)
+    if box._scripts.OnTextChanged then box._scripts.OnTextChanged(box, true) end
 end
 
 function W.fire(event, ...)
