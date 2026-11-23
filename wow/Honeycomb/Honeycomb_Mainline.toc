@@ -1,0 +1,10 @@
+## Interface: 120001, 120005, 120007, 120100, 120105, 16001
+## Title: Honeycomb (AI timing spike)
+## Notes: Spike build: times Honeycomb's computer opponent and logs combat/flight events. Not the game yet. Type /hc
+## Version: 0.0.1-spike
+## SavedVariables: HoneycombSpikeDB
+
+Core\Board.lua
+Core\AI.lua
+Spike\Positions.lua
+Spike\Spike.lua
