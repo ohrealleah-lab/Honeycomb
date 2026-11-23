@@ -1,10 +1,19 @@
 ## Interface: 120001, 120005, 120007, 120100, 120105, 16001
-## Title: Honeycomb (AI timing spike)
-## Notes: Spike build: times Honeycomb's computer opponent and logs combat/flight events. Not the game yet. Type /hc
-## Version: 0.0.1-spike
-## SavedVariables: HoneycombSpikeDB
+## Title: Honeycomb
+## Notes: Honeycomb's card battle game. Type /honeycomb to play.
+## Version: 0.2.0
+## IconTexture: Interface\AddOns\Honeycomb\Media\icon
+## AddonCompartmentFunc: Honeycomb_OnAddonCompartmentClick
+## SavedVariables: HoneycombDB
 
+Locale\enUS.lua
 Core\Board.lua
 Core\AI.lua
-Spike\Positions.lua
-Spike\Spike.lua
+Data\Cards.lua
+Game\Cards.lua
+Game\Profile.lua
+Game\Match.lua
+Game\AIRunner.lua
+UI\CardView.lua
+UI\MainFrame.lua
+Honeycomb.lua

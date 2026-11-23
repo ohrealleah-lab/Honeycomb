@@ -1,0 +1,111 @@
+-- A small fake of the WoW API, enough to load the whole addon outside the game and
+-- click through it. Every widget accepts any method call (unknown ones do nothing), so
+-- the tests catch Lua errors and logic bugs, not how things look. Run from wow/.
+local W = {}
+
+local clock = 0           -- seconds of fake game time
+W.frames = {}             -- every frame created, in order
+W.timers = {}
+W.cursor = { 0, 0 }
+
+local function newObject(kind, parent)
+    local o = { _kind = kind, _parent = parent, _shown = true, _scripts = {}, _events = {},
+                _text = nil, _alpha = 1, _scale = 1, _mouseOver = false }
+    return setmetatable(o, { __index = function(t, k)
+        -- Any method we don't model is a no-op returning nothing.
+        return function() end
+    end })
+end
+
+local Widget = {}
+function Widget.Show(o) o._shown = true end
+function Widget.Hide(o)
+    local was = o._shown
+    o._shown = false
+    if was and o._scripts.OnHide then o._scripts.OnHide(o) end
+end
+function Widget.IsShown(o) return o._shown end
+function Widget.IsVisible(o) return o._shown and (not o._parent or not o._parent.IsVisible or o._parent:IsVisible()) end
+function Widget.SetShown(o, v) if v then o:Show() else o:Hide() end end
+function Widget.SetScript(o, name, fn) o._scripts[name] = fn end
+function Widget.GetScript(o, name) return o._scripts[name] end
+function Widget.RegisterEvent(o, e) o._events[e] = true end
+function Widget.RegisterUnitEvent(o, e) o._events[e] = true end
+function Widget.UnregisterEvent(o, e) o._events[e] = nil end
+function Widget.SetText(o, t) o._text = t end
+function Widget.GetText(o) return o._text end
+function Widget.SetAlpha(o, a) o._alpha = a end
+function Widget.GetAlpha(o) return o._alpha end
+function Widget.SetScale(o, s) o._scale = s end
+function Widget.GetEffectiveScale(o) return o._scale end
+function Widget.IsMouseOver(o) return o._mouseOver end
+function Widget.CreateTexture(o) return W.make("Texture", o) end
+function Widget.CreateFontString(o) return W.make("FontString", o) end
+function Widget.CreateAnimationGroup(o) return W.make("AnimationGroup", o) end
+function Widget.GetParent(o) return o._parent end
+
+function W.make(kind, parent)
+    local o = newObject(kind, parent)
+    for k, fn in pairs(Widget) do o[k] = fn end
+    W.frames[#W.frames + 1] = o
+    return o
+end
+
+-- Global WoW API used by the addon.
+function W.install()
+    UIParent = W.make("Frame")
+    UISpecialFrames = {}
+    tinsert = table.insert
+    DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) print("  chat> " .. tostring(msg)) end }
+    SlashCmdList = {}
+    CreateFrame = function(kind, name, parent, template)
+        local f = W.make(kind, parent)
+        if name then _G[name] = f end
+        -- Fields real templates provide (any other missing field reads as a no-op method).
+        if template == "BasicFrameTemplateWithInset" then f.TitleText = W.make("FontString", f) end
+        return f
+    end
+    GetTime = function() return clock end
+    GetTimePreciseSec = function() return os.clock() end
+    debugprofilestop = function() return os.clock() * 1000 end
+    GetCursorPosition = function() return W.cursor[1], W.cursor[2] end
+    InCombatLockdown = function() return false end
+    C_Timer = { After = function(sec, fn) W.timers[#W.timers + 1] = { at = clock + sec, fn = fn } end }
+end
+
+function W.fire(event, ...)
+    for _, f in ipairs(W.frames) do
+        if f._events[event] and f._scripts.OnEvent then f._scripts.OnEvent(f, event, ...) end
+    end
+end
+
+-- Advances fake time by `seconds` in 1/60 s frames, running OnUpdate scripts of shown
+-- frames and due timers.
+function W.advance(seconds)
+    local steps = math.max(1, math.floor(seconds * 60 + 0.5))
+    for _ = 1, steps do
+        clock = clock + 1 / 60
+        for _, f in ipairs(W.frames) do
+            if f._shown and f._scripts.OnUpdate then f._scripts.OnUpdate(f, 1 / 60) end
+        end
+        local due = {}
+        for k = #W.timers, 1, -1 do
+            if W.timers[k].at <= clock then table.insert(due, 1, table.remove(W.timers, k)) end
+        end
+        for _, t in ipairs(due) do t.fn() end
+    end
+end
+
+-- Loads the addon the way WoW does: every file listed in the TOC, in order.
+function W.loadAddon()
+    local ns = {}
+    for line in io.lines("Honeycomb/Honeycomb_Mainline.toc") do
+        if not line:match("^##") and line:match("%S") then
+            local path = "Honeycomb/" .. line:gsub("\\", "/"):gsub("%s+$", "")
+            assert(loadfile(path))("Honeycomb", ns)
+        end
+    end
+    return ns
+end
+
+return W

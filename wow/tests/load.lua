@@ -4,7 +4,7 @@ local ns = {}
 local files = {
     "Honeycomb/Core/Board.lua",
     "Honeycomb/Core/AI.lua",
-    "Honeycomb/Spike/Positions.lua",
+    "tests/positions.lua",
 }
 for _, path in ipairs(files) do
     local chunk = assert(loadfile(path))

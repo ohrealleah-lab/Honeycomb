@@ -1,6 +1,6 @@
--- SPIKE ONLY: the fixed positions the AI timing test uses, shared by the in-game
--- /hc aitest command and the offline benchmark (wow/tests/bench.lua) so both time
--- exactly the same work.
+-- Fixed AI timing positions for the offline benchmark (wow/tests/bench.lua). They were
+-- also used by the in-game timing spike (removed in stage 2), so the numbers in the
+-- feasibility report refer to these exact positions.
 --
 -- "opening": empty board, the computer to move. Swift's comments name this the
 -- slowest position there is, measured with All Open + Same + Plus.

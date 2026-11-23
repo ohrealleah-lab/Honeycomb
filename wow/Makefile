@@ -2,16 +2,25 @@
 WOW ?= /Applications/World of Warcraft
 FLAVORS ?= _forever_ _retail_
 
-.PHONY: test bench install
+.PHONY: test bench install cards textures
 
-# Shared capture + AI vectors (Mac is the source of truth), then the fake-WoW smoke test.
+# Shared capture + AI vectors (Mac is the source of truth), then the whole addon in a
+# fake WoW, playing matches through its own click and drag handlers.
 test:
 	luajit tests/run_vectors.lua
-	luajit -joff tests/smoke_spike.lua > /dev/null && echo "Smoke test passed"
+	luajit tests/smoke_game.lua
 
-# Rough offline AI timings (WoW's own Lua is slower; real numbers come from /hc aitest).
+# Rough offline AI timings (WoW's own Lua is about 3x slower than this).
 bench:
 	luajit -joff tests/bench.lua 6
+
+# Regenerate the fixed card pool from the app's generator (needs Xcode's swiftc).
+cards:
+	sh tools/export_cards.sh
+
+# Redraw the card pictures (needs Pillow).
+textures:
+	python3 tools/make_textures.py
 
 # Copies the addon into each game flavor's AddOns folder (replacing our own old copy).
 install:

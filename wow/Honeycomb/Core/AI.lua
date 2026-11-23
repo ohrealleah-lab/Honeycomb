@@ -7,7 +7,7 @@
 --
 -- WoW runs addon code on the frame that draws the game, so the deep searches can be
 -- run inside a coroutine: set AI.slice = { budgetMs = 8, clock = <ms clock> } and the
--- search yields whenever it has used its budget for this frame (see Spike.lua).
+-- search yields whenever it has used its budget for this frame (see Game/AIRunner.lua).
 --
 -- Speed notes (WoW's Lua is ~3x slower than the offline test interpreter, and slow at
 -- creating tables): inside a search, each side's remaining hand is a bitmask over its
