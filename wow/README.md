@@ -8,8 +8,8 @@ Stages: [PLAN.md](PLAN.md). Mac is the source of truth for rules and behavior.
 (roulette, or picked/banned on the Rules screen), click or drag to play, the deal,
 capture flips and sounds, banners from the app's catalog, Hint, Undo, Quit Match,
 stealing a card after a win, Rematch, Manage Decks with the Deck Builder, Options and
-Stats. Still to come (stage 7): hide/pause in combat, pop-up on flights, Spanish, and
-packaging.
+Stats. It hides and pauses in combat and pops up when a flight starts. Still to come:
+Spanish text.
 
 ## Layout
 
@@ -36,6 +36,10 @@ make test      # shared vectors + the whole addon in a fake WoW, playing hundred
 
 ```bash
 make install   # copy the addon into the Forever and Retail AddOns folders
+```
+
+```bash
+make package   # run the tests, then zip the addon into dist/ for a manual upload
 ```
 
 ```bash

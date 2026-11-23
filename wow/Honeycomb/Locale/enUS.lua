@@ -15,6 +15,7 @@ ns.L = {
     yourTurn = "Your turn",
     opponentTurnFmt = "%s is thinking...",
     pressStart = "Press Start Match to play.",
+    opensAfterCombat = "Honeycomb will open when combat ends.",
 
     difficultyNames = {
         easy = "Baby Bee", medium = "Honey Bee", hard = "Queen Bee", ultraHard = "Killer Bee",

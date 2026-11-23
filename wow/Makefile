@@ -2,7 +2,7 @@
 WOW ?= /Applications/World of Warcraft
 FLAVORS ?= _forever_ _retail_
 
-.PHONY: test bench install cards textures banners
+.PHONY: test bench install cards textures banners package
 
 # Shared capture + AI vectors (Mac is the source of truth), then the whole addon in a
 # fake WoW, playing matches through its own click and drag handlers.
@@ -12,6 +12,15 @@ test:
 	luajit tests/smoke_rules.lua
 	luajit tests/smoke_decks.lua
 	luajit tests/smoke_helpers.lua
+	luajit tests/smoke_wowlife.lua
+
+# A zip ready to upload to CurseForge/WowUp by hand: dist/Honeycomb-<version>.zip
+# holding the Honeycomb folder (-FS keeps an existing zip in sync). Nothing is uploaded.
+package: test
+	@version=$$(sed -n 's/^## Version: //p' Honeycomb/Honeycomb_Mainline.toc); \
+	mkdir -p dist; \
+	zip -qrFS "dist/Honeycomb-$$version.zip" Honeycomb -x '*.DS_Store'; \
+	echo "Packaged dist/Honeycomb-$$version.zip"
 
 # Rough offline AI timings (WoW's own Lua is about 3x slower than this).
 bench:

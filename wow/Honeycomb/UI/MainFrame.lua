@@ -1103,6 +1103,16 @@ function UI.getFrame()
     return frame
 end
 
+-- Combat started (true) or ended (false): the window is hidden while the computer's
+-- thinking is paused; the idle nudge restarts its minute afterwards.
+function UI.onCombat(started)
+    idleToken = idleToken + 1
+    local m = match()
+    if not started and m and m.state == "playing" and m:isPlayerTurn() and not busy then
+        onPlayerTurnStart(m)
+    end
+end
+
 -- Settings from the Options screen that change how things behave right away.
 function UI.applySettings()
     local s = Profile.settings()
