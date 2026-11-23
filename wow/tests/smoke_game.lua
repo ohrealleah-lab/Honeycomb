@@ -20,6 +20,11 @@ end
 assert(stars[1] == 3 and stars[2] == 2, "starter deck should be three 1-star + two 2-star")
 assert(#ns.CARDS == 552, "card pool should have 552 cards")
 
+-- Defaults: Honey Bee, roulette. The first part of this test plays plain matches.
+local opts = HoneycombDB.options
+assert(opts.difficulty == "medium" and not opts.forceNormalMode, "default options")
+opts.forceNormalMode = true
+
 -- /honeycomb opens the window; Escape can close it.
 SlashCmdList.HONEYCOMB("")
 assert(HoneycombFrame:IsShown(), "/honeycomb should open the window")
@@ -118,7 +123,8 @@ for matchNo = 1, 30 do
 end
 assert(opponentDelayChecked, "never checked the opponent delay")
 assert(captureChecked, "never saw a capture")
-assert(countSound("victory") == 0, "no wins yet, so no victory sound")
+assert(countSound("victory") == (results.win or 0), "each win should play the victory sound once")
+local victoriesBefore = countSound("victory")
 
 -- A strong deck (five 5-star cards) and the hint search's moves should win, with the
 -- victory sound.
@@ -136,7 +142,9 @@ for _ = 1, 4 do
             W.advance(0.3)
             local hands = {}
             for k = 1, #sm.playerHand do hands[k] = k end
-            local k, cell = ns.AI.computeHint(sm.board, sm.playerHand, {}, #sm.opponentHand, hands,
+            local handData = {}
+            for i, c in ipairs(sm.playerHand) do handData[i] = c.data end
+            local k, cell = ns.AI.computeHint(sm.board, handData, {}, #sm.opponentHand, hands,
                 Board.empties(sm.board), sm.rules, 3)
             T.onHandClick(k)
             T.onCellClick(cell)
@@ -151,7 +159,7 @@ for _ = 1, 4 do
 end
 HoneycombDB.decks[1].cardIds = savedDeck
 assert(strongWins > 0, "a five 5-star deck should win sometimes")
-assert(countSound("victory") == strongWins, "each win should play the victory sound once")
+assert(countSound("victory") == victoriesBefore + strongWins, "each win should play the victory sound once")
 
 -- Starting a new match while the opponent is thinking cancels its move.
 ns.UI.newMatch()

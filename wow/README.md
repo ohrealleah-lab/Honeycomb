@@ -4,8 +4,9 @@ Honeycomb's card game as a WoW addon for **WoW: Forever** and **Retail**. Decisi
 research: [docs/wow-triple-triad-feasibility.md](../docs/wow-triple-triad-feasibility.md).
 Stages: [PLAN.md](PLAN.md). Mac is the source of truth for rules and behavior.
 
-**Status: stages 2-3.** You can play a whole match against Honey Bee (Medium)
-by clicking or dragging cards, with the deal, capture flips and sounds. No rules yet.
+**Status: stages 2-4.** You can play full matches against all four opponents with all
+13 rules (roulette, or picked/banned on the Rules screen), by clicking or dragging cards,
+with the deal, capture flips and sounds. No Card Bank, hints or stats yet.
 
 ## Layout
 
@@ -26,7 +27,7 @@ cases and 200 AI cases.
 ## Commands (run in this folder; needs `brew install luajit`)
 
 ```bash
-make test      # shared vectors + the whole addon in a fake WoW, playing 30 matches
+make test      # shared vectors + the whole addon in a fake WoW, playing hundreds of matches
 ```
 
 ```bash

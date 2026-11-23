@@ -34,7 +34,19 @@ function Profile.load()
     db.decks = db.decks or {}
     db.activeDeck = db.activeDeck or 1
     db.window = db.window or {}
+    -- Match options from the Rules screen (the app's HoneycombOptions).
+    db.options = db.options or {}
+    local o = db.options
+    o.difficulty = o.difficulty or "medium"
+    o.forceNormalMode = o.forceNormalMode or false
+    o.selectedRules = o.selectedRules or {}
+    o.bannedRules = o.bannedRules or {}
 end
+
+function Profile.options() return HoneycombDB.options end
+
+-- Set of card ids the player owns.
+function Profile.owned() return HoneycombDB.unlocked end
 
 -- The active deck's 5 cards, or 5 random 1-star cards if it isn't a valid deck (the
 -- app's fallback for a corrupted saved deck).

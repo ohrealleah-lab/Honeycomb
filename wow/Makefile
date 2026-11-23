@@ -9,6 +9,7 @@ FLAVORS ?= _forever_ _retail_
 test:
 	luajit tests/run_vectors.lua
 	luajit tests/smoke_game.lua
+	luajit tests/smoke_rules.lua
 
 # Rough offline AI timings (WoW's own Lua is about 3x slower than this).
 bench:

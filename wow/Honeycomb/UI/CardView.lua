@@ -17,7 +17,8 @@ CardView.FLIP_TIME = 2 * FLIP_HALF
 
 local PLAYER_COLOR = { 0.1, 0.1, 0.1 }
 local OPPONENT_COLOR = { 0.8, 0.1, 0.1 }
-CardView.SELECT_COLOR = { 1, 0.85, 0 }
+CardView.SELECT_COLOR = { 0.2, 0.45, 1 }     -- the app's blue selection outline
+CardView.REQUIRED_COLOR = { 1, 0.85, 0 }     -- Hierarchy/Frenzy's thick yellow border
 
 local function cardTexture(parent, layer, file, sublevel)
     local t = parent:CreateTexture(nil, layer, nil, sublevel)
@@ -81,9 +82,18 @@ function CardView.create(parent, w, h)
         b.nums[dir] = fs
     end
 
+    -- Pollination/Smoked Out modifier ("+1"), top right, in the owner's color.
+    b.modText = b:CreateFontString(nil, "OVERLAY")
+    b.modText:SetFont(FONT, math.max(9, math.floor(w * 0.19)), "OUTLINE")
+    b.modText:SetPoint("TOPRIGHT", b, "TOPRIGHT", -math.floor(w * 0.07), -math.floor(h * 0.05))
+    b.modText:Hide()
+
     b.ring = cardTexture(b, "OVERLAY", "card_ring.tga", 7)
     b.ring:SetVertexColor(unpack(CardView.SELECT_COLOR))
     b.ring:Hide()
+    b.thickRing = cardTexture(b, "OVERLAY", "card_ring_thick.tga", 6)
+    b.thickRing:SetVertexColor(unpack(CardView.REQUIRED_COLOR))
+    b.thickRing:Hide()
 
     -- Flip: the app turns a card over in 0.4 s (squash to edge-on, swap what's shown at
     -- the 0.2 s midpoint, open back up). WoW has no 3D turn, so it squashes sideways.
@@ -117,6 +127,7 @@ function CardView.create(parent, w, h)
 
     b.SetCard = CardView.setCard
     b.SetSelected = CardView.setSelected
+    b.SetRequired = CardView.setRequired
     b.Flip = CardView.flip
     b.CancelFlip = CardView.cancelFlip
     b.Pop = CardView.pop
@@ -164,6 +175,7 @@ function CardView.setCard(b, data, owner, faceDown, mod)
         b.suit:Hide()
         for _, s in ipairs(b.stars) do s:Hide() end
         for _, fs in ipairs(b.nums) do fs:Hide() end
+        b.modText:Hide()
         return
     end
     b.face:Show()
@@ -180,6 +192,13 @@ function CardView.setCard(b, data, owner, faceDown, mod)
         fs:SetText(statText(v))
         fs:SetTextColor(color[1], color[2], color[3])
         fs:Show()
+    end
+    if mod ~= 0 then
+        b.modText:SetText(mod > 0 and ("+" .. mod) or tostring(mod))
+        b.modText:SetTextColor(color[1], color[2], color[3])
+        b.modText:Show()
+    else
+        b.modText:Hide()
     end
     -- Stars, centered on the suit.
     for _, s in ipairs(b.stars) do s:Hide() end
@@ -202,4 +221,10 @@ end
 
 function CardView.setSelected(b, on)
     if on then b.ring:Show() else b.ring:Hide() end
+end
+
+-- The thick yellow border on the card Hierarchy/Frenzy says must be played (also used
+-- for Nectar Exchange's traded cards).
+function CardView.setRequired(b, on)
+    if on then b.thickRing:Show() else b.thickRing:Hide() end
 end

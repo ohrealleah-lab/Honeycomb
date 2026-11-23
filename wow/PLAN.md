@@ -23,7 +23,7 @@ Mac is the source of truth for rules and behavior.
 | 1 | AI spike | ✅ Done: AI timed in game, depths and frame budget chosen |
 | 2 | **Walking skeleton** (built, waiting on Leah's test) | Open the window, play a whole match against Honey Bee (Medium) by click or drag, see who won, start a new match |
 | 3 | Feel (built, waiting on Leah's test) | Deal, placement and capture-flip animations, capture flashes, sounds |
-| 4 | Match setup and all rules | All 4 difficulties, the rule roulette with all 13 rules (incl. Swap, Order, Chaos, Open, Capped Brood, Sudden Death), the rules bar and explanations |
+| 4 | Match setup and all rules (built, waiting on Leah's test) | All 4 difficulties, the rule roulette with all 13 rules (incl. Swap, Order, Chaos, Open, Capped Brood, Sudden Death), the rules bar and explanations |
 | 5 | Card Bank and decks | Unlocks, Take a Card / Steal after a win, deck builder with rarity caps, saved decks, favorites |
 | 6 | Helpers and screens | Hint, Undo, banners (from the banner catalog), statistics screen, options |
 | 7 | WoW life and polish | Hide/pause in combat, pop up on flights, English + Spanish text from the xlsx pipeline, packaging for CurseForge |

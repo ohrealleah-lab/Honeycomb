@@ -46,6 +46,9 @@ function Widget.CreateFontString(o) return W.make("FontString", o) end
 function Widget.CreateAnimationGroup(o) return W.make("AnimationGroup", o) end
 function Widget.GetParent(o) return o._parent end
 function Widget.CreateAnimation(o) return W.make("Animation", o) end
+function Widget.GetStringHeight(o) return 14 end
+function Widget.AddLine(o, text) o._lines = o._lines or {}; o._lines[#o._lines + 1] = text end
+function Widget.SetOwner(o) o._lines = {} end
 function Widget.GetFrameLevel(o) return o._level or 1 end
 function Widget.SetFrameLevel(o, l) o._level = l end
 function Widget.Play(o) o._playing = true; o._plays = (o._plays or 0) + 1 end
@@ -62,6 +65,7 @@ end
 function W.install()
     UIParent = W.make("Frame")
     UISpecialFrames = {}
+    GameTooltip = W.make("GameTooltip")
     tinsert = table.insert
     DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) print("  chat> " .. tostring(msg)) end }
     SlashCmdList = {}

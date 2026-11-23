@@ -181,6 +181,7 @@ def main():
     save(card_face(), "card_face.tga")
     save(card_mask(), "card_mask.tga")
     save(card_ring(10), "card_ring.tga")
+    save(card_ring(18), "card_ring_thick.tga")  # the app's 14pt Hierarchy/Frenzy border
     save(card_back(), "card_back.tga")
     for name, fn in (("S", spade), ("H", heart), ("D", diamond), ("C", club)):
         save(glyph(fn), "suit_%s.tga" % name)
