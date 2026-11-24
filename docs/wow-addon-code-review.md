@@ -4,9 +4,10 @@
 *Baseline: `make test` in `wow/` passes (800 capture vectors, 200 AI vectors, all six smoke tests).*
 
 > **Status (2026-11-23): all 14 findings fixed**, with tests in `wow/tests/smoke_review.lua`.
-> Finding 7 was settled by matching the Mac (Leah's standing rule). Fixing it turned up one
-> more Mac difference: with Capped Brood the end of a match always takes the 3-second reveal
-> step, even with nothing face down. WoW now does the same. In-game check 3 below is out of
+> Finding 7 was first settled by matching the Mac, which also made the end of every Capped
+> Brood match pause ~3 s for a reveal. Leah reversed that on 2026-11-24: the reveal happens
+> mid-match only, the end doesn't pause, and the side that didn't place last starts a Swarm
+> to the Death restart (WoW only; the Mac still pauses). In-game check 3 below is out of
 > date: the flip was rebuilt (no Scale animation) after this review.
 
 ## 1. Summary

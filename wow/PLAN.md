@@ -35,9 +35,10 @@ Each stage ends with offline tests passing, `make install`, and numbered test st
 - The "first match ever" and "same opponent 5 times in a row" banners show right after
   the start banner, as on the Mac. (An earlier note here said the Mac never shows them;
   that was wrong, caught by the code review.)
-- With Capped Brood the end of a match always takes the 3-second reveal step, and a
-  Swarm to the Death restart is then started by the side that placed last, matching
-  the Mac (which looks accidental there; a possible Mac fix for later).
+- Capped Brood's reveal happens mid-match only. The end of a match doesn't pause for it,
+  and a Swarm to the Death restart is started by the side that didn't place last (Leah's
+  decision 2026-11-24). The Mac always pauses ~3 s at the end with Capped Brood and gives
+  the restart to the last placer; that looks accidental there (WoW-only fix for now).
 - Combat: every Honeycomb window hides and the computer stops thinking; the game comes
   back when combat ends if it was open (or was asked for during combat).
 - Flights: the window opens when a flight starts (after combat if you're fighting).

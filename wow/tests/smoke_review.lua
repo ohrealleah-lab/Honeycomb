@@ -198,8 +198,9 @@ W.fire("PLAYER_REGEN_ENABLED")
 check(HoneycombDecksFrame:IsShown(), "finding 13: Manage Decks comes back after combat")
 HoneycombDecksFrame:Hide()
 
--- Finding 7: with Capped Brood, a draw's restart is started by the side that placed
--- last (the Mac's behavior: with Capped Brood the end always takes the reveal step).
+-- Finding 7 (Leah's decision 2026-11-24): with Capped Brood the end of a match doesn't
+-- pause for a reveal (every capped card has turned over mid-match), and a draw's restart
+-- is started by the side that didn't place last, as without Capped Brood.
 do
     local seen = false
     for _ = 1, 400 do
@@ -218,17 +219,11 @@ do
             local due = mm:tickCappedBrood(cell)
             if #due > 0 then mm:revealCells(due) end
             local step = mm:afterPlacement()
-            if step == "endReveal" then
-                local first, second = mm:endRevealGroups()
-                mm:revealCells(first); mm:revealCells(second)
-                if mm:settle() == "suddenDeath" then
-                    mm:startSuddenDeath()
-                    check(mm.turn == side, "finding 7: the side that placed last starts the restart")
-                    seen = true
-                end
-            elseif step == "suddenDeath" then
+            check(step ~= "endReveal", "finding 7: no reveal pause at the end of a Capped Brood match")
+            if step == "suddenDeath" then
                 mm:startSuddenDeath()
-                check(mm.turn ~= side, "without a pending reveal the other side starts")
+                check(mm.turn ~= side, "finding 7: the side that didn't place last starts the restart")
+                seen = true
             end
         end
         if seen then break end
