@@ -6,6 +6,7 @@ local L = ns.L
 
 local inCombat = false        -- in combat now
 local reopenAfterCombat = false
+local reopenWindows = {}      -- Manage Decks / Stats windows hidden by combat
 local onTaxi = false
 
 local function say(msg)
@@ -50,7 +51,10 @@ local function combatStarted()
         _G.HoneycombFrame:Hide()
     end
     for _, name in ipairs({ "HoneycombDecksFrame", "HoneycombStatsFrame" }) do
-        if _G[name] and _G[name]:IsShown() then _G[name]:Hide() end
+        if _G[name] and _G[name]:IsShown() then
+            reopenWindows[name] = true
+            _G[name]:Hide()
+        end
     end
 end
 
@@ -63,6 +67,10 @@ local function combatEnded()
         reopenAfterCombat = false
         open()
     end
+    for name in pairs(reopenWindows) do
+        if _G[name] then _G[name]:Show() end
+    end
+    reopenWindows = {}
 end
 
 -- UnitOnTaxi, or nil if WoW won't say (e.g. a restricted "secret" value).

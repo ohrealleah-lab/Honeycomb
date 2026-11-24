@@ -53,7 +53,9 @@ local busy = false           -- an animation sequence is running: no moves
 local stealing = false       -- choosing a card to steal after a win
 local postGame, stealStrip, decksButton
 local POST_GAME_DELAY = 1.5  -- the app shows the after-match box 1.5 s after the result
+local postGameWanted = false -- the result box is due (it waits while a banner is up)
 local swapping = nil         -- the two cards Nectar Exchange is trading (highlighted)
+local flying = nil           -- {player = slot, opponent = slot}: hidden while their copies glide
 local shown = {}             -- what each board cell shows, so owner changes can flip
 local revealed = {}          -- hand cards that have turned face up after the deal
 local heldOwners = nil       -- captured cells still showing their old owner (banner pause)
@@ -190,10 +192,12 @@ function UI.refresh()
         pc:SetSelected(selected == k)
         pc:SetRequired((p and pMandated == k) or (p and swapping and swapping[p])
             or (p and hintShown and hintShown.k == k) or false)
-        pc:SetAlpha(dragging == k and 0.35 or 1)
+        if flying and flying.player == k then pc:SetAlpha(0)
+        else pc:SetAlpha(dragging == k and 0.35 or 1) end
         local o = m and m.opponentHand[k] or nil
         local faceUp = o and m:isOpponentCardVisible(o) and revealed[o]
         oc:SetCard(o and o.data, OPPONENT, not faceUp)
+        oc:SetAlpha((flying and flying.opponent == k) and 0 or 1)
         oc:SetRequired((o and oMandated == k) or (o and swapping and swapping[o]) or false)
     end
 
@@ -293,7 +297,7 @@ local function searchHint(m)
             hintRequested = false
             showHint(h, cell)
         end
-    end)
+    end, function() return hands[1], empties[1] end)
 end
 
 function UI.hint()
@@ -370,7 +374,20 @@ local function showPostGame()
     postGame.lines:SetText(table.concat(lines, "\n"))
     if Session.canRematch() then postGame.rematch:Show() else postGame.rematch:Hide() end
     if Session.canSteal(m) then postGame.steal:Show() else postGame.steal:Hide() end
-    postGame:Show()
+    postGameWanted = true
+    UI.updatePostGame()
+end
+
+-- Like the app, the result box shows only when no banner is up and you're not choosing
+-- a card to steal; a banner that appears hides it until the banner is done.
+function UI.updatePostGame()
+    if not postGame then return end
+    local m = match()
+    if postGameWanted and m and m.state == "over" and not stealing and not Banner.isShowing() then
+        postGame:Show()
+    else
+        postGame:Hide()
+    end
 end
 
 -- The match is decided (settleMatch): statistics, flavor text, streak banners, then the
@@ -421,8 +438,8 @@ end
 
 -- Steal mode: eligible cards get a yellow border; double-click one to take it.
 local function startStealing()
-    postGame:Hide()
     stealing = true
+    UI.updatePostGame()
     UI.refresh()
 end
 
@@ -657,8 +674,18 @@ local function fly(flyer, data, owner, faceDown, fromX, fromY, toX, toY, duratio
     end)
 end
 
+-- Stops Nectar Exchange's glide: the copies go away and the real cards show again.
+local function stopFlying()
+    flying = nil
+    for _, f in ipairs(flyers) do
+        f:SetScript("OnUpdate", nil)
+        f:Hide()
+    end
+end
+
 -- Nectar Exchange: after the deal the two cards light up, lift (shuffle sound), glide
--- past each other, and land (snap). Returns when the first move may happen.
+-- past each other, and land (snap). Then the first move: like the app, the opponent
+-- starts thinking only once the trade is done, with the hand it actually holds.
 local function playSwap(m, dealTime)
     local s = m.pendingSwap
     swapping = { [s.playerCard] = true, [s.opponentCard] = true }
@@ -676,15 +703,14 @@ local function playSwap(m, dealTime)
             if pi and oi then
                 local px, py = slotPoint(PLAYER, pi)
                 local ox, oy = slotPoint(OPPONENT, oi)
-                playerCards[pi]:SetAlpha(0)
-                opponentCards[oi]:SetAlpha(0)
+                flying = { player = pi, opponent = oi }
+                UI.refresh()
                 fly(flyers[1], s.playerCard.data, PLAYER, false, px, py, ox, oy, T.swapFlight)
                 fly(flyers[2], s.opponentCard.data, OPPONENT, not m:isOpponentCardVisible(s.opponentCard),
                     ox, oy, px, py, T.swapFlight)
             end
             later(m, T.swapFlight, function()
-                flyers[1]:Hide()
-                flyers[2]:Hide()
+                stopFlying()
                 m:applySwap()
                 revealed[s.opponentCard] = true   -- it's in your hand now, face up
                 revealed[s.playerCard] = true
@@ -693,12 +719,13 @@ local function playSwap(m, dealTime)
                 later(m, T.swapLand + T.swapHold, function()
                     swapping = nil
                     busy = false
+                    if m.turn == PLAYER then onPlayerTurnStart(m) end
                     UI.refresh()
+                    startOpponentTurn(0)
                 end)
             end)
         end)
     end)
-    return start + T.swapLift + T.swapFlight + T.swapLand + T.swapHold
 end
 
 local function startMatch(m, isRematch)
@@ -709,26 +736,40 @@ local function startMatch(m, isRematch)
     selected, dragging, swapping, busy, stealing = nil, nil, nil, false, false
     heldOwners, holdBoard, pointHighlight = nil, false, nil
     undoStack, lastPlayerMove, pendingUndoRepeat, hintUses = {}, nil, nil, 0
+    stopFlying()
     if not isRematch then streak.rematchWins, streak.rematchLosses = 0, 0 end
+    postGameWanted = false
     if postGame then postGame:Hide() end
     revealed = {}
     UI.match = m
     Sound.play("shuffle")
     Banner.enqueue(MatchBanners.startBanner(m))
-    UI.refresh()
-    local dealTime = deal(m)
-    local firstMoveDelay = T.opponentMove
-    if m.pendingSwap then
-        busy = true
-        firstMoveDelay = playSwap(m, dealTime)
-        if m.turn == PLAYER then
-            later(m, firstMoveDelay, function() onPlayerTurnStart(m); UI.refresh() end)
-        end
-    elseif m.turn == PLAYER then
-        onPlayerTurnStart(m)
+    -- Then, like the app: a welcome on the very first match (or the first after a stats
+    -- reset), and a nod on the 5th rematch in a row against the same opponent.
+    if Stats.get().gamesPlayed == 0 then
+        Banner.enqueue(Catalog.fire("milestones_first_launch_ever"))
+    end
+    if not isRematch then
+        streak.sameDifficulty, streak.lastDifficulty = 0, nil
+    elseif m.difficulty == streak.lastDifficulty then
+        streak.sameDifficulty = streak.sameDifficulty + 1
+    else
+        streak.lastDifficulty, streak.sameDifficulty = m.difficulty, 1
+    end
+    if streak.sameDifficulty == 5 then
+        Banner.enqueue(Catalog.fire("gameplay_player_plays_against_the_same_ai_difficulty_5_times_in_a_row"))
     end
     UI.refresh()
-    startOpponentTurn(firstMoveDelay)
+    local dealTime = deal(m)
+    if m.pendingSwap then
+        busy = true
+        playSwap(m, dealTime)   -- the first move waits for the trade
+        UI.refresh()
+        return
+    end
+    if m.turn == PLAYER then onPlayerTurnStart(m) end
+    UI.refresh()
+    startOpponentTurn(T.opponentMove)
 end
 
 function UI.newMatch()
@@ -751,7 +792,9 @@ function UI.quitMatch()
     clearHint()
     Banner.clear()
     idleToken = idleToken + 1
-    busy, stealing, heldOwners, holdBoard, pointHighlight = false, false, nil, false, nil
+    busy, stealing, heldOwners, holdBoard, pointHighlight, swapping = false, false, nil, false, nil, nil
+    stopFlying()
+    postGameWanted = false
     if postGame then postGame:Hide() end
     UI.match = nil
     UI.refresh()
@@ -1079,11 +1122,16 @@ local function create()
         text = L.quitMatchConfirmTitle .. "\n\n" .. L.quitMatchConfirmBody,
         button1 = L.quitButton,
         button2 = L.cancel,
-        OnAccept = function() UI.quitMatch() end,
+        OnAccept = function()
+            -- Only if the match is still going (it may have ended while this was open).
+            local m = match()
+            if m and (m.state == "playing" or m.state == "suddenDeath") then UI.quitMatch() end
+        end,
         timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
     }
 
     Banner.create(content, boardArea, BOARD_W + 120)
+    Banner.onChange = UI.updatePostGame
     RulesPanel.create(content)
     RulesPanel.onClose = UI.refresh
     OptionsPanel.create(content)
@@ -1091,9 +1139,17 @@ local function create()
     OptionsPanel.onViewStats = function() StatsWindow.open() end
     UI.applySettings()
 
+    -- Hidden (Escape, the close button, combat): a card being dragged goes back to your
+    -- hand without being played, and the banner waits; it shows again when you're back.
     frame:SetScript("OnHide", function()
-        if dragging then onDragStop() end
+        if dragging then
+            dragging = nil
+            ghost:Hide()
+            UI.refresh()
+        end
+        Banner.pause()
     end)
+    frame:SetScript("OnShow", function() Banner.resume() end)
 
     UI.refresh()
 end
@@ -1159,6 +1215,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              getRulesBar = function() return rulesBar.text:GetText() end,
              getButtonText = function() return mainButton:GetText() end,
              postGame = function() return postGame end,
+             flyers = flyers,
              hintButton = function() return hintButton end,
              undoButton = function() return undoButton end,
              mainButton = function() return mainButton end,

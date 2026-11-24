@@ -32,9 +32,12 @@ Each stage ends with offline tests passing, `make install`, and numbered test st
 
 ## Notes
 
-- The app's "first launch ever" and "same opponent 5 times" banners are queued at match
-  setup and then cleared by the start banner on Mac, so they never show there; WoW
-  matches that by not queuing them.
+- The "first match ever" and "same opponent 5 times in a row" banners show right after
+  the start banner, as on the Mac. (An earlier note here said the Mac never shows them;
+  that was wrong, caught by the code review.)
+- With Capped Brood the end of a match always takes the 3-second reveal step, and a
+  Swarm to the Death restart is then started by the side that placed last, matching
+  the Mac (which looks accidental there; a possible Mac fix for later).
 - Combat: every Honeycomb window hides and the computer stops thinking; the game comes
   back when combat ends if it was open (or was asked for during combat).
 - Flights: the window opens when a flight starts (after combat if you're fighting).

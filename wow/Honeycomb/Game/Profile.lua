@@ -39,6 +39,14 @@ function Profile.load()
         db.decks[1] = { name = "Default", cardIds = sortedCopy(ids) }
         db.activeDeck = 1
     end
+    -- The card pool this data belongs to (card ids only mean something in that pool).
+    db.cardPoolSeed = db.cardPoolSeed or ns.CARD_POOL_SEED
+    if db.cardPoolSeed ~= ns.CARD_POOL_SEED then
+        Profile.poolMismatch = true
+        if DEFAULT_CHAT_FRAME then
+            DEFAULT_CHAT_FRAME:AddMessage("|cffff4040Honeycomb: this saved data was made with a different card pool.|r")
+        end
+    end
     db.decks = db.decks or emptyDecks()
     for k = 1, Profile.DECK_SLOTS do db.decks[k] = db.decks[k] or { name = "", cardIds = {} } end
     db.activeDeck = db.activeDeck or 1
@@ -101,6 +109,11 @@ function Profile.saveDeck(index, name, cardIds)
     HoneycombDB.decks[index] = { name = name, cardIds = ids }
 end
 
+-- Letters in a name (UTF-8: accented letters are 2 bytes but 1 letter), as the Mac counts.
+function Profile.nameLength(name)
+    return select(2, (name or ""):gsub("[^\128-\191]", ""))
+end
+
 -- The deck builder's rules (validateDeck): returns the error text key, or nil if fine.
 -- At most one 5-star; with a 5-star at most one 4-star; otherwise at most two 4-star.
 function Profile.deckError(cardIds, name)
@@ -113,14 +126,14 @@ function Profile.deckError(cardIds, name)
     if five > 1 then return "errTooMany5star" end
     if five == 1 and four > 1 then return "err5star4starCombo" end
     if five == 0 and four > 2 then return "errTooMany4star" end
-    if name and #name > Profile.MAX_NAME then return "errNameTooLong" end
+    if name and Profile.nameLength(name) > Profile.MAX_NAME then return "errNameTooLong" end
     return nil
 end
 
 -- Save Deck is allowed only with no error, exactly 5 cards and a name.
 function Profile.canSaveDeck(cardIds, name)
     return Profile.deckError(cardIds, name) == nil and #cardIds == 5 and name ~= nil and name ~= ""
-        and #name <= Profile.MAX_NAME
+        and Profile.nameLength(name) <= Profile.MAX_NAME
 end
 
 -- The active deck's 5 cards, or 5 random 1-star cards if it isn't a valid deck (the

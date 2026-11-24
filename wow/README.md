@@ -17,7 +17,7 @@ when WoW is set to Spanish. All seven stages are built; in-game testing is next.
 |---|---|
 | `Honeycomb/Core/Board.lua` | Rules engine, a port of `shared/Honeycomb/Models/HoneycombBoard.swift` |
 | `Honeycomb/Core/AI.lua` | Computer opponent and hint, a port of `HoneycombAI.swift` (WoW depths: Hard 4, Ultra Hard 5) |
-| `Honeycomb/Data/Cards.lua` | The fixed 552-card pool, **generated** by `make cards` (don't edit) |
+| `Honeycomb/Data/Cards.lua` | The fixed 552-card pool, **generated** by `make cards` (don't edit; never regenerate after release: saved card ids belong to this pool) |
 | `Honeycomb/Locale/` | English, Spanish (**generated** by `make spanish`), WoW-only Spanish lines, symbol fix-ups |
 | `Honeycomb/Data/Banners.lua` | The app's banner catalog, **generated** by `make banners` (don't edit) |
 | `Honeycomb/Game/` | Card lookups, saved data (`HoneycombDB`), rules and roulette, one match's flow, rematch/steal state, the frame-by-frame AI runner |

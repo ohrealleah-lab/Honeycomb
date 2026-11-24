@@ -18,7 +18,9 @@ end
 
 AIRunner.paused = false   -- set while the game is paused (in combat, stage 7)
 
--- A runner: run(fn, minDelay, onDone) runs fn() in slices and calls onDone(fn's results).
+-- A runner: run(fn, minDelay, onDone, fallback) runs fn() in slices and calls
+-- onDone(fn's results). If fn ever errors, the error is reported (WoW's error handler)
+-- and onDone gets fallback()'s results instead, so a match can never hang.
 function AIRunner.new()
     local r = {}
     local frame = CreateFrame("Frame")
@@ -32,9 +34,9 @@ function AIRunner.new()
         frame:Hide()
     end
 
-    function r.run(fn, minDelaySeconds, onDone)
+    function r.run(fn, minDelaySeconds, onDone, fallback)
         r.cancel()
-        local j = { readyAt = GetTime() + (minDelaySeconds or 0), onDone = onDone }
+        local j = { readyAt = GetTime() + (minDelaySeconds or 0), onDone = onDone, fallback = fallback }
         j.co = coroutine.create(function()
             j.results = { fn() }
             j.done = true
@@ -53,8 +55,10 @@ function AIRunner.new()
             local ok, err = coroutine.resume(j.co)
             AI.slice = nil
             if not ok then
-                r.cancel()
-                error("Honeycomb AI error: " .. tostring(err))
+                local report = geterrorhandler and geterrorhandler() or print
+                report("Honeycomb AI error: " .. tostring(err))
+                j.results = j.fallback and { j.fallback() } or {}
+                j.done = true
             end
         end
         if j.done and GetTime() >= j.readyAt and job == j then
@@ -71,6 +75,13 @@ local opponent = AIRunner.new()
 function AIRunner.isRunning() return opponent.isRunning() end
 function AIRunner.cancel() opponent.cancel() end
 
+-- The simplest legal move: the first allowed card on the first empty cell.
+local function firstLegalMove(request)
+    return request.hands[1], request.empties[1]
+end
+AIRunner.firstLegalMove = firstLegalMove
+
 function AIRunner.start(request, minDelaySeconds, onDone)
-    opponent.run(function() return Match.computeAIMove(request) end, minDelaySeconds, onDone)
+    opponent.run(function() return Match.computeAIMove(request) end, minDelaySeconds, onDone,
+        function() return firstLegalMove(request) end)
 end

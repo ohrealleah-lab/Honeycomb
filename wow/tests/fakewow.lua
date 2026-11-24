@@ -20,7 +20,11 @@ local function newObject(kind, parent)
 end
 
 local Widget = {}
-function Widget.Show(o) o._shown = true end
+function Widget.Show(o)
+    local was = o._shown
+    o._shown = true
+    if not was and o._scripts.OnShow then o._scripts.OnShow(o) end
+end
 function Widget.Hide(o)
     local was = o._shown
     o._shown = false
@@ -40,7 +44,8 @@ function Widget.SetAlpha(o, a) o._alpha = a end
 function Widget.GetAlpha(o) return o._alpha end
 function Widget.SetScale(o, s) o._scale = s end
 function Widget.GetEffectiveScale(o) return o._scale end
-function Widget.IsMouseOver(o) return o._mouseOver end
+-- Like WoW, a hidden frame is never under the mouse.
+function Widget.IsMouseOver(o) return o._mouseOver and o:IsVisible() end
 function Widget.CreateTexture(o) return W.make("Texture", o) end
 function Widget.CreateFontString(o) return W.make("FontString", o) end
 function Widget.CreateAnimationGroup(o) return W.make("AnimationGroup", o) end

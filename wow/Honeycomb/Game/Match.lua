@@ -454,9 +454,12 @@ function Match:afterPlacement()
     self.awaitingFinish = false
     if Board.isFull(self.board) then
         if self.rules.bombShelter then
-            for cell = 1, 9 do
-                if select(5, Board.cell(self.board, cell)) then return "endReveal" end
-            end
+            -- Like the Mac (checkWinCondition): with Capped Brood the end always goes
+            -- through the reveal step, even with nothing left face down. The turn passes
+            -- before it settles there, so if it ends in a draw the side that placed last
+            -- starts the restart (Mac is the reference; it looks accidental there).
+            self.lastPlacerStartsRestart = true
+            return "endReveal"
         end
         return self:settle()
     end
@@ -506,7 +509,8 @@ function Match:startSuddenDeath()
     self.cellCard, self.bombTimers, self.chaos = {}, {}, {}
     self.suddenDeathRounds = self.suddenDeathRounds + 1
     self.state = "playing"
-    self.turn = other(self.lastPlacer)
+    if self.lastPlacerStartsRestart then self.turn = self.lastPlacer else self.turn = other(self.lastPlacer) end
+    self.lastPlacerStartsRestart = nil
     self:rerollChaos(self.turn)
 end
 
