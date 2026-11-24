@@ -74,8 +74,9 @@ def card_ring(width):
 
 
 def card_back():
-    """The SoliBee picture cropped to the card shape. Like the Mac's CardBackView it has
-    no fill or outline of its own: the picture's transparent parts show the felt."""
+    """The SoliBee picture on a white card with the face's thin dark outline: the Mac's
+    HoneycombCardView puts its white background and border under the back as well as
+    the face (the picture itself has a transparent background)."""
     src = Image.open(SOLIBEE).convert("RGBA")
     # Fill the card shape, cropping the picture's overflow evenly.
     scale = max(CARD_W / src.width, CARD_H / src.height)
@@ -83,8 +84,13 @@ def card_back():
     left = (resized.width - CARD_W) // 2
     top = (resized.height - CARD_H) // 2
     art = resized.crop((left, top, left + CARD_W, top + CARD_H))
+    outer = rounded_mask(CARD_W, CARD_H, RADIUS)
+    inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
+    card = Image.new("RGBA", (CARD_W, CARD_H), (255, 255, 255, 255))
+    card = Image.alpha_composite(card, art)          # the picture over white
     img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    img.paste(art, (0, 0), rounded_mask(CARD_W, CARD_H, RADIUS))
+    img.paste(Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255)), (0, 0), outer)
+    img.paste(card, (0, 0), inner)
     return on_tall_texture(img)
 
 
