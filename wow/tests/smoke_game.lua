@@ -107,8 +107,14 @@ for matchNo = 1, 30 do
             assert(countSound("snap") == snaps + 1, "a placed card should snap")
             if c then
                 assert(waited >= 0.45, "Honey Mode holds the captures at least 0.5 s")
+                -- While it turns, the numbers and suit are faded out (WoW smears text
+                -- that's squeezed sideways); they're back once it's flat again.
+                assert(c.nums[1]:GetAlpha() == 0 and c.suit:GetAlpha() == 0, "details fade out during the flip")
                 W.advance(0.25)
                 assert(c.owner == ns.Board.PLAYER, "captured card should show its new owner after the flip")
+                W.advance(0.25)
+                assert(c.nums[1]:GetAlpha() == 1 and c.suit:GetAlpha() == 1 and not c.flipping,
+                    "details come back after the flip")
                 captureChecked = true
             end
             if m.state == "playing" and not opponentDelayChecked then

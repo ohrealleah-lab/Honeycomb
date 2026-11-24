@@ -50,15 +50,21 @@ local function starRows(count, suit)
 end
 
 -- Creates a card widget (a Button, so it can be clicked and dragged) w x h big.
+-- Everything you see is drawn on an inner frame, `body`, centered on the button, so a
+-- flip can narrow it from the middle while the button itself keeps its place and size.
 function CardView.create(parent, w, h)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w, h)
     b.w, b.h = w, h
+    local body = CreateFrame("Frame", nil, b)
+    body:SetPoint("CENTER")
+    body:SetSize(w, h)
+    b.body = body
 
-    b.face = cardTexture(b, "BACKGROUND", "card_face.tga")
-    b.back = cardTexture(b, "ARTWORK", "card_back.tga", 2)
+    b.face = cardTexture(body, "BACKGROUND", "card_face.tga")
+    b.back = cardTexture(body, "ARTWORK", "card_back.tga", 2)
 
-    b.suit = b:CreateTexture(nil, "ARTWORK")
+    b.suit = body:CreateTexture(nil, "ARTWORK")
     local suitSize = w * 0.4
     b.suit:SetSize(suitSize, suitSize)
     b.suit:SetPoint("CENTER")
@@ -66,7 +72,7 @@ function CardView.create(parent, w, h)
     b.stars = {}
     local starSize = math.max(7, math.floor(w * 0.11))
     for k = 1, 5 do
-        local s = b:CreateTexture(nil, "ARTWORK", nil, 1)
+        local s = body:CreateTexture(nil, "ARTWORK", nil, 1)
         s:SetTexture(MEDIA .. "star.tga")
         s:SetSize(starSize, starSize)
         s:Hide()
@@ -83,40 +89,31 @@ function CardView.create(parent, w, h)
         { "TOP", 0, -pad }, { "RIGHT", -pad - 1, 0 }, { "BOTTOM", 0, pad }, { "LEFT", pad + 1, 0 },
     }
     for dir = 1, 4 do
-        local fs = b:CreateFontString(nil, "OVERLAY")
+        local fs = body:CreateFontString(nil, "OVERLAY")
         fs:SetFont(FONT, fontSize, "")
         local a = anchors[dir]
-        fs:SetPoint(a[1], b, a[1], a[2], a[3])
+        fs:SetPoint(a[1], body, a[1], a[2], a[3])
         b.nums[dir] = fs
     end
 
     -- Pollination/Smoked Out modifier ("+1"), top right, in the owner's color.
-    b.modText = b:CreateFontString(nil, "OVERLAY")
+    b.modText = body:CreateFontString(nil, "OVERLAY")
     b.modText:SetFont(FONT, math.max(9, math.floor(w * 0.19)), "OUTLINE")
-    b.modText:SetPoint("TOPRIGHT", b, "TOPRIGHT", -math.floor(w * 0.07), -math.floor(h * 0.05))
+    b.modText:SetPoint("TOPRIGHT", body, "TOPRIGHT", -math.floor(w * 0.07), -math.floor(h * 0.05))
     b.modText:Hide()
 
-    b.ring = cardTexture(b, "OVERLAY", "card_ring.tga", 7)
+    b.ring = cardTexture(body, "OVERLAY", "card_ring.tga", 7)
     b.ring:SetVertexColor(unpack(CardView.SELECT_COLOR))
     b.ring:Hide()
-    b.thickRing = cardTexture(b, "OVERLAY", "card_ring_thick.tga", 6)
+    b.thickRing = cardTexture(body, "OVERLAY", "card_ring_thick.tga", 6)
     b.thickRing:SetVertexColor(unpack(CardView.REQUIRED_COLOR))
     b.thickRing:Hide()
 
-    -- Flip: the app turns a card over in 0.4 s (squash to edge-on, swap what's shown at
-    -- the 0.2 s midpoint, open back up). WoW has no 3D turn, so it squashes sideways.
-    -- Scale steps in one animation group add up, so each pair returns to normal size.
-    b.flipAnim = b:CreateAnimationGroup()
-    local closing = b.flipAnim:CreateAnimation("Scale")
-    closing:SetScale(0.02, 1)
-    closing:SetDuration(FLIP_HALF)
-    closing:SetSmoothing("IN")
-    closing:SetOrder(1)
-    local opening = b.flipAnim:CreateAnimation("Scale")
-    opening:SetScale(50, 1)
-    opening:SetDuration(FLIP_HALF)
-    opening:SetSmoothing("OUT")
-    opening:SetOrder(2)
+    -- What fades out while the card turns over: text and small symbols can't be
+    -- squeezed sideways (WoW smears them), so only the card itself narrows.
+    b.details = { b.suit, b.modText }
+    for _, s in ipairs(b.stars) do b.details[#b.details + 1] = s end
+    for _, fs in ipairs(b.nums) do b.details[#b.details + 1] = fs end
 
     -- Capture pop: the card that captured grows to 1.2x for about a second (the app's
     -- triggerRulePop: 0.2 s up, back down at 1.0 s).
@@ -143,16 +140,38 @@ function CardView.create(parent, w, h)
     return b
 end
 
--- Turns the card over: `atMidpoint` runs when it's edge-on (that's when to change what
--- it shows). The change is timed separately from the animation, so the card always
--- ends up right even if WoW skips the animation.
+-- Ends a flip's look: full width, details back.
+local function endFlipLook(b)
+    b.body:SetScript("OnUpdate", nil)
+    b.body:SetWidth(b.w)
+    for _, d in ipairs(b.details) do d:SetAlpha(1) end
+    b.flipping = false
+end
+
+-- Turns the card over like the app (HoneycombFlipTiming): over 0.4 s the card narrows to
+-- edge-on and opens back up, and `atMidpoint` runs at 0.2 s, edge-on (that's when to
+-- change what it shows). The numbers, suit and stars fade out for the turn. The midpoint
+-- and the end are timed separately from the drawing, so the card always ends up right
+-- even if it was hidden part-way.
 function CardView.flip(b, atMidpoint)
     b.flipToken = (b.flipToken or 0) + 1
     local token = b.flipToken
-    b.flipAnim:Stop()
-    b.flipAnim:Play()
+    b.flipping = true
+    for _, d in ipairs(b.details) do d:SetAlpha(0) end
+    local t = 0
+    b.body:SetScript("OnUpdate", function(body, elapsed)
+        t = t + elapsed
+        local f
+        if t < FLIP_HALF then f = 1 - t / FLIP_HALF else f = (t - FLIP_HALF) / FLIP_HALF end
+        if f > 1 then f = 1 elseif f < 0 then f = 0 end
+        f = f * f * (3 - 2 * f)   -- ease in and out
+        body:SetWidth(math.max(1, b.w * f))
+    end)
     C_Timer.After(FLIP_HALF, function()
         if b.flipToken == token then atMidpoint() end
+    end)
+    C_Timer.After(2 * FLIP_HALF, function()
+        if b.flipToken == token then endFlipLook(b) end
     end)
 end
 
@@ -160,7 +179,7 @@ end
 -- cleared for a new match.
 function CardView.cancelFlip(b)
     b.flipToken = (b.flipToken or 0) + 1
-    b.flipAnim:Stop()
+    if b.flipping then endFlipLook(b) end
 end
 
 function CardView.pop(b)
@@ -227,7 +246,7 @@ function CardView.setCard(b, data, owner, faceDown, mod)
             k = k + 1
             local s = b.stars[k]
             s:ClearAllPoints()
-            s:SetPoint("CENTER", b, "CENTER", -width / 2 + (c - 1) * (size + gap) + size / 2, y)
+            s:SetPoint("CENTER", b.body, "CENTER", -width / 2 + (c - 1) * (size + gap) + size / 2, y)
             s:Show()
         end
     end

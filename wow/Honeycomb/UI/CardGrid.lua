@@ -22,7 +22,7 @@ function CardGrid.create(parent, opts)
                 if self.id and opts.onClick then opts.onClick(self.id, button) end
             end)
             -- A small red heart for favorites.
-            card.heart = card:CreateTexture(nil, "OVERLAY", nil, 5)
+            card.heart = card.body:CreateTexture(nil, "OVERLAY", nil, 5)
             card.heart:SetTexture(CardView.MEDIA .. "suit_H.tga")
             card.heart:SetVertexColor(0.9, 0.1, 0.15)
             card.heart:SetSize(14, 14)
