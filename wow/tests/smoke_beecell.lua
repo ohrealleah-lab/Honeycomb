@@ -1,0 +1,188 @@
+-- Beecell (feature 9): the Freecell rules and scoring ported from the Mac (1 deck), and its
+-- screen in the fake WoW. Run from wow/:  luajit tests/smoke_beecell.lua
+package.path = "tests/?.lua;" .. package.path
+local W = require("fakewow")
+W.install()
+math.randomseed(51)
+
+local ns = W.loadAddon()
+W.fire("ADDON_LOADED", "Honeycomb")
+local B, L, Profile = ns.Beecell, ns.L, ns.Profile
+local checks = 0
+local function check(cond, msg)
+    checks = checks + 1
+    if not cond then error(msg, 2) end
+end
+
+local nextId = 0
+local function C(text)
+    nextId = nextId + 1
+    return { id = nextId, suit = text:sub(1, 1), rank = tonumber(text:sub(2)), up = true }
+end
+local function list(t)
+    local out = {}
+    for i, x in ipairs(t or {}) do out[i] = C(x) end
+    return out
+end
+local function position(spec)
+    nextId = 0
+    local g = B.new()
+    local s = g.state
+    s.tableau, s.cells, s.foundations = {}, {}, {}
+    for i = 1, 8 do s.tableau[i] = list(spec.tableau and spec.tableau[i]) end
+    for i = 1, 4 do s.cells[i] = list(spec.cells and spec.cells[i]) end
+    for i = 1, 4 do s.foundations[i] = list(spec.foundations and spec.foundations[i]) end
+    g.initial = B.copyState(s)
+    return g
+end
+local function T(i) return { kind = "tableau", i = i } end
+local function F(i) return { kind = "foundation", i = i } end
+local function CELL(i) return { kind = "cell", i = i } end
+
+-- Dealing.
+do
+    local before = B.stats().gamesPlayed
+    local g = B.new()
+    local total = 0
+    for i = 1, 8 do
+        total = total + #g.state.tableau[i]
+        check(#g.state.tableau[i] == (i <= 4 and 7 or 6), "columns of 7 and 6")
+    end
+    check(total == 52 and B.stats().gamesPlayed == before + 1, "52 cards dealt; a game played")
+end
+
+-- Moves, supermove limits and scoring.
+do
+    local g = position({ tableau = { { "H9" }, { "S8" }, {}, { "D1" }, { "C7", "H6", "S5" }, { "D8" }, { "C2" }, { "H3" } } })
+    check(g:isValidMove({ g.state.tableau[2][1] }, T(1)), "black 8 on red 9")
+    check(g:isValidMove({ g.state.tableau[2][1] }, T(3)), "any card starts an empty column")
+    check(g:isValidMove({ g.state.tableau[2][1] }, CELL(1)), "a card to an empty free cell")
+    check(g:maxMove(false) == 10 and g:maxMove(true) == 5, "supermove: (4+1) x 2^1, to the empty column (4+1) x 1")
+    local run = g:pickUp(T(5), 1)
+    check(run and #run == 3, "a 3-card run picks up")
+    check(g:isValidMove(run, T(6)), "the run goes on the red 8")
+    check(g:move({ g.state.tableau[4][1] }, T(4), F(1)) == 10 and g.state.score == 10, "a card up: +10")
+    check(g:move({ g.state.foundations[1][1] }, F(1), CELL(1)) == -10 and g.state.score == 0, "taking it back: -15, never below 0")
+    check(g:undoMove() and g.state.score == 10, "undo puts the score back (no extra cost in Beecell)")
+    -- With no free cells and no empty columns only one card moves.
+    local g2 = position({ tableau = { { "H9" }, { "C9", "D8", "S7" }, { "S1" }, { "S2" }, { "S3" }, { "S4" }, { "S5" }, { "S6" } },
+                          cells = { { "C1" }, { "C2" }, { "C3" }, { "C4" } } })
+    check(g2:maxMove(false) == 1, "no room: one card at a time")
+    check(not g2:isValidMove({ g2.state.tableau[2][2], g2.state.tableau[2][3] }, T(1)), "so a 2-card run can't move")
+    -- Double-click: up first, then a free cell, then a column.
+    local g3 = position({ tableau = { { "H1" }, { "S9" }, {}, {}, {}, {}, {}, { "C5" } } })
+    local d, to = g3:quickMove(T(1))
+    check(d == 10 and to.kind == "foundation", "double-click sends an Ace up")
+    local _, to2 = g3:quickMove(T(2))
+    check(to2.kind == "cell", "otherwise to a free cell")
+end
+
+-- Winning, autocomplete, stuck.
+do
+    local found = {}
+    for i, s in ipairs({ "S", "H", "D", "C" }) do
+        found[i] = {}
+        for r = 1, (s == "C" and 10 or 13) do found[i][#found[i] + 1] = s .. r end
+    end
+    local buried = position({ tableau = { { "C11", "C13", "C12" }, {}, {}, {}, {}, {}, {}, {} }, foundations = found })
+    buried:checkAutocomplete()
+    check(not buried.autocomplete, "not while the J is under the K and Q")
+    local g = position({ tableau = { { "C13", "C12", "C11" }, {}, {}, {}, {}, {}, {}, {} }, foundations = found })
+    g.state.moves = 3
+    g:checkAutocomplete()
+    check(g.autocomplete, "every card can safely go up")
+    local st = B.stats()
+    local won = st.gamesWon
+    while true do
+        local c, from, to = g:nextFoundationMove()
+        if not c then break end
+        g:move({ c }, from, to)
+    end
+    check(g.state.won and st.gamesWon == won + 1 and st.highScore >= g.state.score, "a win counts, with the high score")
+    -- Stuck: nothing can move.
+    local s = position({ tableau = { { "H2" }, { "H4" }, { "H6" }, { "H8" }, { "H10" }, { "H12" }, { "D2" }, { "D4" } },
+                         cells = { { "S2" }, { "S4" }, { "S6" }, { "S8" } } })
+    s:checkStuck()
+    check(s.stuck, "no moves left")
+    -- Hints put foundation moves first.
+    local h = position({ tableau = { { "S1" }, { "H9" }, { "C8" }, {}, {}, {}, {}, {} } })
+    check(h:hints()[1].to.kind == "foundation", "hint: the Ace up first")
+    -- Saving.
+    local g5 = B.new()
+    local col = g5.state.tableau[1]
+    g5:move({ col[#col] }, T(1), CELL(1))
+    local t = B.save(g5)
+    check(t and B.load(t) and B.load(t).state.moves == 1, "an unfinished deal saves and loads")
+    check(B.load({ v = 1, state = {} }) == nil, "a broken save is ignored")
+end
+
+-- The screen.
+SlashCmdList.HONEYCOMB("")
+local Games, BP = ns.Games, ns.BeecellPanel
+local P = BP._test
+check(#Games.tabs == 3 and Games.tabs[3]:GetText() == "Beecell", "a third tab: Beecell")
+Games.select("beecell")
+check(Games.currentKey() == "beecell" and P.game(), "Beecell on screen with a deal")
+do
+    local g = position({ tableau = { { "H9" }, { "S8" }, {}, { "D1" }, { "C7", "H6", "S5" }, { "D8" }, { "C2" }, { "H3" } } })
+    P.setGame(g)
+    BP.refresh()
+    P.onCardClick(P.cards[g.state.tableau[2][1].id])
+    P.onCardClick(P.cards[g.state.tableau[1][1].id])
+    check(#g.state.tableau[1] == 2, "click a card, then a column: it moves")
+    P.onCardDoubleClick(P.cards[g.state.tableau[4][1].id])
+    check(#g.state.foundations[1] == 1, "double-click: up")
+    P.onDragStart(P.cards[g.state.tableau[5][1].id])
+    P.slots.t6._mouseOver = true
+    P.onDragStop()
+    P.slots.t6._mouseOver = false
+    check(#g.state.tableau[6] == 4, "dragging a run onto the red 8")
+    P.onCardClick(P.cards[g.state.tableau[7][1].id])
+    P.onSlotClick({ kind = "cell", i = 2 })
+    check(#g.state.cells[2] == 1, "click a card, then a free cell")
+    P.buttons.undo:GetScript("OnClick")()
+    check(#g.state.cells[2] == 0, "Undo")
+    check(P.status():find(L.scoreLabel), "status bar")
+    local s0 = g.state.seconds
+    W.advance(3)
+    check(g.state.seconds > s0, "timer runs on screen")
+    Games.select("solitaire")
+    local s1 = g.state.seconds
+    W.advance(3)
+    check(g.state.seconds == s1, "and waits on another tab")
+    Games.select("beecell")
+    BP.hint()
+    W.advance(2.5)
+end
+-- Autocomplete box, win box, New Game asks mid-game, stats, saving.
+do
+    local found = {}
+    for i, s in ipairs({ "S", "H", "D", "C" }) do
+        found[i] = {}
+        for r = 1, (s == "C" and 12 or 13) do found[i][#found[i] + 1] = s .. r end
+    end
+    local g = position({ tableau = { { "C13" }, {}, {}, {}, {}, {}, {}, {} }, foundations = found })
+    g.state.moves = 4
+    g:checkAutocomplete()
+    P.setGame(g)
+    BP.refresh()
+    check(P.boxes.auto:IsShown(), "Victory is guaranteed! box")
+    BP.autocomplete()
+    W.advance(1)
+    check(g.state.won and P.boxes.win:IsShown(), "autocomplete wins; You Win!")
+    BP.deal()
+    P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
+    BP.newGame()
+    check(W.acceptPopup("HONEYCOMB_BEECELL_NEW") and P.game().state.moves == 0, "New Game asks first mid-game")
+    ns.OptionsPanel.open()
+    ns.OptionsPanel._test.stats:GetScript("OnClick")()
+    check(BP.statsBox:IsShown(), "View Stats: Beecell Statistics")
+    BP.statsBox:Hide()
+    ns.OptionsPanel._test.cancel:GetScript("OnClick")()
+    P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
+    Games.saveAll()
+    check(HoneycombDB.resume.beecell and HoneycombDB.resume.beecell.v == 1, "saved on logout")
+end
+
+print(("Beecell tests passed (%d checks)"):format(checks))
+print("BEECELL SMOKE TEST PASSED")

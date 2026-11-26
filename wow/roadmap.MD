@@ -145,7 +145,17 @@ Started 2026-11-25 with Leah.
   each login or `/reload`), "no moves left" timing, win streaks, and asking "Start a new game?"
   before a setting change deals a new game mid-game.
 
-### 9. Beecell (Freecell)
+### 9. Beecell (Freecell) (built overnight 2026-11-26, not tested in game yet)
+- **Built as:** `Game/Beecell.lua` (a port of `BeecellViewModel.swift`, 1 deck: supermove
+  limit, +10 up / -15 back down never below 0, safe autocomplete, stuck, hints, saving) and
+  `UI/BeecellPanel.lua`. Four free cells and four foundations on top, eight columns of
+  slightly smaller cards (66 wide) so they fit the window. Toolbar like the Mac's Beecell
+  (New Game, Options, Hint, Undo; no Restart button, but the Game Over box offers Restart
+  Game). "Victory is guaranteed!" autocomplete box. Beecell Statistics. Its own tab (order
+  3); timer waits off screen; an unfinished deal comes back after `/reload`.
+- **Chosen overnight (check with Leah):** no Beecell options at all (1 deck only, so the
+  Mac's deck picker has nothing to choose); stats title "Beecell Statistics" rather than the
+  Mac's "Freecell Statistics (1 Deck)"; no banners yet, like Solitaire.
 - **Decided (Leah, 2026-11-25):** called **Beecell**, like the Mac, iOS and Android.
 - **1 deck only.** The Mac's 2-deck Beecell is not coming to WoW.
 - Otherwise follows the Mac's Beecell (`shared/Beecell/` + `mac/src/Beecell/`).

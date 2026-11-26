@@ -151,6 +151,22 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
     finish; the **You Win!** box shows the score and time, with **Play Again**. With no moves
     left, **Game Over** offers New Game or Restart Game.
 
+## F4. Beecell (feature 9)
+
+1. Click the **Beecell** tab: four free cells and four foundations on top, eight columns of
+   face-up cards.
+2. Click a card, then a free cell or a column it fits on. Drag runs too: how many cards a run
+   can be depends on empty free cells and columns (try a long run with everything full: it
+   won't move).
+3. Double-click a card: it goes up if it can, otherwise to a free cell, otherwise a column.
+4. Status bar: SCORE (+10 per card up, -15 to take one back), MOVES, TIME. **Undo**, **Hint**
+   and **New Game** (asks first mid-game) work.
+5. Switch tabs and back: Beecell's time waited; Solitaire and Honeycomb games are still there.
+6. When every card can go up safely, a **Victory is guaranteed!** box offers Autocomplete.
+   Stuck with no moves: **Game Over** with New Game / Restart Game.
+7. `/reload` mid-game: the Beecell deal comes back. **View Stats** (Beecell on screen) shows
+   Beecell Statistics.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

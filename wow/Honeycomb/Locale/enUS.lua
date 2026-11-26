@@ -226,4 +226,10 @@ ns.L = {
     bankrollFmt = "Bankroll: %s",
     finalBankrollFmt = "Final bankroll: %s",
     winSummaryWithTimeFmt = "%s | Time: %s",
+
+    -- Beecell, worded like the app's (Spanish comes from the app).
+    gamemodeBeecellDisplay = "Beecell",
+    victoryGuaranteed = "Victory is guaranteed!",
+    autocompleteBodyOther = "All remaining cards can be sorted into foundations.",
+    beecellStatisticsTitle = "Beecell Statistics",
 }

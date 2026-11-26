@@ -2,9 +2,10 @@
 
 ## What this is
 
-A World of Warcraft addon of the **Honeycomb Card Suite**. Today it has **Honeycomb, the card
-battle game**. **Solitaire (Klondike)** and **Beecell (Freecell, 1 deck only)** are planned for
-the same addon, with a game picker (`roadmap.MD` 7–9). **Spider, Video Poker, Blackjack and
+A World of Warcraft addon of the **Honeycomb Card Suite**: **Honeycomb, the card battle game**,
+**Solitaire (Klondike)** and **Beecell (Freecell, 1 deck only)**, in one window switched with
+tabs (`UI/Games.lua`; `roadmap.MD` 7–9). Solitaire and Beecell follow the Mac's
+`shared/ViewModels/GameViewModel.swift` and `shared/Beecell/` the same way Honeycomb does. **Spider, Video Poker, Blackjack and
 Beekeeper are out of scope for WoW** (Leah, 2026-11-25): don't plan or build them.
 It runs on **WoW: Forever** (Interface 16001) and **Retail** (12.x) from one
 `Honeycomb_Mainline.toc`. Solo play, no real stakes (Solitaire's Vegas scoring is points only).
