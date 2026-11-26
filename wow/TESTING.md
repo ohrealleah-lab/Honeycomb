@@ -103,6 +103,19 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
    inside the suit (3 fit across the diamond). Check the hearts in text (Rules, banners) and
    the little red favourite heart in Manage Decks still look right.
 
+## F1. Review 2 fixes (overnight, 2026-11-25)
+
+1. Finish a match, then close the result box with its **X**. Open **Manage Decks** from the
+   toolbar and close it: the box stays closed.
+2. Win a match with **Steal a Card** showing. Click **Change Deck**, then in Manage Decks press
+   **Start Over** and confirm. Close Manage Decks: the box comes back with up-to-date words
+   and buttons.
+3. Finish a match with **No Stress Mode** on: no Change Deck. Turn No Stress off in Options:
+   the box (open it again with a new match end, or reopen Options and OK) now shows Change Deck.
+4. In Options, click **Crimson**, then the **+** square, and pick a colour: the gold ring moves
+   to the + square (Custom is picked).
+5. The "Rules:" box text is never cut short with "..." unless the rules are very long.
+
 ## F2. Games and picking up where you left off (feature 7)
 
 1. Start a match and play two or three cards. Type `/reload`, then `/hcb`. The same match is

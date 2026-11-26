@@ -129,12 +129,26 @@ for _ = 1, 30 do
         check(HoneycombDecksFrame:IsShown() and not box:IsShown(), "Manage Decks opens, the box waits")
         HoneycombDecksFrame:Hide()
         check(box:IsShown(), "the box comes back when Manage Decks closes")
-        m.noStress = true
+        -- Follows the current No Stress setting (review 2, #7).
+        Profile.settings().noStressMode = true
         T.showPostGame()
-        check(not box.changeDeck:IsShown() and box:IsShown(), "no Change Deck in No Stress Mode")
-        m.noStress = false
+        check(not box.changeDeck:IsShown() and box:IsShown(), "no Change Deck with No Stress Mode on")
+        Profile.settings().noStressMode = false
         T.showPostGame()
-        check(box.changeDeck:IsShown(), "back without No Stress")
+        check(box.changeDeck:IsShown(), "back with No Stress Mode off")
+        -- Coming back from Manage Decks rebuilds the box (review 2, #2).
+        box.lines:SetText("stale")
+        box.changeDeck:GetScript("OnClick")()
+        HoneycombDecksFrame:Hide()
+        check(box:IsShown() and box.lines:GetText() ~= "stale", "the box is rebuilt after Manage Decks")
+        -- Closed with its X, it stays closed (review 2, #1).
+        local x
+        for _, c in ipairs(box._children) do if c._kind == "Button" and c:GetText() == nil then x = c end end
+        x:GetScript("OnClick")()
+        ns.DecksWindow.open()
+        HoneycombDecksFrame:Hide()
+        check(not box:IsShown(), "the box stays closed after its X")
+        T.showPostGame()
     end
     -- Your hand shows your starting deck after the match.
     check(T.playerCards[5].data == m.playerStartingDeck[5].data, "hand shows the starting deck after the match")

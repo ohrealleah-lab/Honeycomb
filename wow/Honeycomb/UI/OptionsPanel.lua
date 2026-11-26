@@ -55,6 +55,7 @@ local function openColorPicker()
         if not panel:IsShown() then return end
         local r, g, b = picker:GetColorRGB()
         pendingCustom = Felt.customColor({ r, g, b })
+        pendingFelt = "custom"   -- picking a colour picks Custom (review 2, #6)
         refreshSwatches()
     end
     local function cancelled()
@@ -73,7 +74,7 @@ local function openColorPicker()
         picker:SetColorRGB(start[1], start[2], start[3])
         ShowUIPanel(picker)
     end
-    OptionsPanel.pickerOpen = true
+    OptionsPanel.pickerChanged = changed   -- so closing Options knows the picker is still ours
 end
 
 local function createSwatches(y)
@@ -257,10 +258,13 @@ function OptionsPanel.create(parent)
     cancel:SetScript("OnClick", function() panel:Hide() end)
     -- Options closing (OK, Cancel, Escape, combat) closes our colour picker too.
     panel:SetScript("OnHide", function()
-        if OptionsPanel.pickerOpen and ColorPickerFrame and ColorPickerFrame:IsShown() then
-            ColorPickerFrame:Hide()
+        -- Only if the picker is still ours (Retail keeps swatchFunc, older pickers func):
+        -- another addon may have opened it since (review 2, #8).
+        local p, ours = ColorPickerFrame, OptionsPanel.pickerChanged
+        if p and ours and p:IsShown() and (rawget(p, "swatchFunc") == ours or rawget(p, "func") == ours) then
+            p:Hide()
         end
-        OptionsPanel.pickerOpen = false
+        OptionsPanel.pickerChanged = nil
     end)
     OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, swatches = swatches,
                            vignetteBox = vignetteBox, backButtons = backButtons,

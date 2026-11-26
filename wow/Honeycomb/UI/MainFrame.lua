@@ -135,7 +135,9 @@ local function setRulesText(text)
     fs:SetText(text)
     local textW = (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0
     local w = math.min(math.ceil(textW) + 2 * RULES_BAR_PAD, RULES_BAR_MAX_W)
-    fs:SetWidth(w - 2 * RULES_BAR_PAD)
+    -- Only text too long for the full width is limited (and ends in "..."); otherwise the
+    -- text keeps its natural width, so measuring at odd UI scales can't clip it (review 2, #4).
+    if w == RULES_BAR_MAX_W then fs:SetWidth(w - 2 * RULES_BAR_PAD) end
     rulesBar:SetWidth(w)
 end
 
@@ -395,9 +397,10 @@ local function showPostGame()
     postGame.lines:SetText(table.concat(lines, "\n"))
     if Session.canRematch() then postGame.rematch:Show() else postGame.rematch:Hide() end
     if Session.canSteal(m) then postGame.steal:Show() else postGame.steal:Hide() end
-    -- Change Deck only when your own deck is used: No Stress Mode picks one at random (Leah).
+    -- Change Deck only when your own deck will be used: No Stress Mode picks one at random
+    -- (Leah). It follows the current setting, not the finished match's (review 2, #7).
     -- With it, the box is a row taller and the other buttons move up.
-    local change = not m.noStress
+    local change = not Profile.settings().noStressMode
     postGame.changeDeck:SetShown(change)
     postGame.rematch:ClearAllPoints()
     postGame.rematch:SetPoint("BOTTOM", postGame, "BOTTOM", 0, change and 50 or 16)
@@ -417,6 +420,18 @@ function UI.updatePostGame()
         postGame:Show()
     else
         postGame:Hide()
+    end
+end
+
+-- Manage Decks opened or closed: the result box waits while it's open, and when it
+-- closes the box is rebuilt (Start Over or a new deck can change its message and Steal
+-- button; review 2, #2).
+function UI.onDecksShownChanged()
+    local m = match()
+    if postGameWanted and m and m.state == "over" and not DecksWindow.isOpen() then
+        showPostGame()
+    else
+        UI.updatePostGame()
     end
 end
 
@@ -1167,7 +1182,7 @@ local function create()
     optionsButton:SetPoint("LEFT", decksButton, "RIGHT", 6, 0)
     optionsButton:SetScript("OnClick", function() OptionsPanel.open() end)
     DecksWindow.onChange = UI.refresh
-    DecksWindow.onShownChanged = UI.updatePostGame
+    DecksWindow.onShownChanged = UI.onDecksShownChanged
 
     -- The after-match box, over the board.
     postGame = CreateFrame("Frame", nil, content)
@@ -1207,7 +1222,11 @@ local function create()
     postGame.steal:SetPoint("LEFT", postGame.rematch, "RIGHT", 8, 0)
     local close = CreateFrame("Button", nil, postGame, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 2, 2)
-    close:SetScript("OnClick", function() postGame:Hide() end)
+    -- Closed with its X, it stays closed (Manage Decks or a banner won't bring it back).
+    close:SetScript("OnClick", function()
+        postGameWanted = false
+        postGame:Hide()
+    end)
     postGame:Hide()
 
     -- Steal instructions, over the rules bar, with a Cancel button.

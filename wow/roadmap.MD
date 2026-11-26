@@ -176,7 +176,7 @@ Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't pl
 ## Fixes
 
 From code review 2 (`docs/wow-addon-code-review-2.md`). **Approved by Leah (2026-11-25) to fix
-overnight, before Solitaire:**
+overnight, before Solitaire. Fixed overnight, not tested in game yet:**
 - **#1 (bug):** the result box closed with its X comes back when Manage Decks opens or closes.
   Fix: the X also clears `postGameWanted`.
 - **#2 (bug):** after Manage Decks (e.g. Start Over) the result box's message and Steal button

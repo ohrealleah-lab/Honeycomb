@@ -287,7 +287,11 @@ do
     local picked
     ColorPickerFrame = W.make("Frame")
     ColorPickerFrame:Hide()
-    ColorPickerFrame.SetupColorPickerAndShow = function(self, info) picked = info; self:Show() end
+    ColorPickerFrame.SetupColorPickerAndShow = function(self, info)
+        picked = info
+        self.swatchFunc, self.cancelFunc = info.swatchFunc, info.cancelFunc   -- like Retail's
+        self:Show()
+    end
     ColorPickerFrame.GetColorRGB = function() return 0.2, 0.6, 0.9 end
     ns.OptionsPanel.open()
     swatch("custom"):GetScript("OnClick")()
@@ -296,10 +300,20 @@ do
     check(near(swatch("custom").fill._color, 0.2, 0.6, 0.9), "the Custom swatch shows the new colour")
     picked.cancelFunc()
     check(near(swatch("custom").fill._color, 0.35, 0.15, 0.45), "picker Cancel puts the colour back")
+    -- Using the picker after clicking another swatch picks Custom again (review 2, #6).
+    swatch("crimson"):GetScript("OnClick")()
     picked.swatchFunc()
+    check(P.feltName() == L.feltCustomColor and swatch("custom").selected:IsShown(), "the picker picks Custom")
     P.ok:GetScript("OnClick")()
     check(not ColorPickerFrame:IsShown(), "closing Options closes the picker")
     check(Profile.settings().felt == "custom" and near(felt._color, 0.2, 0.6, 0.9), "Custom colour on OK")
+    -- Another addon's picker isn't closed by Options (review 2, #8).
+    ns.OptionsPanel.open()
+    swatch("custom"):GetScript("OnClick")()
+    ColorPickerFrame.swatchFunc = function() end   -- someone else opened it since
+    P.cancel:GetScript("OnClick")()
+    check(ColorPickerFrame:IsShown(), "another addon's picker stays open")
+    ColorPickerFrame:Hide()
     -- Older clients: the picker's fields and ShowUIPanel. (A plain table: fake widgets
     -- answer every capitalised method, so they'd look like the Retail picker.)
     local shown = false
