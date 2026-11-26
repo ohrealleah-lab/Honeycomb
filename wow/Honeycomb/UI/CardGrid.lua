@@ -23,7 +23,7 @@ function CardGrid.create(parent, opts)
             end)
             -- A small red heart for favorites.
             card.heart = card.body:CreateTexture(nil, "OVERLAY", nil, 5)
-            card.heart:SetTexture(CardView.MEDIA .. "suit_H.tga")
+            card.heart:SetTexture(CardView.MEDIA .. "icon_heart.tga")
             card.heart:SetVertexColor(0.9, 0.1, 0.15)
             card.heart:SetSize(14, 14)
             card.heart:SetPoint("TOPRIGHT", -3, -3)

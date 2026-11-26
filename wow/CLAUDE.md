@@ -66,7 +66,7 @@ It is a **port of Mac Honeycomb**, not a separate fork:
 | `Honeycomb/Data/Cards.lua` | `make cards` (and never again after release) |
 | `Honeycomb/Data/Banners.lua` | `make banners` |
 | `Honeycomb/Locale/esES.lua` | `make spanish` |
-| `Honeycomb/Media/` pictures | `make textures` |
+| `Honeycomb/Media/` pictures and `Media/Fonts/` (bold Nunito + licence) | `make textures` (needs Pillow and fontTools; free fonts in `tools/fonts/`) |
 
 ## Commands (run in `wow/`; needs `brew install luajit`)
 

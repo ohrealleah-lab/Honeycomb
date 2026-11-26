@@ -94,6 +94,19 @@ Started 2026-11-25 with Leah.
   cards don't change.
 - Not possible on WoW: the Mac's custom face-card pictures (addons can't load player images).
 - The combat hide/pause and the flight pop-up apply to every game.
+- **Decided (Leah, 2026-11-25, before the overnight build):**
+  - **Tabs** along the bottom edge of the window (WoW-style, like the Character window), one
+    per game. `/honeycomb` opens the game played last.
+  - **Switching mid-game pauses** the game you leave; come back and carry on. A Honeycomb
+    match isn't counted as a loss, and timers pause.
+  - **Unfinished games come back after `/reload` or logout**: Solitaire, Beecell **and
+    Honeycomb** (Leah asked for Honeycomb too). Same board, hands, rules and score; a match
+    caught mid-animation picks up at the start of that turn.
+  - Each feature is committed on its own overnight once its tests pass, marked "not tested
+    in game yet". Nothing is pushed.
+  - Fonts for feature 10: Leah OK'd downloading Noto Sans Symbols 2 (suit shapes, not shipped)
+    and Nunito (a bold copy ships for the card numbers) from Google's font repository, with
+    their OFL licences.
 
 ### 8. Solitaire (Klondike)
 - **Decided (Leah, 2026-11-25):** the Mac's Klondike, called Solitaire as in the apps.
@@ -110,7 +123,13 @@ Started 2026-11-25 with Leah.
 - **1 deck only.** The Mac's 2-deck Beecell is not coming to WoW.
 - Otherwise follows the Mac's Beecell (`shared/Beecell/` + `mac/src/Beecell/`).
 
-### 10. Cards look like the Mac's
+### 10. Cards look like the Mac's (built overnight 2026-11-25, not tested in game yet)
+- **Built as:** Nunito ExtraBold (800) packed in `Media/Fonts/` with its OFL licence, one copy
+  per number (no more drawing twice). Suits from Noto Sans Symbols 2 (`tools/fonts/`, not
+  shipped), fitted by width like the Mac: 40% of the card wide, pictures 1:2 so the diamond
+  keeps its shape; square `icon_heart`/`icon_club` for small icons and inline text. Stars
+  from the same font, 12% of the card (about 20% bigger than before). Card shadow picture
+  `card_shadow.tga`. Cream `#FDF8E6` for faces and under both backs. All made by `make textures`.
 Compared side by side with a Mac screenshot (2026-11-25). Today's WoW cards follow the Mac's
 layout but look thinner and flatter. Four changes, all following the Mac:
 - **Numbers:** pack a free, game-allowed **bold font** in the addon so the numbers look solid

@@ -97,6 +97,11 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
    In Options, top right, two little cards: Rainbow Bee (gold edge: chosen) and SoliBee.
    Click SoliBee, **Cancel**: still Rainbow Bee. Click SoliBee, **OK**: every face-down card
    is SoliBee, including in a new match. `/reload`: still SoliBee. Switch back to Rainbow Bee.
+8. **Cards look like the Mac's:** every card is warm cream with a soft shadow under it. The
+   numbers are solid bold (rounded, like the Mac's). Suits are smooth, with curved stems on
+   the spade and club; the diamond is wider than before. Stars are a little bigger and sit
+   inside the suit (3 fit across the diamond). Check the hearts in text (Rules, banners) and
+   the little red favourite heart in Manage Decks still look right.
 
 ## G. WoW life
 

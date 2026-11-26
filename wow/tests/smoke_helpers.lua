@@ -390,17 +390,22 @@ do
     UI.applySettings()
 end
 
--- Bold numbers: both copies of each number always say and do the same.
+-- Cards look like the Mac's (feature 10): numbers in the packed bold font, the suit at
+-- 40% of the card's width, a shadow under the card, and every picture really exists.
 do
-    local c = ns.CardView.create(UIParent, 72, 102)
+    local CV = ns.CardView
+    local c = CV.create(UIParent, 72, 102)
     c:SetCard({ stats = { 7, 8, 5, 10 }, stars = 3, suit = "D" }, ns.Board.PLAYER, false)
-    for dir = 1, 4 do
-        check(c.boldNums[dir]:GetText() == c.nums[dir]:GetText() and c.nums[dir]:GetText() ~= nil,
-              "bold copy has the same number")
-        check(c.boldNums[dir]:IsShown() and c.nums[dir]:IsShown(), "both copies show")
-    end
+    local font = c.nums[1]:GetFont()
+    check(font == CV.MEDIA .. "Fonts\\Nunito-ExtraBold.ttf", "numbers use the bold font")
+    check(c.nums[4]:GetText() == "A" and c.nums[1]:IsShown(), "numbers show (A for 10)")
+    check(c.shadow and c.shadow:IsShown(), "a shadow under the card")
     c:SetCard(c.data, ns.Board.PLAYER, true)
-    check(not c.nums[1]:IsShown() and not c.boldNums[1]:IsShown(), "face down hides both")
+    check(not c.nums[1]:IsShown(), "face down hides the numbers")
+    for _, f in ipairs({ "Fonts/Nunito-ExtraBold.ttf", "Fonts/Nunito-OFL.txt", "card_shadow.tga", "suit_S.tga",
+                         "suit_H.tga", "suit_D.tga", "suit_C.tga", "star.tga", "card_face.tga" }) do
+        check(io.open("Honeycomb/Media/" .. f, "rb"), "missing Media/" .. f)
+    end
 end
 
 -- Stats window: rows, and Reset Stats asks first.

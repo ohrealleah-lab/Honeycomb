@@ -5,7 +5,7 @@ local _, ns = ...
 local MEDIA = "Interface\\AddOns\\Honeycomb\\Media\\"
 local STAR = "|T" .. MEDIA .. "star.tga:0|t"
 -- The heart suit shape, tinted red (size 0 = the text's height).
-local HEART = "|T" .. MEDIA .. "suit_H.tga:0:0:0:0:128:128:0:128:0:128:230:26:38|t"
+local HEART = "|T" .. MEDIA .. "icon_heart.tga:0:0:0:0:128:128:0:128:0:128:230:26:38|t"
 ns.GLYPH = { star = STAR, heart = HEART }
 
 local function fix(s)

@@ -1,21 +1,34 @@
 """Draws the WoW addon's card pictures into wow/Honeycomb/Media/ as 32-bit .tga files
 (WoW needs .tga or .blp with power-of-two sizes).
 
-Everything is drawn from shapes here: the app's own suit and star symbols are Apple SF
-Symbols, which can't ship outside Apple platforms. The exceptions are our own bee art:
-the SoliBee card back and window watermark (mac/images/backgrounds/Solibee.png) and the
-board bee (mac/images/backgrounds/hcblack.png).
+The app's own suit and star symbols are Apple SF Symbols, which can't ship outside Apple
+platforms, so the suits and star are drawn from Noto Sans Symbols 2 (a free font, SIL Open
+Font License, in tools/fonts/; only the pictures ship). The bee art is our own: the SoliBee
+card back and window watermark (mac/images/backgrounds/Solibee.png), the board bee
+(mac/images/backgrounds/hcblack.png) and the Rainbow Bee back (tools/art/rainbow_bee.png).
 
-Run from anywhere:  python3 wow/tools/make_textures.py   (needs Pillow)
+It also makes the card-number font: a bold copy of Nunito (free, SIL Open Font License)
+in Media/Fonts/, with its licence beside it.
+
+Run from anywhere:  python3 wow/tools/make_textures.py   (needs Pillow and fontTools)
 """
 import os
-from PIL import Image, ImageDraw, ImageFilter
+import shutil
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "wow", "Honeycomb", "Media")
 SOLIBEE = os.path.join(ROOT, "mac", "images", "backgrounds", "Solibee.png")
 BOARD_BEE = os.path.join(ROOT, "mac", "images", "backgrounds", "hcblack.png")
 RAINBOW_BEE = os.path.join(ROOT, "wow", "tools", "art", "rainbow_bee.png")
+FONTS = os.path.join(ROOT, "wow", "tools", "fonts")
+SYMBOLS_FONT = os.path.join(FONTS, "notosanssymbols2", "NotoSansSymbols2-Regular.ttf")
+NUMBER_FONT = os.path.join(FONTS, "nunito", "Nunito[wght].ttf")
+NUMBER_WEIGHT = 800  # ExtraBold: solid like the app's bold numbers
+
+# Leah's cream card colour (#FDF8E6, from her Mac's Custom Card Colors): every card face
+# and the card under each back. A WoW-only look; the app's default cards are white.
+CREAM = (253, 248, 230, 255)
 
 SS = 4  # supersampling factor for smooth edges
 
@@ -48,14 +61,14 @@ def on_tall_texture(card_img):
 
 
 def card_face():
-    """White card with a thin dark outline (the app's face)."""
+    """Cream card with a thin dark outline (the app's face, in Leah's cream)."""
     outer = rounded_mask(CARD_W, CARD_H, RADIUS)
     inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
     img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
     outline = Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255))
     img.paste(outline, (0, 0), outer)
-    white = Image.new("RGBA", (CARD_W, CARD_H), (255, 255, 255, 255))
-    img.paste(white, (0, 0), inner)
+    face = Image.new("RGBA", (CARD_W, CARD_H), CREAM)
+    img.paste(face, (0, 0), inner)
     return on_tall_texture(img)
 
 
@@ -77,11 +90,11 @@ def card_ring(width):
 
 
 def card_with_art(art):
-    """A card-sized picture on a white card with the face's thin dark outline."""
+    """A card-sized picture on the cream card with the face's thin dark outline."""
     outer = rounded_mask(CARD_W, CARD_H, RADIUS)
     inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
-    card = Image.new("RGBA", (CARD_W, CARD_H), (255, 255, 255, 255))
-    card = Image.alpha_composite(card, art)          # the picture over white
+    card = Image.new("RGBA", (CARD_W, CARD_H), CREAM)
+    card = Image.alpha_composite(card, art)          # the picture over the cream card
     img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
     img.paste(Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255)), (0, 0), outer)
     img.paste(card, (0, 0), inner)
@@ -142,75 +155,81 @@ def board_bee():
     return src.crop((286, 272, 766, 752)).resize((512, 512), Image.LANCZOS)
 
 
-def glyph(draw_fn, size=128):
-    """A white symbol on transparent, drawn big and shrunk for smooth edges."""
-    big = Image.new("L", (size * SS, size * SS), 0)
-    draw_fn(ImageDraw.Draw(big), size * SS)
-    mask = big.resize((size, size), Image.LANCZOS)
-    img = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+def font_glyph(char, size, fill_w=1.0, height=None):
+    """A white symbol from the free symbols font on transparent, `size` wide and `height`
+    tall (square if not given), trimmed to the symbol's own edges and centred. Its width
+    fills `fill_w` of the picture, unless that would make it too tall. Drawn big and shrunk
+    for smooth edges."""
+    height = height or size
+    big = size * SS * 2
+    font = ImageFont.truetype(SYMBOLS_FONT, big)
+    canvas = Image.new("L", (big * 2, big * 2), 0)
+    ImageDraw.Draw(canvas).text((big // 2, big // 2), char, font=font, fill=255)
+    shape = canvas.crop(canvas.getbbox())
+    tw, th = size * SS, height * SS
+    scale = min(tw * fill_w / shape.width, th / shape.height)
+    shape = shape.resize((max(1, round(shape.width * scale)), max(1, round(shape.height * scale))), Image.LANCZOS)
+    mask = Image.new("L", (tw, th), 0)
+    mask.paste(shape, ((tw - shape.width) // 2, (th - shape.height) // 2))
+    mask = mask.resize((size, height), Image.LANCZOS)
+    img = Image.new("RGBA", (size, height), (255, 255, 255, 0))
     img.putalpha(mask)
     return img
 
 
-def heart(d, s):
-    r = s * 0.24
-    cy = s * 0.36
-    d.ellipse((s * 0.5 - 2 * r + s * 0.02, cy - r, s * 0.5 + s * 0.02, cy + r), fill=255)
-    d.ellipse((s * 0.5 - s * 0.02, cy - r, s * 0.5 + 2 * r - s * 0.02, cy + r), fill=255)
-    d.polygon([(s * 0.5 - 2 * r + s * 0.035, cy + r * 0.35), (s * 0.5 + 2 * r - s * 0.035, cy + r * 0.35),
-               (s * 0.5, s * 0.9)], fill=255)
+SUITS = {"S": "\u2660", "H": "\u2665", "D": "\u2666", "C": "\u2663"}
 
 
-def diamond(d, s):
-    d.polygon([(s * 0.5, s * 0.06), (s * 0.84, s * 0.5), (s * 0.5, s * 0.94), (s * 0.16, s * 0.5)], fill=255)
-
-
-def stem(d, s):
-    d.polygon([(s * 0.5, s * 0.58), (s * 0.66, s * 0.94), (s * 0.34, s * 0.94)], fill=255)
-
-
-def spade(d, s):
-    r = s * 0.2
-    cy = s * 0.56
-    d.ellipse((s * 0.5 - 2 * r + s * 0.02, cy - r, s * 0.5 + s * 0.02, cy + r), fill=255)
-    d.ellipse((s * 0.5 - s * 0.02, cy - r, s * 0.5 + 2 * r - s * 0.02, cy + r), fill=255)
-    d.polygon([(s * 0.5 - 2 * r + s * 0.03, cy - r * 0.3), (s * 0.5 + 2 * r - s * 0.03, cy - r * 0.3),
-               (s * 0.5, s * 0.06)], fill=255)
-    stem(d, s)
-
-
-def club(d, s):
-    r = s * 0.17
-    d.ellipse((s * 0.5 - r, s * 0.1, s * 0.5 + r, s * 0.1 + 2 * r), fill=255)
-    d.ellipse((s * 0.2, s * 0.38, s * 0.2 + 2 * r, s * 0.38 + 2 * r), fill=255)
-    d.ellipse((s * 0.8 - 2 * r, s * 0.38, s * 0.8, s * 0.38 + 2 * r), fill=255)
-    d.rectangle((s * 0.45, s * 0.3, s * 0.55, s * 0.62), fill=255)
-    stem(d, s)
-
-
-def star_points(cx, cy, outer, inner):
-    import math
-    pts = []
-    for k in range(10):
-        a = math.pi / 2 + k * math.pi / 5
-        r = outer if k % 2 == 0 else inner
-        pts.append((cx + r * math.cos(a), cy - r * math.sin(a)))
-    return pts
+def suit(letter):
+    """A suit symbol, tinted in game: 128 x 256 with the symbol's width filling the picture,
+    centred top to bottom. The addon draws it 40% of the card wide (and twice that tall),
+    so every suit is as wide as the app's (its suit frame is 40% wide, height to fit)."""
+    return font_glyph(SUITS[letter], 128, 1.0, 256)
 
 
 def star():
-    """White star with a soft dark shadow (the app's star.fill with a shadow)."""
+    """White star with a soft dark shadow (the app's star.fill with its shadow), trimmed
+    tight so the addon can draw it a little bigger than before."""
     size = 32
-    big = size * SS
-    shape = Image.new("L", (big, big), 0)
-    ImageDraw.Draw(shape).polygon(star_points(big / 2, big / 2 - SS, big * 0.42, big * 0.18), fill=255)
-    shadow = Image.new("L", (big, big), 0)
-    ImageDraw.Draw(shadow).polygon(star_points(big / 2, big / 2 + SS, big * 0.42, big * 0.18), fill=90)
-    shadow = shadow.filter(ImageFilter.GaussianBlur(SS))
-    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    img.paste(Image.new("RGBA", (big, big), (0, 0, 0, 255)), (0, 0), shadow)
-    img.paste(Image.new("RGBA", (big, big), (255, 255, 255, 255)), (0, 0), shape)
-    return img.resize((size, size), Image.LANCZOS)
+    shape = font_glyph("\u2605", size, 0.9).split()[3]
+    shadow = Image.new("L", (size, size), 0)
+    shadow.paste(shape.point(lambda v: v * 90 // 255), (0, 1))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(0.8))
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    img.paste(Image.new("RGBA", (size, size), (0, 0, 0, 255)), (0, 0), shadow)
+    img.paste(Image.new("RGBA", (size, size), (255, 255, 255, 255)), (0, 0), shape)
+    return img
+
+
+# The card shadow's picture: the card shape inset by SHADOW_PAD pixels on each side of the
+# 256 x 362 area, blurred. The addon draws it that much bigger than the card.
+SHADOW_PAD = 12
+
+
+def card_shadow():
+    """A soft dark card-shaped shadow under every card (the app's .shadow(black 15%,
+    radius 1.5, y 1.5), a little stronger so the cards lift off WoW's felt)."""
+    big = Image.new("L", (CARD_W, CARD_H), 0)
+    inner = rounded_mask(CARD_W - 2 * SHADOW_PAD, CARD_H - 2 * SHADOW_PAD, RADIUS)
+    big.paste(inner, (SHADOW_PAD, SHADOW_PAD))
+    big = big.filter(ImageFilter.GaussianBlur(SHADOW_PAD / 2.5)).point(lambda v: v * 110 // 255)
+    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    img.putalpha(big)
+    return on_tall_texture(img)
+
+
+def number_font():
+    """A bold (ExtraBold) copy of Nunito for the card numbers, plus its licence, into
+    Media/Fonts/. WoW's own fonts have no bold."""
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+    out_dir = os.path.join(OUT, "Fonts")
+    os.makedirs(out_dir, exist_ok=True)
+    font = instancer.instantiateVariableFont(TTFont(NUMBER_FONT), {"wght": NUMBER_WEIGHT})
+    path = os.path.join(out_dir, "Nunito-ExtraBold.ttf")
+    font.save(path)
+    shutil.copy(os.path.join(FONTS, "nunito", "OFL.txt"), os.path.join(out_dir, "Nunito-OFL.txt"))
+    print("wrote", os.path.relpath(path, ROOT))
 
 
 def icon():
@@ -275,10 +294,16 @@ def main():
     save(card_back_rainbow(), "card_back_rainbow.tga")
     save(watermark(), "solibee_watermark.tga")
     save(board_bee(), "board_bee.tga")
-    for name, fn in (("S", spade), ("H", heart), ("D", diamond), ("C", club)):
-        save(glyph(fn), "suit_%s.tga" % name)
+    for letter in SUITS:
+        save(suit(letter), "suit_%s.tga" % letter)
+    # Square heart and club for small icons (favourite marker, Manage Decks' search card,
+    # the inline heart in text), where the tall suit pictures would be squashed.
+    save(font_glyph(SUITS["H"], 128), "icon_heart.tga")
+    save(font_glyph(SUITS["C"], 128), "icon_club.tga")
+    save(card_shadow(), "card_shadow.tga")
     save(star(), "star.tga")
     save(icon(), "icon.tga")
+    number_font()
 
 
 if __name__ == "__main__":

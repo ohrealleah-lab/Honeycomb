@@ -1,6 +1,6 @@
--- One card on screen, drawn like the app's HoneycombCardView: white card, big suit in
--- the middle with its star rating, the four stats at the edges ("A" for 10), all
--- colored by who owns the card (black = you, red = the opponent). Face-down cards show
+-- One card on screen, drawn like the app's HoneycombCardView: cream card (Leah's colour)
+-- with a soft shadow, big suit in the middle with its star rating, the four stats at the
+-- edges in bold ("A" for 10), all colored by who owns the card (black = you, red = the opponent). Face-down cards show
 -- the chosen card back (Options > Card Back: Rainbow Bee or SoliBee).
 local _, ns = ...
 local Board = ns.Board
@@ -11,7 +11,9 @@ local MEDIA = "Interface\\AddOns\\Honeycomb\\Media\\"
 CardView.MEDIA = MEDIA
 -- Card pictures fill the top 362 of their 512-tall textures (see make_textures.py).
 local CARD_TEX_BOTTOM = 362 / 512
-local FONT = "Fonts\\ARIALN.TTF"
+-- A bold copy of Nunito (free, SIL Open Font License; licence beside it in Media/Fonts),
+-- made by make_textures.py: solid numbers like the app's bold ones. WoW's fonts have no bold.
+local FONT = MEDIA .. "Fonts\\Nunito-ExtraBold.ttf"
 local FLIP_HALF = 0.2          -- HoneycombFlipTiming: 0.4 s flip, content swaps at 0.2 s
 CardView.FLIP_TIME = 2 * FLIP_HALF
 
@@ -85,19 +87,28 @@ function CardView.create(parent, w, h)
     body:SetSize(w, h)
     b.body = body
 
+    -- A soft shadow under the card so it lifts off the felt (the app's card shadow). Its
+    -- picture is the card shape inset by 12 of 256 pixels and blurred, so it's drawn that
+    -- much bigger than the card, nudged down a little like the app's.
+    local spread = w * 12 / (256 - 24)
+    b.shadow = body:CreateTexture(nil, "BACKGROUND", nil, -8)
+    b.shadow:SetTexture(MEDIA .. "card_shadow.tga")
+    b.shadow:SetTexCoord(0, 1, 0, CARD_TEX_BOTTOM)
+    b.shadow:SetPoint("TOPLEFT", body, "TOPLEFT", -spread, spread - 1.5)
+    b.shadow:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", spread, -spread - 1.5)
     b.face = cardTexture(body, "BACKGROUND", "card_face.tga")
     b.back = cardTexture(body, "ARTWORK", backFiles[currentBack], 2)
     allBacks[b.back] = true
 
     b.suit = body:CreateTexture(nil, "ARTWORK")
-    -- Our suit pictures have an empty margin, so this is bigger than the app's 0.4 to
-    -- draw a suit about as big as the Mac's, with room for its stars.
-    local suitSize = w * 0.53
-    b.suit:SetSize(suitSize, suitSize)
+    -- The app's suit: 40% of the card's width. Its pictures are 1:2, with the symbol's
+    -- width filling them, so taller suits (the diamond) keep their shape.
+    b.suit:SetSize(w * 0.4, w * 0.8)
     b.suit:SetPoint("CENTER")
 
     b.stars = {}
-    local starSize = math.max(7, math.floor(w * 0.11))
+    -- A little bigger than the app's, as Leah asked; a row of 3 still fits on the diamond.
+    local starSize = math.max(6, math.floor(w * 0.12))
     for k = 1, 5 do
         local s = body:CreateTexture(nil, "ARTWORK", nil, 1)
         s:SetTexture(MEDIA .. "star.tga")
@@ -112,20 +123,16 @@ function CardView.create(parent, w, h)
     local fontSize = math.max(10, math.floor(w * 0.2))
     -- Set in from the edges like the Mac's.
     local pad, sidePad = w * 0.09, w * 0.104
-    b.nums, b.boldNums = {}, {}
+    b.nums = {}
     local anchors = {
         { "TOP", 0, -pad }, { "RIGHT", -sidePad, 0 }, { "BOTTOM", 0, pad }, { "LEFT", sidePad, 0 },
     }
-    -- WoW has no bold form of this font: each number is drawn twice, a hair apart.
-    local function number(a, dx)
+    for dir = 1, 4 do
+        local a = anchors[dir]
         local fs = body:CreateFontString(nil, "OVERLAY")
         fs:SetFont(FONT, fontSize, "")
-        fs:SetPoint(a[1], body, a[1], a[2] + dx, a[3])
-        return fs
-    end
-    for dir = 1, 4 do
-        b.nums[dir] = number(anchors[dir], -0.3)
-        b.boldNums[dir] = number(anchors[dir], 0.3)
+        fs:SetPoint(a[1], body, a[1], a[2], a[3])
+        b.nums[dir] = fs
     end
 
     -- Pollination/Smoked Out modifier ("+1"), top right, in the owner's color.
@@ -146,7 +153,6 @@ function CardView.create(parent, w, h)
     b.details = { b.suit, b.modText }
     for _, s in ipairs(b.stars) do b.details[#b.details + 1] = s end
     for _, fs in ipairs(b.nums) do b.details[#b.details + 1] = fs end
-    for _, fs in ipairs(b.boldNums) do b.details[#b.details + 1] = fs end
 
     -- Capture pop: the card that captured grows to 1.2x for about a second (the app's
     -- triggerRulePop: 0.2 s up, back down at 1.0 s).
@@ -221,11 +227,6 @@ function CardView.pop(b)
     b.popAnim:Play()
 end
 
--- Both copies of the number on side `dir`.
-local function numberCopies(b, dir)
-    return { b.nums[dir], b.boldNums[dir] }
-end
-
 -- data = card data or nil (hides the card); owner = Board.PLAYER/OPPONENT;
 -- faceDown = show the back; mod = Pollination/Smoked Out modifier (stage 4 shows it).
 function CardView.setCard(b, data, owner, faceDown, mod)
@@ -241,9 +242,7 @@ function CardView.setCard(b, data, owner, faceDown, mod)
         b.back:Show()
         b.suit:Hide()
         for _, s in ipairs(b.stars) do s:Hide() end
-        for dir = 1, 4 do
-            for _, fs in ipairs(numberCopies(b, dir)) do fs:Hide() end
-        end
+        for dir = 1, 4 do b.nums[dir]:Hide() end
         b.modText:Hide()
         return
     end
@@ -261,11 +260,10 @@ function CardView.setCard(b, data, owner, faceDown, mod)
     for dir = 1, 4 do
         local v = data.stats[dir] + mod
         if v > 10 then v = 10 elseif v < 1 then v = 1 end
-        for _, fs in ipairs(numberCopies(b, dir)) do
-            fs:SetText(statText(v))
-            fs:SetTextColor(color[1], color[2], color[3])
-            if b.compact then fs:Hide() else fs:Show() end
-        end
+        local fs = b.nums[dir]
+        fs:SetText(statText(v))
+        fs:SetTextColor(color[1], color[2], color[3])
+        if b.compact then fs:Hide() else fs:Show() end
     end
     if mod ~= 0 then
         b.modText:SetText(mod > 0 and ("+" .. mod) or tostring(mod))
@@ -307,7 +305,7 @@ function CardView.highlightStats(b, dirs)
         local on = false
         for _, d in ipairs(dirs or {}) do if d == dir then on = true end end
         local c = on and GOLD or b.color
-        for _, fs in ipairs(numberCopies(b, dir)) do fs:SetTextColor(c[1], c[2], c[3]) end
+        b.nums[dir]:SetTextColor(c[1], c[2], c[3])
     end
 end
 
