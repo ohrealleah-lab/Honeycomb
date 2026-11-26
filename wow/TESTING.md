@@ -167,6 +167,27 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
 7. `/reload` mid-game: the Beecell deal comes back. **View Stats** (Beecell on screen) shows
    Beecell Statistics.
 
+## F5. Review 3 fixes (2026-11-26)
+
+No test file needed for any of these.
+
+1. **Hint starts from the best move.** Solitaire → New Game → press **Hint** and note the
+   ringed card. Wait 3 seconds for the ring to fade, then press **Hint** again: the same card
+   is ringed. Press **Hint** twice quickly: the second press rings a different move. Repeat in
+   Beecell.
+2. **No Stress leaves a paused game alone.** Solitaire → make a few moves → wait until the
+   clock shows about 0:30. Click the **Honeycomb** tab → Options → tick **No Stress Mode** → OK.
+   Options → untick it → OK. Click the **Solitaire** tab: the clock still shows about 0:30. Make
+   a move: it counts up again.
+3. **The computer waits on another tab.** Start a Honeycomb match. On the computer's turn,
+   quickly click the **Solitaire** tab. `/reload`, then `/hcb` (it opens on Solitaire). Wait
+   5 seconds, then click the **Honeycomb** tab: the computer starts its move now, not before.
+4. **Both hint rings stay.** Solitaire → make a move (the clock starts) → press **Hint** until it
+   shows a card going onto another card: both cards keep their gold ring for 2 seconds.
+5. **Change Deck follows Options.** Finish a Honeycomb match with No Stress Mode off: the result
+   box shows **Change Deck**. Options → tick **No Stress Mode** → OK: Change Deck goes away at
+   once. Untick it → OK: it comes back.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

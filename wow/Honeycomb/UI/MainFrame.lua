@@ -1036,6 +1036,9 @@ end
 -- The games (Games.lua): Honeycomb's panel first, then Solitaire and Beecell, their tabs,
 -- and the game played last. Each picks up a game saved at the last logout or /reload.
 local function createGames()
+    -- The computer thinks only while Honeycomb's panel is on screen (review 3, #3). Set
+    -- before the panels are built: a match brought back from a save starts the computer.
+    AIRunner.onScreen = function() return content:IsVisible() end
     ns.Games.register({
         key = "honeycomb", label = L.title, order = 1, panel = content,
         save = function() return ns.Resume.saveHoneycomb(UI.match) end,
@@ -1290,8 +1293,9 @@ local function create()
 
     -- Hidden (Escape, the close button, combat): a card being dragged goes back to your
     -- hand without being played, and the banner waits; it shows again when you're back.
-    -- Also when you switch to another game's tab: the match waits, paused, and the
-    -- computer stops thinking until Honeycomb is back on screen.
+    -- Also when you switch to another game's tab: the match waits, paused. (The computer
+    -- stops thinking whenever this panel is off screen: AIRunner.onScreen, set in
+    -- createGames.)
     content:SetScript("OnHide", function()
         if dragging then
             dragging = nil
@@ -1299,12 +1303,8 @@ local function create()
             UI.refresh()
         end
         Banner.pause()
-        AIRunner.hidden = true
     end)
-    content:SetScript("OnShow", function()
-        AIRunner.hidden = false
-        Banner.resume()
-    end)
+    content:SetScript("OnShow", function() Banner.resume() end)
     createGames()
 
     UI.refresh()
@@ -1360,6 +1360,10 @@ function UI.applySettings()
     CardView.setBack(s.cardBack)
     for _, g in ipairs(ns.Games.list) do if g.applySettings then g.applySettings() end end
     if DecksWindow.refresh then DecksWindow.refresh() end
+    -- A result box that's due is redrawn: Change Deck follows No Stress Mode as it is now
+    -- (review 2, #7; review 3, #5). It still waits for banners and Manage Decks.
+    local m = match()
+    if postGameWanted and m and m.state == "over" then showPostGame() end
     UI.refresh()
 end
 

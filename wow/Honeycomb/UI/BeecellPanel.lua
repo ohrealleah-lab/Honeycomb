@@ -273,7 +273,10 @@ function BP.undo()
     end
 end
 
+-- Like the app's HintCycling: pressing Hint while one is still showing steps to the next
+-- move; otherwise it starts again from the best one (review 3, #1).
 function BP.hint()
+    local showing = hint ~= nil
     clearHint()
     local list = game:hints()
     if #list == 0 then
@@ -281,6 +284,7 @@ function BP.hint()
         BP.refresh()
         return
     end
+    if not showing then BP.hintIndex = 0 end
     BP.hintIndex = ((BP.hintIndex or 0) % #list) + 1
     local h = list[BP.hintIndex]
     local dest = game:pile(h.to)
@@ -477,9 +481,17 @@ function BP.create(stage)
     return panel
 end
 
+-- Only the game on screen reacts in full to a No Stress change; a paused one just has
+-- its clock stopped when it turns on (review 3, #2; see SolitairePanel.applySettings).
 function BP.applySettings()
     local now = ns.Profile.settings().noStressMode
-    if game and BP.lastNoStress ~= nil and now ~= BP.lastNoStress then game:noStressChanged() end
+    if game and BP.lastNoStress ~= nil and now ~= BP.lastNoStress then
+        if panel and panel:IsVisible() then
+            game:noStressChanged()
+        elseif now then
+            game:stopTimer()
+        end
+    end
     BP.lastNoStress = now
     BP.refresh()
 end

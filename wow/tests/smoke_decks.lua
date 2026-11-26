@@ -136,6 +136,13 @@ for _ = 1, 30 do
         Profile.settings().noStressMode = false
         T.showPostGame()
         check(box.changeDeck:IsShown(), "back with No Stress Mode off")
+        -- Options' OK redraws the box, so Change Deck follows at once (review 3, #5).
+        Profile.settings().noStressMode = true
+        ns.UI.applySettings()
+        check(box:IsShown() and not box.changeDeck:IsShown(), "Options' OK with No Stress on: Change Deck goes")
+        Profile.settings().noStressMode = false
+        ns.UI.applySettings()
+        check(box:IsShown() and box.changeDeck:IsShown(), "Options' OK with it off: Change Deck comes back")
         -- Coming back from Manage Decks rebuilds the box (review 2, #2).
         box.lines:SetText("stale")
         box.changeDeck:GetScript("OnClick")()

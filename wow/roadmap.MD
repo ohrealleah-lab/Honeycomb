@@ -219,6 +219,27 @@ overnight, before Solitaire. Fixed overnight, not tested in game yet:**
 - **#8:** closing Options only hides the colour picker if it still has our callbacks.
 - #5 and #10 are gone with feature 10 (one bold number per side). #3 (upvalues) was handled by
   moving window building into helpers; keep an eye on it. #9 and #11 are left for later.
+  (Review 3 found `create()` back at 60 of 60 after these fixes; it's 59 after review 3's
+  fixes. Still needs splitting before feature 11: review 3, #7.)
+
+From code review 3 (`docs/wow-addon-code-review-3.md`). **Approved by Leah (2026-11-26).
+Fixed 2026-11-26, not tested in game yet** (each has a test in `make test`):
+- **#1 (bug):** Hint skipped the best move after it had been used once (Solitaire and
+  Beecell). Fix: like the Mac, Hint steps to the next move only while one is still showing;
+  otherwise it starts again from the best.
+- **#2 (bug):** a No Stress change in Options also reset a paused game's clock to 0:00 and
+  stopped its win counting for best time. Fix: only the game on screen reacts in full; a
+  paused game's clock just stops when No Stress turns on (a later move with it on makes that
+  game untimed, like the Mac).
+- **#3 (bug):** when the window opened on Solitaire or Beecell, Honeycomb's computer wasn't
+  paused (e.g. a match brought back after `/reload` played on out of sight). Fix: the computer
+  asks each frame whether Honeycomb's panel is on screen (`AIRunner.onScreen`) instead of a
+  flag.
+- **#4 (bug):** Solitaire's hint ring on the card to move onto vanished on the next clock
+  tick. Fix: drawn in the screen refresh, like Beecell.
+- **#5 (bug):** review 2 #7 finished: Options' OK redraws the result box, so Change Deck
+  follows No Stress Mode at once.
+- Not fixed yet: #6–#17 (risks and tidy-ups; #11 is Leah's call).
 
 ## Notes
 

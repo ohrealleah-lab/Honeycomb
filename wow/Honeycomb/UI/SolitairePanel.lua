@@ -125,7 +125,10 @@ function SP.refresh()
             if c and cards[c.id] then cards[c.id].ring:Show() end
         end
     end
+    -- The hint's rings: the card to move and the card it goes onto. Drawn here so the
+    -- clock's refresh every second keeps both (review 3, #4).
     if hint and hint.card and cards[hint.card.id] then cards[hint.card.id].hintRing:Show() end
+    if hint and hint.card2 and cards[hint.card2.id] then cards[hint.card2.id].hintRing:Show() end
     if hint and hint.target then hint.target:Show() end
 
     -- Status bar (hidden in No Stress Mode, like the app).
@@ -395,7 +398,10 @@ function SP.undo()
     end
 end
 
+-- Like the app's HintCycling: pressing Hint while one is still showing steps to the next
+-- move; otherwise it starts again from the best one (review 3, #1).
 function SP.hint()
+    local showing = hint ~= nil
     clearHint()
     local list = game:hints()
     if #list == 0 then
@@ -403,6 +409,7 @@ function SP.hint()
         SP.refresh()
         return
     end
+    if not showing then SP.hintIndex = 0 end
     SP.hintIndex = ((SP.hintIndex or 0) % #list) + 1
     local h = list[SP.hintIndex]
     if h.stock then
@@ -416,7 +423,6 @@ function SP.hint()
     end
     local mine = hintToken
     SP.refresh()
-    if hint.card2 and cards[hint.card2.id] then cards[hint.card2.id].hintRing:Show() end
     C_Timer.After(HINT_TIME, function()
         if hintToken == mine then
             clearHint()
@@ -679,10 +685,19 @@ StaticPopupDialogs["HONEYCOMB_SOLITAIRE_OPTIONS"] = {
 }
 
 -- Shared settings changed in Options; the timer reacts only when No Stress Mode itself
--- changed (the app's reactToNoStressModeChange).
+-- changed (the app's reactToNoStressModeChange). Like the app, only the game on screen
+-- reacts in full. A game paused on another tab just has its clock stopped when No Stress
+-- turns on (its time isn't wiped); a move made later with No Stress on marks it untimed
+-- (review 3, #2).
 function SP.applySettings()
     local now = ns.Profile.settings().noStressMode
-    if game and SP.lastNoStress ~= nil and now ~= SP.lastNoStress then game:noStressChanged() end
+    if game and SP.lastNoStress ~= nil and now ~= SP.lastNoStress then
+        if panel and panel:IsVisible() then
+            game:noStressChanged()
+        elseif now then
+            game:stopTimer()
+        end
+    end
     SP.lastNoStress = now
     SP.refresh()
 end

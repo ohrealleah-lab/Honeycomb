@@ -351,10 +351,10 @@ do
     local panel = Games.byKey.honeycomb.panel
     Games.register({ key = "testgame", label = "Test", order = 50, panel = W.make("Frame", UI.stage) })
     Games.select("testgame")
-    check(not panel:IsShown() and AIRunner.hidden, "another game's tab pauses Honeycomb")
+    check(not panel:IsShown() and AIRunner.isHidden(), "another game's tab pauses Honeycomb")
     check(HoneycombDB.lastGame == "testgame", "the last game is remembered")
     Games.select("honeycomb")
-    check(panel:IsShown() and not AIRunner.hidden, "back on Honeycomb it carries on")
+    check(panel:IsShown() and not AIRunner.isHidden(), "back on Honeycomb it carries on")
     Games.byKey.testgame, Games.list[#Games.list] = nil, nil
     -- Resume: play into a match, save as at logout, load it back.
     UI.newMatch()

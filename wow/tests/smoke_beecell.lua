@@ -151,7 +151,19 @@ do
     W.advance(3)
     check(g.state.seconds == s1, "and waits on another tab")
     Games.select("beecell")
+    -- Hint: best move first, the next while it shows, the best again once faded (review 3, #1).
+    local hg = position({ tableau = { { "H9" }, { "S8" }, {}, { "D2" }, {}, {}, {}, {} }, foundations = { { "D1" } } })
+    P.setGame(hg)
+    BP.refresh()
+    local list = hg:hints()
+    local function ringed(c) return P.cards[c.id].hintRing:IsShown() end
     BP.hint()
+    check(ringed(list[1].cards[1]), "Hint rings the best move")
+    BP.hint()
+    check(ringed(list[2].cards[1]) and not ringed(list[1].cards[1]), "pressed again while it shows: the next move")
+    W.advance(2.5)
+    BP.hint()
+    check(ringed(list[1].cards[1]), "pressed after it fades: the best move again")
     W.advance(2.5)
 end
 -- Autocomplete box, win box, New Game asks mid-game, stats, saving.

@@ -222,9 +222,12 @@ end
 ---------------------------------------------------------------------------
 -- The screen: tab, clicks, drags, double-clicks, timer, Options, stats, saving
 ---------------------------------------------------------------------------
+HoneycombDB.lastGame = "solitaire"   -- the window opens on Solitaire, the game played last
 SlashCmdList.HONEYCOMB("")
 local Games, SP = ns.Games, ns.SolitairePanel
 local P = SP._test
+check(Games.currentKey() == "solitaire" and not ns.UI._test.mainButton():IsVisible(), "opens on the game played last")
+check(ns.AIRunner.isHidden(), "opened on Solitaire: Honeycomb's computer waits (review 3, #3)")
 check(#Games.tabs == 3 or #Games.tabs == 2, "tabs show with two games or more")
 check(Games.tabs[2]:GetText() == L.gameSolitaire, "the second tab is Solitaire")
 Games.select("solitaire")
@@ -244,7 +247,19 @@ do
     local s1 = g.state.seconds
     W.advance(3)
     check(g.state.seconds == s1, "the timer waits while on another tab")
+    -- No Stress Mode changed from another tab leaves the paused game's time alone; its
+    -- clock just stops (review 3, #2).
+    Profile.settings().noStressMode = true
+    ns.UI.applySettings()
+    check(g.state.seconds == s1 and not g.untimed and not g.state.timerOn,
+          "No Stress on from another tab: the paused clock stops, its time kept")
+    Profile.settings().noStressMode = false
+    ns.UI.applySettings()
+    check(g.state.seconds == s1 and not g.untimed, "and off again: same time, still timed")
     Games.select("solitaire")
+    P.onSlotClick({ kind = "stock" })
+    W.advance(2.5)
+    check(g.state.seconds > s1, "the next move starts the clock again")
 end
 -- A crafted position for clicks, drags and double-clicks.
 do
@@ -279,10 +294,34 @@ do
     -- Undo button.
     P.buttons.undo:GetScript("OnClick")()
     check(#g.state.tableau[5] == 1, "Undo puts the Queen back")
-    -- Hint highlights something.
+    -- Hint: the best move first; pressed again while it shows, the next one; once it has
+    -- faded, the best one again, like the app (review 3, #1).
+    local hg = position({ tableau = { { "H9" }, {}, {}, { "D1" }, { "C1" }, {}, {} }, waste = { "S8" } })
+    P.setGame(hg)
+    SP.refresh()
+    local list = hg:hints()
+    local function ringed(c) return P.cards[c.id].hintRing:IsShown() end
+    check(#list >= 2, "two hints or more in this position")
     SP.hint()
-    check(true, "hint runs")
+    check(ringed(list[1].cards[1]), "Hint rings the best move")
+    SP.hint()
+    check(ringed(list[2].cards[1]) and not ringed(list[1].cards[1]), "pressed again while it shows: the next move")
     W.advance(2.5)
+    check(not ringed(list[2].cards[1]), "the hint fades")
+    SP.hint()
+    check(ringed(list[1].cards[1]), "pressed after it fades: the best move again")
+    W.advance(2.5)
+    -- The card it goes onto keeps its ring while the clock ticks (review 3, #4).
+    local rg = position({ tableau = { { "H9" }, {}, {}, {}, {}, {}, {} }, waste = { "S8" } })
+    rg.state.moves, rg.state.timerOn = 1, true
+    P.setGame(rg)
+    SP.refresh()
+    SP.hint()
+    local nine = P.cards[rg.state.tableau[1][1].id]
+    check(nine.hintRing:IsShown(), "Hint rings the card the 8 goes onto")
+    W.advance(1.1)
+    check(rg.state.seconds >= 1 and nine.hintRing:IsShown(), "and that ring stays through a clock tick")
+    W.advance(2)
 end
 -- Win box and autocomplete box.
 do

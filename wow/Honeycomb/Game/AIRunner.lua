@@ -17,7 +17,15 @@ local function now()
 end
 
 AIRunner.paused = false   -- set while the game is paused (in combat, stage 7)
-AIRunner.hidden = false   -- set while Honeycomb is off screen (window closed, another game's tab)
+-- The window sets this to a function that says whether Honeycomb's panel is on screen.
+-- The computer waits while it isn't (window closed, another game's tab). Asked each frame
+-- rather than kept as a flag, so it's right even when the window first opens on another
+-- game (review 3, #3).
+AIRunner.onScreen = nil
+
+function AIRunner.isHidden()
+    return AIRunner.onScreen ~= nil and not AIRunner.onScreen()
+end
 
 -- A runner: run(fn, minDelay, onDone, fallback) runs fn() in slices and calls
 -- onDone(fn's results). If fn ever errors, the error is reported (WoW's error handler)
@@ -49,7 +57,7 @@ function AIRunner.new()
     frame:SetScript("OnUpdate", function()
         local j = job
         if not j then frame:Hide() return end
-        if AIRunner.paused or AIRunner.hidden then return end
+        if AIRunner.paused or AIRunner.isHidden() then return end
         if not j.done then
             AI.slice = { budgetMs = AI.FRAME_BUDGET_MS, clock = now }
             AI.beginSlice()
