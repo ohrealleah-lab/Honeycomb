@@ -52,6 +52,10 @@ function Widget.CreateAnimationGroup(o) return W.make("AnimationGroup", o) end
 function Widget.GetParent(o) return o._parent end
 function Widget.CreateAnimation(o) return W.make("Animation", o) end
 function Widget.GetStringHeight(o) return 14 end
+-- About 7 units per letter, like WoW's normal font.
+function Widget.GetStringWidth(o) return #(o._text or "") * 7 end
+function Widget.SetWidth(o, w) o._width = w end
+function Widget.GetWidth(o) return o._width end
 function Widget.SetChecked(o, v) o._checked = v and true or false end
 function Widget.GetChecked(o) return o._checked == true end
 function Widget.SetEnabled(o, v) o._enabled = v and true or false end

@@ -31,6 +31,9 @@ local CONTENT_H = HEADER_H + BOARD_H + FOOTER_H
 local HAND_LEFT = MARGIN
 local BOARD_LEFT = MARGIN + HAND_W + COL_GAP
 local OPP_LEFT = BOARD_LEFT + BOARD_W + COL_GAP
+local RULES_BAR_H = 22
+local RULES_BAR_PAD = 16                       -- space each side of the rules text
+local RULES_BAR_MAX_W = CONTENT_W - 2 * MARGIN -- stops at the old edge-to-edge width
 
 -- The app's timings (seconds).
 local T = {
@@ -57,6 +60,7 @@ local stealing = false       -- choosing a card to steal after a win
 local postGame, stealStrip, decksButton
 local boardBee               -- the faint bee behind the board (Hide the Bee)
 local POST_GAME_DELAY = 1.5  -- the app shows the after-match box 1.5 s after the result
+local POST_GAME_H = 190      -- the result box's height without the Change Deck row
 local postGameWanted = false -- the result box is due (it waits while a banner is up)
 local swapping = nil         -- the two cards Nectar Exchange is trading (highlighted)
 local flying = nil           -- {player = slot, opponent = slot}: hidden while their copies glide
@@ -121,6 +125,18 @@ local function rulesBarLines()
         return lines
     end
     return { L.ruleLineRoulette }
+end
+
+-- Puts `text` in the rules bar and sizes the box to fit it: text plus a little space each
+-- side, never wider than the old edge-to-edge bar (longer text ends in "...").
+local function setRulesText(text)
+    local fs = rulesBar.text
+    fs:SetWidth(0)   -- measure the text at its natural width
+    fs:SetText(text)
+    local textW = (fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth() or 0
+    local w = math.min(math.ceil(textW) + 2 * RULES_BAR_PAD, RULES_BAR_MAX_W)
+    fs:SetWidth(w - 2 * RULES_BAR_PAD)
+    rulesBar:SetWidth(w)
 end
 
 local function showRulesTooltip(owner)
@@ -205,7 +221,7 @@ function UI.refresh()
         oc:SetRequired((o and oMandated == k) or (o and swapping and swapping[o]) or false)
     end
 
-    rulesBar.text:SetText(L.rulesBannerTitle .. "  " .. table.concat(rulesBarLines(), "  \194\183  "))
+    setRulesText(L.rulesBannerTitle .. "  " .. table.concat(rulesBarLines(), "  \194\183  "))
     if stealing then stealStrip:Show() else stealStrip:Hide() end
 
     -- Toolbar: Hint is hidden against Killer Bee or with Hide Hint Button on.
@@ -378,16 +394,25 @@ local function showPostGame()
     postGame.lines:SetText(table.concat(lines, "\n"))
     if Session.canRematch() then postGame.rematch:Show() else postGame.rematch:Hide() end
     if Session.canSteal(m) then postGame.steal:Show() else postGame.steal:Hide() end
+    -- Change Deck only when your own deck is used: No Stress Mode picks one at random (Leah).
+    -- With it, the box is a row taller and the other buttons move up.
+    local change = not m.noStress
+    postGame.changeDeck:SetShown(change)
+    postGame.rematch:ClearAllPoints()
+    postGame.rematch:SetPoint("BOTTOM", postGame, "BOTTOM", 0, change and 50 or 16)
+    postGame:SetHeight(change and POST_GAME_H + 34 or POST_GAME_H)
     postGameWanted = true
     UI.updatePostGame()
 end
 
 -- Like the app, the result box shows only when no banner is up and you're not choosing
--- a card to steal; a banner that appears hides it until the banner is done.
+-- a card to steal; a banner that appears hides it until the banner is done. It also
+-- waits while Manage Decks is open (Change Deck), coming back when that closes.
 function UI.updatePostGame()
     if not postGame then return end
     local m = match()
-    if postGameWanted and m and m.state == "over" and not stealing and not Banner.isShowing() then
+    if postGameWanted and m and m.state == "over" and not stealing and not Banner.isShowing()
+       and not DecksWindow.isOpen() then
         postGame:Show()
     else
         postGame:Hide()
@@ -911,6 +936,59 @@ end
 ---------------------------------------------------------------------------
 -- Building the window
 ---------------------------------------------------------------------------
+-- The felt, the vignette over it, and the window's dark fill (hidden for Transparent).
+local function createBackground()
+    felt = content:CreateTexture(nil, "BACKGROUND")
+    felt:SetAllPoints()
+    -- The app's FeltVignetteView: just above the felt, under the board bee, slots and cards.
+    vignette = content:CreateTexture(nil, "BACKGROUND", nil, 1)
+    vignette:SetAllPoints()
+    vignette:SetTexture(CardView.MEDIA .. "felt_vignette.tga")
+    -- The frame template's dark fill behind the felt (from BasicFrameTemplateWithInset):
+    -- the frame's own Bg and the inner marble panel with its thin inner line. Retail keeps
+    -- that panel in a child frame (Inset); Forever puts its picture and lines straight on
+    -- the window (InsetBg, InsetBorder...), as Leah's in-game check showed. Each piece is
+    -- looked up, so a client without one still works. The outer border and title bar stay.
+    local function backing(key)
+        local r = rawget(frame, key) or _G["HoneycombFrame" .. key]
+        if type(r) == "table" and r.SetShown then windowBacking[#windowBacking + 1] = r end
+    end
+    for _, key in ipairs({ "Bg", "Inset", "InsetBg", "InsetBorderTopLeft", "InsetBorderTopRight",
+                           "InsetBorderBottomLeft", "InsetBorderBottomRight", "InsetBorderTop",
+                           "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" }) do
+        backing(key)
+    end
+end
+
+local function createRulesBar()
+    -- Rules bar: a centred dark box with round corners, one line, just wide enough for the
+    -- match's rules (sized in setRulesText); hover for explanations. Like the app's box,
+    -- which hugs its text, but on one line so the board doesn't move down (Leah).
+    rulesBar = CreateFrame("Frame", nil, content)
+    rulesBar:SetPoint("TOP", content, "TOP", 0, -6)
+    rulesBar:SetSize(RULES_BAR_MAX_W, RULES_BAR_H)
+    rulesBar:EnableMouse(true)
+    -- Three pieces of the rounded box picture: round ends and a stretchy middle.
+    local function boxPiece(l, r)
+        local t = rulesBar:CreateTexture(nil, "BACKGROUND")
+        t:SetTexture(CardView.MEDIA .. "rules_box.tga")
+        t:SetTexCoord(l, r, 0, 1)
+        t:SetVertexColor(0, 0, 0, 0.75)
+        return t
+    end
+    local leftEnd, middle, rightEnd = boxPiece(0, 0.25), boxPiece(0.25, 0.75), boxPiece(0.75, 1)
+    local capW = RULES_BAR_H / 2   -- a quarter of the 64 x 32 picture, at the bar's height
+    leftEnd:SetPoint("TOPLEFT"); leftEnd:SetPoint("BOTTOMLEFT"); leftEnd:SetWidth(capW)
+    rightEnd:SetPoint("TOPRIGHT"); rightEnd:SetPoint("BOTTOMRIGHT"); rightEnd:SetWidth(capW)
+    middle:SetPoint("TOPLEFT", leftEnd, "TOPRIGHT"); middle:SetPoint("BOTTOMRIGHT", rightEnd, "BOTTOMLEFT")
+    rulesBar.text = rulesBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    rulesBar.text:SetPoint("CENTER")
+    rulesBar.text:SetTextColor(1, 0.82, 0)
+    rulesBar.text:SetWordWrap(false)
+    rulesBar:SetScript("OnEnter", showRulesTooltip)
+    rulesBar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 local function create()
     frame = CreateFrame("Frame", "HoneycombFrame", UIParent, "BasicFrameTemplateWithInset")
     frame:SetSize(CONTENT_W + 12, CONTENT_H + 32)
@@ -936,41 +1014,9 @@ local function create()
     content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", 6, -26)
     content:SetPoint("BOTTOMRIGHT", -6, 6)
-    felt = content:CreateTexture(nil, "BACKGROUND")
-    felt:SetAllPoints()
-    -- The app's FeltVignetteView: just above the felt, under the board bee, slots and cards.
-    vignette = content:CreateTexture(nil, "BACKGROUND", nil, 1)
-    vignette:SetAllPoints()
-    vignette:SetTexture(CardView.MEDIA .. "felt_vignette.tga")
-    -- The frame template's dark fill behind the felt (from BasicFrameTemplateWithInset):
-    -- the frame's own Bg and the inner marble panel with its thin inner line. Retail keeps
-    -- that panel in a child frame (Inset); Forever puts its picture and lines straight on
-    -- the window (InsetBg, InsetBorder...), as Leah's in-game check showed. Each piece is
-    -- looked up, so a client without one still works. The outer border and title bar stay.
-    local function backing(key)
-        local r = rawget(frame, key) or _G["HoneycombFrame" .. key]
-        if type(r) == "table" and r.SetShown then windowBacking[#windowBacking + 1] = r end
-    end
-    for _, key in ipairs({ "Bg", "Inset", "InsetBg", "InsetBorderTopLeft", "InsetBorderTopRight",
-                           "InsetBorderBottomLeft", "InsetBorderBottomRight", "InsetBorderTop",
-                           "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" }) do
-        backing(key)
-    end
+    createBackground()
 
-    -- Rules bar: a dark strip with the match's rules; hover for explanations.
-    rulesBar = CreateFrame("Frame", nil, content)
-    rulesBar:SetPoint("TOPLEFT", MARGIN, -6)
-    rulesBar:SetPoint("TOPRIGHT", -MARGIN, -6)
-    rulesBar:SetHeight(22)
-    rulesBar:EnableMouse(true)
-    local rbBg = rulesBar:CreateTexture(nil, "BACKGROUND")
-    rbBg:SetAllPoints()
-    rbBg:SetColorTexture(0, 0, 0, 0.75)
-    rulesBar.text = rulesBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    rulesBar.text:SetPoint("CENTER")
-    rulesBar.text:SetTextColor(1, 0.82, 0)
-    rulesBar:SetScript("OnEnter", showRulesTooltip)
-    rulesBar:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    createRulesBar()
 
     local top = -HEADER_H
     playerLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -1077,6 +1123,7 @@ local function create()
     optionsButton:SetPoint("LEFT", decksButton, "RIGHT", 6, 0)
     optionsButton:SetScript("OnClick", function() OptionsPanel.open() end)
     DecksWindow.onChange = UI.refresh
+    DecksWindow.onShownChanged = UI.updatePostGame
 
     -- The after-match box, over the board.
     postGame = CreateFrame("Frame", nil, content)
@@ -1104,6 +1151,13 @@ local function create()
     postGame.steal:SetSize(110, 26)
     postGame.steal:SetText(L.stealCard)
     postGame.steal:SetScript("OnClick", startStealing)
+    -- Change Deck (Leah: WoW first, every platform later), on its own row under the others:
+    -- opens Manage Decks; the box hides while that's open and comes back when it closes.
+    postGame.changeDeck = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
+    postGame.changeDeck:SetSize(110, 26)
+    postGame.changeDeck:SetText(L.changeDeck)
+    postGame.changeDeck:SetPoint("BOTTOM", postGame, "BOTTOM", 0, 16)
+    postGame.changeDeck:SetScript("OnClick", function() DecksWindow.open() end)
     postGame.rematch:SetPoint("BOTTOM", postGame, "BOTTOM", 0, 16)
     postGame.newGame:SetPoint("RIGHT", postGame.rematch, "LEFT", -8, 0)
     postGame.steal:SetPoint("LEFT", postGame.rematch, "RIGHT", 8, 0)
@@ -1267,6 +1321,9 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              isBusy = function() return busy end,
              getStatus = function() return statusText:GetText() end,
              getRulesBar = function() return rulesBar.text:GetText() end,
+             rulesBarWidget = function() return rulesBar end,
+             postGameFrame = function() return postGame end,
+             showPostGame = function() showPostGame() end,
              getButtonText = function() return mainButton:GetText() end,
              postGame = function() return postGame end,
              flyers = flyers,

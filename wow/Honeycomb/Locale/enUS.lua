@@ -137,6 +137,7 @@ ns.L = {
     newGame = "New Game",
     rematch = "Rematch",
     stealCard = "Steal a Card",
+    changeDeck = "Change Deck",
     cardAddedToBank = "Card added to card bank.",
     cardBankFullLine1 = "Your card bank is full. Start over in manage decks to steal again.",
     cardBankFullLine2 = "All of their secrets, yours. There's nothing left to steal.",

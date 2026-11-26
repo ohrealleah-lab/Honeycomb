@@ -1043,4 +1043,5 @@ enum class StringKey {
     BeekeeperLogWaxTrayBought,
     FeltTransparent,
     TableOpacityLabel,
+    ChangeDeck,
 }

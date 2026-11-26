@@ -1047,4 +1047,5 @@ public enum StringKey
     BeekeeperLogWaxTrayBought,
     FeltTransparent,
     TableOpacityLabel,
+    ChangeDeck,
 }

@@ -53,6 +53,13 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
 2. Stealable cards get a yellow border. **Double-click** one, confirm, and the box says
    "Card added to card bank."
 3. Click **Rematch**: same opponent cards and rules, and the other side moves first.
+4. **Change Deck:** after any match (win, lose or tie) the result box has **Change Deck** on
+   its own row under the other buttons. Click it: Manage Decks opens and the box goes away.
+   Pick a different deck and close Manage Decks: the box comes back. **Rematch** plays your
+   new deck. With **No Stress Mode** on, the box has no Change Deck button.
+5. **Rules bar:** the "Rules:" box at the top is a dark box with round corners, centred, just
+   wide enough for its words. With many rules (pick lots in Rules) it grows, and stops at
+   the window's width.
 
 ## E. Manage Decks
 

@@ -1058,6 +1058,7 @@ public static class Strings
         [StringKey.BeekeeperLogWaxTrayBought] = "You slide in another wax tray.",
         [StringKey.FeltTransparent] = "Transparent",
         [StringKey.TableOpacityLabel] = "Table Opacity",
+        [StringKey.ChangeDeck] = "Change Deck",
     };
 
     private static readonly Dictionary<StringKey, string> Spanish = new()
@@ -2100,5 +2101,6 @@ public static class Strings
         [StringKey.BeekeeperLogWaxTrayBought] = "Metes otra bandeja de cera.",
         [StringKey.FeltTransparent] = "Transparente",
         [StringKey.TableOpacityLabel] = "Opacidad de la Mesa",
+        [StringKey.ChangeDeck] = "Cambiar Mazo",
     };
 }

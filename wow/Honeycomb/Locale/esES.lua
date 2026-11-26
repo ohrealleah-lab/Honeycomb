@@ -20,6 +20,7 @@ L.cardBankFullLine2 = "Todos sus secretos, ahora tuyos. No queda nada por robar.
 L.cardBankTapToAdd = "Banco de Cartas — Toca para Añadir"
 L.cardToSteal = "1 carta que queda por robar."
 L.cardsToStealFmt = "%d cartas que quedan por robar."
+L.changeDeck = "Cambiar Mazo"
 L.clearFilters = "Borrar"
 L.close = "Cerrar"
 L.confirmStealTitle = "¿Seguro que quieres robar esta carta?"

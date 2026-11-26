@@ -54,14 +54,23 @@ Started 2026-11-25 with Leah.
 - Players who already have saved data also start on the heart bee unless they pick SoliBee
   (there's no card-back setting to keep yet).
 
-### 5. Rules bar fits its words
+### 5. Rules bar fits its words (✅ done 2026-11-25, tested in game by Leah)
+- **Built as:** the rounded box picture `Media/rules_box.tga` (`make textures`) drawn in three
+  pieces so the corners stay round at any width; 16 px of space each side of the words;
+  longer text than the full width ends in "...".
 - **Decided:** a centred dark box with rounded corners, on one line, just wide enough for
   its text (for example "Rules: Symmetry").
 - It grows as more rules are added and stops at today's full width.
 - Today it always stretches edge to edge. The Mac's box also hugs its text, but stacks one
   rule per line; WoW stays on one line so the board doesn't move down.
 
-### 6. Change Deck button on the results box
+### 6. Change Deck button on the results box (✅ WoW done 2026-11-25, tested in game by Leah; other platforms to do)
+- **Built as (WoW):** its own row under New Game / Rematch / Steal a Card, centred; the box
+  grows one row taller (Leah's choice). **Hidden in No Stress Mode**, where the deck is
+  random (Leah's choice). The result box waits while Manage Decks is open, whichever button
+  opened it. "Change Deck" / "Cambiar Mazo" is in the shared xlsx (key `change_deck`) and
+  generated for every platform; Title Case "Mazo" to match the app's other buttons.
+  Mac, Windows, iOS and Android still need the button itself.
 - **Decided (Leah, 2026-11-25):** a **Change Deck** button on the box that shows after every
   match (win, lose or tie), next to New Game, Rematch and Steal a Card.
 - It opens the existing Manage Decks window (the same one as the toolbar button).

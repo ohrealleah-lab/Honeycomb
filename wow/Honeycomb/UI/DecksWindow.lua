@@ -16,6 +16,7 @@ local filter = { stars = nil, suit = nil, favorites = false }
 local filterButtons = {}
 local SUITS = { "S", "H", "D", "C" }
 DecksWindow.onChange = nil   -- the main window refreshes when the active deck changes
+DecksWindow.onShownChanged = nil  -- the main window hides/brings back its result box
 
 local function button(parent, text, w, h)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -380,6 +381,10 @@ local function create()
         builder:Hide()
         main:Show()
         DecksWindow.refresh()
+        if DecksWindow.onShownChanged then DecksWindow.onShownChanged() end
+    end)
+    frame:SetScript("OnHide", function()
+        if DecksWindow.onShownChanged then DecksWindow.onShownChanged() end
     end)
 
     StaticPopupDialogs["HONEYCOMB_START_OVER"] = {

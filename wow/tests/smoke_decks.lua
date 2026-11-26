@@ -95,12 +95,47 @@ local function playUIMatch(newFn)
 end
 
 local stole, rematchChecked, lossBoxChecked = false, false, false
+local changeDeckChecked = false
+
+-- Rules bar (feature 5): just wide enough for its words, never wider than edge to edge.
+do
+    local bar = T.rulesBarWidget()
+    local text = T.getRulesBar()
+    check(bar:GetWidth() == #text * 7 + 32, "rules bar hugs its words")
+    local maxW = bar:GetWidth()
+    -- A long rules line stops at the full width.
+    local o = ns.Profile.options()
+    local saved = o.selectedRules
+    o.selectedRules, o.forceNormalMode = {}, false
+    for _, r in ipairs(ns.Rules.ALL) do o.selectedRules[r] = true end
+    UI.refresh()
+    check(bar:GetWidth() > maxW and bar:GetWidth() <= 600 - 32, "long rules stop at the full width")
+    o.selectedRules = saved
+    UI.refresh()
+    check(bar:GetWidth() == #T.getRulesBar() * 7 + 32, "and shrink back")
+end
 for _ = 1, 30 do
     local m = playUIMatch(UI.newMatch)
     check(not T.postGame():IsShown(), "the result box waits 1.5 s")
     W.advance(1.6)
     local box = T.postGame()
     check(box:IsShown(), "the result box appears")
+    -- Change Deck (feature 6): on its own row; opens Manage Decks, the box waits while it's
+    -- open and comes back after; hidden in No Stress Mode.
+    if not changeDeckChecked then
+        changeDeckChecked = true
+        check(box.changeDeck:IsShown() and box.changeDeck:GetText() == L.changeDeck, "Change Deck shows")
+        box.changeDeck:GetScript("OnClick")()
+        check(HoneycombDecksFrame:IsShown() and not box:IsShown(), "Manage Decks opens, the box waits")
+        HoneycombDecksFrame:Hide()
+        check(box:IsShown(), "the box comes back when Manage Decks closes")
+        m.noStress = true
+        T.showPostGame()
+        check(not box.changeDeck:IsShown() and box:IsShown(), "no Change Deck in No Stress Mode")
+        m.noStress = false
+        T.showPostGame()
+        check(box.changeDeck:IsShown(), "back without No Stress")
+    end
     -- Your hand shows your starting deck after the match.
     check(T.playerCards[5].data == m.playerStartingDeck[5].data, "hand shows the starting deck after the match")
     if m.outcome ~= "win" then

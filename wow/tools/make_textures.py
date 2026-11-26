@@ -230,6 +230,16 @@ def icon():
     return img.resize((size, size), Image.LANCZOS)
 
 
+def rules_box():
+    """A white rounded box (64 x 32, corner radius 10), tinted dark in game. The addon
+    draws it in three pieces (left end, stretchy middle, right end) so the rules bar can be
+    any width while its corners stay round, like the app's rules box (cornerRadius 16)."""
+    w, h = 64, 32
+    img = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    img.putalpha(rounded_mask(w, h, 10))
+    return img
+
+
 def vignette():
     """Felt Vignette: the app's FeltVignetteView, a radial gradient from clear to 45% black
     (startRadius 100, endRadius 680 in a Mac window about 1100 x 750). Scaled to the WoW
@@ -256,6 +266,7 @@ def vignette():
 def main():
     os.makedirs(OUT, exist_ok=True)
     save(vignette(), "felt_vignette.tga")
+    save(rules_box(), "rules_box.tga")
     save(card_face(), "card_face.tga")
     save(card_mask(), "card_mask.tga")
     save(card_ring(10), "card_ring.tga")

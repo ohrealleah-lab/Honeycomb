@@ -1042,5 +1042,6 @@ enum StringsSpanish {
         .beekeeperLogWaxTrayBought: "Metes otra bandeja de cera.",
         .feltTransparent: "Transparente",
         .tableOpacityLabel: "Opacidad de la Mesa",
+        .changeDeck: "Cambiar Mazo",
     ]
 }

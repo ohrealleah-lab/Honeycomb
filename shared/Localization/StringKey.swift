@@ -2082,4 +2082,6 @@ public enum StringKey: String, CaseIterable {
     case feltTransparent = "felt_transparent"
     /// Slider label under Background (Mac/Windows only): how see-through the table is
     case tableOpacityLabel = "table_opacity_label"
+    /// Post-game action button that opens Manage Decks (WoW first; Mac/Windows/iOS/Android later)
+    case changeDeck = "change_deck"
 }

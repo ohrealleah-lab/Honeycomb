@@ -1071,6 +1071,7 @@ object Strings {
         StringKey.BeekeeperLogWaxTrayBought to "You slide in another wax tray.",
         StringKey.FeltTransparent to "Transparent",
         StringKey.TableOpacityLabel to "Table Opacity",
+        StringKey.ChangeDeck to "Change Deck",
     )
 
     private val Spanish = mapOf(
@@ -2112,5 +2113,6 @@ object Strings {
         StringKey.BeekeeperLogWaxTrayBought to "Metes otra bandeja de cera.",
         StringKey.FeltTransparent to "Transparente",
         StringKey.TableOpacityLabel to "Opacidad de la Mesa",
+        StringKey.ChangeDeck to "Cambiar Mazo",
     )
 }
