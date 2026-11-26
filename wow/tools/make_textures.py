@@ -25,6 +25,7 @@ FONTS = os.path.join(ROOT, "wow", "tools", "fonts")
 SYMBOLS_FONT = os.path.join(FONTS, "notosanssymbols2", "NotoSansSymbols2-Regular.ttf")
 NUMBER_FONT = os.path.join(FONTS, "nunito", "Nunito[wght].ttf")
 NUMBER_WEIGHT = 800  # ExtraBold: solid like the app's bold numbers
+NUMBER_FONT_FILE = os.path.join(OUT, "Fonts", "Nunito-ExtraBold.ttf")  # made by number_font()
 
 # Leah's cream card colour (#FDF8E6, from her Mac's Custom Card Colors): every card face
 # and the card under each back. A WoW-only look; the app's default cards are white.
@@ -41,6 +42,7 @@ RADIUS = 20  # the app's 10pt corner at 128 wide
 
 def save(img, name):
     path = os.path.join(OUT, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)
     print("wrote", os.path.relpath(path, ROOT), img.size)
 
@@ -218,6 +220,58 @@ def card_shadow():
     return on_tall_texture(img)
 
 
+# Playing cards (Solitaire, Beecell): the Mac's CardView drawn at runtime from these.
+FACE_FONT = os.path.join(ROOT, "windows", "src", "SoliBee.Desktop", "Assets", "Apple Chancery.ttf")
+RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
+
+
+def corner(rank, letter):
+    """A playing card's corner index: rank and small suit side by side (the Mac's
+    HStack of rank + suit), white for tinting, left-aligned in 64 x 32. The bottom-right
+    corner shows it turned round (flipped texture coordinates)."""
+    w, h = 64 * SS, 32 * SS
+    img = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(img)
+    rank_font = ImageFont.truetype(NUMBER_FONT_FILE, 30 * SS)
+    box = d.textbbox((0, 0), rank, font=rank_font, anchor="ls")
+    cap = d.textbbox((0, 0), "8", font=rank_font, anchor="ls")
+    base_y = h // 2 + (cap[3] - cap[1]) // 2
+    d.text((2 * SS - box[0], base_y), rank, font=rank_font, fill=255, anchor="ls")
+    suit_w = 18 * SS
+    glyph = font_glyph(SUITS[letter], 18 * SS // SS, 1.0, 18).split()[3].resize((suit_w, suit_w), Image.LANCZOS)
+    x = 2 * SS + (box[2] - box[0]) + 2 * SS
+    img.paste(255, (x, h // 2 - suit_w // 2), glyph)
+    img = img.resize((64, 32), Image.LANCZOS)
+    out = Image.new("RGBA", (64, 32), (255, 255, 255, 0))
+    out.putalpha(img)
+    return out
+
+
+def face_letter(letter):
+    """J, Q or K in a script letter (the Mac's Apple Chancery face cards), white for tinting,
+    centred in a 128 x 256 picture. All three use one size (the Mac's single font size),
+    set so the widest letter fills the width."""
+    big = 512
+    font = ImageFont.truetype(FACE_FONT, big)
+
+    def shape_of(ch):
+        canvas = Image.new("L", (big * 2, big * 2), 0)
+        ImageDraw.Draw(canvas).text((big // 2, big // 2), ch, font=font, fill=255)
+        return canvas.crop(canvas.getbbox())
+
+    tw, th = 128 * SS, 256 * SS
+    shapes = {ch: shape_of(ch) for ch in "JQK"}
+    scale = min(min(tw * 0.95 / sh.width, th * 0.9 / sh.height) for sh in shapes.values())
+    shape = shapes[letter]
+    shape = shape.resize((round(shape.width * scale), round(shape.height * scale)), Image.LANCZOS)
+    mask = Image.new("L", (tw, th), 0)
+    mask.paste(shape, ((tw - shape.width) // 2, (th - shape.height) // 2))
+    mask = mask.resize((128, 256), Image.LANCZOS)
+    out = Image.new("RGBA", (128, 256), (255, 255, 255, 0))
+    out.putalpha(mask)
+    return out
+
+
 def number_font():
     """A bold (ExtraBold) copy of Nunito for the card numbers, plus its licence, into
     Media/Fonts/. WoW's own fonts have no bold."""
@@ -225,7 +279,7 @@ def number_font():
     from fontTools.varLib import instancer
     out_dir = os.path.join(OUT, "Fonts")
     os.makedirs(out_dir, exist_ok=True)
-    font = instancer.instantiateVariableFont(TTFont(NUMBER_FONT), {"wght": NUMBER_WEIGHT})
+    font = instancer.instantiateVariableFont(TTFont(NUMBER_FONT, recalcTimestamp=False), {"wght": NUMBER_WEIGHT})
     path = os.path.join(out_dir, "Nunito-ExtraBold.ttf")
     font.save(path)
     shutil.copy(os.path.join(FONTS, "nunito", "OFL.txt"), os.path.join(out_dir, "Nunito-OFL.txt"))
@@ -284,6 +338,7 @@ def vignette():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    number_font()   # first: the card corners are drawn with it
     save(vignette(), "felt_vignette.tga")
     save(rules_box(), "rules_box.tga")
     save(card_face(), "card_face.tga")
@@ -300,10 +355,14 @@ def main():
     # the inline heart in text), where the tall suit pictures would be squashed.
     save(font_glyph(SUITS["H"], 128), "icon_heart.tga")
     save(font_glyph(SUITS["C"], 128), "icon_club.tga")
+    for letter in SUITS:
+        for rank in RANKS:
+            save(corner(rank, letter), os.path.join("Cards", "corner_%s%s.tga" % (letter, rank)))
+    for letter in ("J", "Q", "K"):
+        save(face_letter(letter), os.path.join("Cards", "face_%s.tga" % letter))
     save(card_shadow(), "card_shadow.tga")
     save(star(), "star.tga")
     save(icon(), "icon.tga")
-    number_font()
 
 
 if __name__ == "__main__":

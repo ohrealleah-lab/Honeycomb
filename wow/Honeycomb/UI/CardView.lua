@@ -60,6 +60,13 @@ end
 
 function CardView.currentBack() return currentBack end
 
+-- Another card widget's back texture (Solitaire/Beecell playing cards) follows the chosen
+-- card back too.
+function CardView.registerBack(tex)
+    allBacks[tex] = true
+    tex:SetTexture(CardView.backFile(currentBack))
+end
+
 local function statText(v)
     if v == 10 then return "A" end
     return tostring(v)

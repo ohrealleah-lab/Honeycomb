@@ -250,6 +250,9 @@ function OptionsPanel.create(parent)
         s.cardBack = pendingBack
         panel:Hide()
         if OptionsPanel.onApply then OptionsPanel.onApply() end
+        -- The current game's own options (Solitaire's draw mode and Vegas scoring).
+        local g = OptionsPanel.currentGame()
+        if g and g.optionsFrame then g.options.commit(g.optionsFrame) end
     end)
     local cancel = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     cancel:SetSize(100, 24)
@@ -271,7 +274,21 @@ function OptionsPanel.create(parent)
                            feltName = function() return feltName:GetText() end }
 end
 
+-- The game on screen (Games.lua), whose own options section shows in the right column.
+function OptionsPanel.currentGame()
+    local G = ns.Games
+    return G and G.byKey[G.currentKey() or ""] or nil
+end
+
 function OptionsPanel.open()
+    local G = ns.Games
+    for _, g in ipairs(G and G.list or {}) do if g.optionsFrame then g.optionsFrame:Hide() end end
+    local g = OptionsPanel.currentGame()
+    if g and g.options then
+        g.optionsFrame = g.optionsFrame or g.options.create(panel)
+        g.options.load(g.optionsFrame)
+        g.optionsFrame:Show()
+    end
     local s = Profile.settings()
     for _, cb in ipairs(boxes) do cb:SetChecked(s[cb.key]) end
     pendingFelt = Felt.get(s.felt).key

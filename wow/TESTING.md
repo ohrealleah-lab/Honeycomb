@@ -128,6 +128,29 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
 4. Finish a match, `/reload`: no old match comes back (a finished match isn't kept).
 5. Tabs for switching games appear once Solitaire and Beecell are in (features 8 and 9).
 
+## F3. Solitaire (feature 8)
+
+1. Open Honeycomb: tabs **Honeycomb** and **Solitaire** sit under the window. Click
+   **Solitaire**: seven columns, the stock top left, four empty foundations top right.
+2. Click the stock: three cards turn over (Draw Three). The status bar shows SCORE, MOVES and
+   TIME, and the time counts up.
+3. Click a face-up card, then a column it fits on (one lower, other colour): it moves. Drag a
+   card or a run onto another column too. Double-click an Ace: it goes up.
+4. Cards look like the Mac's: rank and small suit top left and upside down bottom right, pips
+   in the middle, a big suit on Aces, a script letter on J/Q/K, cream with a shadow.
+5. **Undo** takes back a move (in standard scoring it costs the points again). **Hint** rings
+   a card to move (or the stock). **Restart** asks, then replays the same deal.
+6. Switch to the Honeycomb tab and back: the Solitaire time didn't move while you were away.
+   A Honeycomb match you left mid-way is still there too.
+7. **Options** (Solitaire on screen): Draw One / Draw Three and Vegas Scoring Mode on the
+   right. Change one mid-game and press OK: it asks "Start a new game?" first. Vegas: the
+   status bar shows BANKROLL, starting at -$52.00; +$5 for each card up.
+8. Play a few moves, `/reload`, `/hcb`: the same Solitaire deal is back.
+9. **View Stats** in Options (Solitaire on screen) shows Klondike Statistics.
+10. When every card is face up and the stock is empty, an **Autocomplete Game** box offers to
+    finish; the **You Win!** box shows the score and time, with **Play Again**. With no moves
+    left, **Game Over** offers New Game or Restart Game.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

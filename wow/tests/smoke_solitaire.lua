@@ -1,0 +1,371 @@
+-- Solitaire (feature 8): the Klondike rules and scoring ported from the Mac, and its screen
+-- in the fake WoW (tab, clicks, drags, double-clicks, timer, Options, stats, saving).
+-- Run from wow/:  luajit tests/smoke_solitaire.lua
+package.path = "tests/?.lua;" .. package.path
+local W = require("fakewow")
+W.install()
+math.randomseed(41)
+
+local ns = W.loadAddon()
+W.fire("ADDON_LOADED", "Honeycomb")
+local K, L, Profile = ns.Klondike, ns.L, ns.Profile
+local checks = 0
+local function check(cond, msg)
+    checks = checks + 1
+    if not cond then error(msg, 2) end
+end
+
+-- Builds a game in a chosen position. spec: { tableau = { {cards...} x7 }, stock, waste,
+-- foundations }, cards written "S13" (suit + rank), face down with a leading "-".
+local nextId = 0
+local function C(text)
+    local up = text:sub(1, 1) ~= "-"
+    if not up then text = text:sub(2) end
+    nextId = nextId + 1
+    return { id = nextId, suit = text:sub(1, 1), rank = tonumber(text:sub(2)), up = up }
+end
+local function list(t)
+    local out = {}
+    for i, x in ipairs(t or {}) do out[i] = C(x) end
+    return out
+end
+local function position(spec)
+    nextId = 0
+    local g = K.new()
+    local s = g.state
+    s.tableau = {}
+    for i = 1, 7 do s.tableau[i] = list(spec.tableau and spec.tableau[i]) end
+    s.stock, s.waste = list(spec.stock), list(spec.waste)
+    s.foundations = {}
+    for i = 1, 4 do s.foundations[i] = list(spec.foundations and spec.foundations[i]) end
+    s.wasteShown = math.min(#s.waste, s.drawMode == "one" and 1 or 3)
+    s.score = spec.score or s.score
+    g.initial = K.copyState(s)
+    return g
+end
+local function T(i) return { kind = "tableau", i = i } end
+local function F(i) return { kind = "foundation", i = i } end
+local WASTE = { kind = "waste" }
+
+local o = K.options()
+o.drawMode, o.vegas = "three", false
+
+---------------------------------------------------------------------------
+-- Dealing
+---------------------------------------------------------------------------
+do
+    local before = K.stats().gamesPlayed
+    local g = K.new()
+    local s = g.state
+    for i = 1, 7 do
+        check(#s.tableau[i] == i, "column " .. i .. " has " .. i .. " cards")
+        check(s.tableau[i][i].up, "its last card is face up")
+        if i > 1 then check(not s.tableau[i][1].up, "the rest face down") end
+    end
+    check(#s.stock == 24 and #s.waste == 0, "24 cards in the stock")
+    check(K.stats().gamesPlayed == before + 1, "a deal counts as a game played")
+    local seen = {}
+    for i = 1, 7 do for _, c in ipairs(s.tableau[i]) do seen[c.suit .. c.rank] = true end end
+    for _, c in ipairs(s.stock) do seen[c.suit .. c.rank] = true end
+    local n = 0
+    for _ in pairs(seen) do n = n + 1 end
+    check(n == 52, "52 different cards")
+    -- Draw Three, then Draw One.
+    g:draw()
+    check(#s.waste == 3 and #s.stock == 21 and s.wasteShown == 3 and s.moves == 1, "Draw Three draws 3")
+    check(s.waste[3].up, "drawn cards face up")
+    o.drawMode = "one"
+    local g1 = K.new()
+    g1:draw()
+    check(#g1.state.waste == 1, "Draw One draws 1")
+    o.drawMode = "three"
+end
+
+---------------------------------------------------------------------------
+-- Move rules and standard scoring
+---------------------------------------------------------------------------
+do
+    local g = position({
+        tableau = { { "-S2", "H9" }, { "C10" }, {}, { "D1" }, { "-C3", "S5" }, {}, {} },
+        waste = { "S8" }, stock = { "H2" },
+    })
+    check(g:isValidMove({ g.state.waste[1] }, T(1)), "black 8 on red 9")
+    check(not g:isValidMove({ g.state.tableau[2][1] }, T(1)), "black 10 not on red 9")
+    check(not g:isValidMove({ g.state.tableau[2][1] }, T(3)), "only a King starts an empty column")
+    check(g:isValidMove({ g.state.tableau[4][1] }, F(1)), "an Ace starts a foundation")
+    local d = g:move({ g.state.waste[1] }, WASTE, T(1))
+    check(d == 5 and g.state.score == 5, "waste to column: +5")
+    d = g:move({ g.state.tableau[4][1] }, T(4), F(1))
+    check(d == 10 and g.state.score == 15, "to a foundation: +10")
+    -- A run moves together; uncovering a face-down card: +5.
+    local run = g:pickUp(T(1), 2)
+    check(#run == 2, "the 9 and the 8 move together")
+    check(not g:isValidMove(run, T(3)), "a 9 run can't start an empty column")
+    -- Moving the 5 off the 3 turns the 3 over.
+    g.state.tableau[6] = { { id = 90, suit = "H", rank = 6, up = true } }
+    local d2, revealed = g:move({ g.state.tableau[5][2] }, T(5), T(6))
+    check(d2 == 5 and revealed and revealed.rank == 3 and revealed.up, "turning a card over: +5")
+    check(g.state.score == 20, "score 20")
+    -- Undo costs the undone move's points again (standard scoring).
+    check(g:undoMove(), "undo")
+    check(g.state.score == 10, "undo: back to 15, then -5 again = 10")
+    check(not g.state.tableau[5][1].up, "and the 3 is face down again")
+    -- Foundation back to a column: -15.
+    g.state.tableau[3] = {}
+    local g2 = position({ tableau = { { "S2" }, {}, {}, {}, {}, {}, {} }, foundations = { { "H1" } } })
+    check(g2:move({ g2.state.foundations[1][1] }, F(1), T(2)) == nil, "an Ace can't go to an empty column")
+    local g3 = position({ tableau = { { "C2" }, {}, {}, {}, {}, {}, {} }, foundations = { { "H1" } } })
+    check(g3:move({ g3.state.foundations[1][1] }, F(1), T(1)) == -15, "a red Ace can go on a black 2 (the app's rule)")
+    local g4 = position({ tableau = { { "C3" }, {}, {}, {}, {}, {}, {} }, foundations = { { "H1", "H2" } } })
+    check(g4:move({ g4.state.foundations[1][2] }, F(1), T(1)) == -15 and g4.state.score == -15, "foundation to column: -15")
+end
+
+---------------------------------------------------------------------------
+-- Vegas: $52 buy-in, +$5 a card up, passes limited, bankroll for the session
+---------------------------------------------------------------------------
+do
+    o.vegas = true
+    K.bankroll = 0
+    local g = K.new()
+    check(g.state.score == -5200 and K.bankroll == -5200, "Vegas buy-in -$52")
+    check(g:maxRecycles() == 2, "Draw Three: 3 passes (2 recycles)")
+    local g2 = position({ tableau = { {}, {}, {}, {}, {}, {}, {} }, waste = { "S1" }, score = -5200 })
+    local before = K.bankroll
+    check(g2:move({ g2.state.waste[1] }, WASTE, F(1)) == 500 and K.bankroll == before + 500, "a card up: +$5")
+    -- Pass limits.
+    local g3 = position({ tableau = { {}, {}, {}, {}, {}, {}, {} }, waste = { "S9", "H9" } })
+    check(g3:recycle(), "recycle 1")
+    g3:draw()
+    check(g3:recycle(), "recycle 2")
+    g3:draw()
+    check(not g3:recycle() and not g3:canRecycle(), "only 2 recycles in Draw Three")
+    o.drawMode = "one"
+    local g4 = position({ tableau = { {}, {}, {}, {}, {}, {}, {} }, waste = { "S9" } })
+    check(g4:maxRecycles() == 0 and not g4:recycle(), "Draw One: 1 pass, no recycle")
+    o.drawMode = "three"
+    check(K.money(-5200) == "-$52.00" and K.money(1250) == "$12.50", "money looks like the app's")
+    o.vegas = false
+    K.bankroll = 0
+end
+
+---------------------------------------------------------------------------
+-- Winning: stats, streak, time bonus; autocomplete; stuck
+---------------------------------------------------------------------------
+do
+    local suits = { "S", "H", "D", "C" }
+    local found = {}
+    for i, s in ipairs(suits) do
+        found[i] = {}
+        for r = 1, (s == "C" and 12 or 13) do found[i][#found[i] + 1] = s .. r end
+    end
+    local g = position({ tableau = { { "C13" }, {}, {}, {}, {}, {}, {} }, foundations = found })
+    g.state.seconds = 100
+    g.state.score = 500
+    local st = K.stats()
+    local won, streak = st.gamesWon, st.currentStreak
+    g:checkAutocomplete()
+    check(g.autocomplete, "autocomplete offered: all face up, stock and waste empty")
+    local c, from, to = g:nextFoundationMove()
+    check(c and c.rank == 13 and to.i == 4, "the King goes up next")
+    g:move({ c }, from, to)
+    check(g.state.won and st.gamesWon == won + 1 and st.currentStreak == streak + 1, "a win counts")
+    -- 500 + 10 = 510, minus 2 per 10 s (20) = 490, plus 700000/100 = 7000.
+    check(g.state.score == 7490, "timed win bonus like the app's: " .. g.state.score)
+    check(st.shortestWinTime > 0, "fastest win kept")
+    check(not g:canUndo(), "no undo after a win")
+    -- Stuck: no moves and the deck can't be cycled.
+    o.vegas = true
+    local s2 = position({ tableau = { { "S5" }, { "S7" }, {}, {}, {}, {}, {} } })
+    s2:checkStuck()
+    check(s2.stuck and s2.stockExhausted, "no moves left once the deck can't be cycled")
+    o.vegas = false
+    -- Standard scoring: stuck only after recycling past where it was first seen.
+    local s3 = position({ tableau = { { "S5" }, { "S7" }, {}, {}, {}, {}, {} }, waste = { "D9" } })
+    s3:checkStuck()
+    check(not s3.stuck, "not yet: the waste can still be recycled")
+    s3:recycle()
+    s3:draw()
+    s3:recycle()
+    check(s3.stuck, "stuck after recycling past it")
+    -- A new deal after playing an unwon game breaks the streak.
+    local g5 = K.new()
+    g5:draw()
+    st.currentStreak = 3
+    g5:deal(true)
+    check(st.currentStreak == 0, "abandoning a played deal ends the streak")
+end
+
+---------------------------------------------------------------------------
+-- Hints, restart, saving
+---------------------------------------------------------------------------
+do
+    local g = position({ tableau = { { "H9" }, {}, {}, { "D1" }, {}, {}, {} }, waste = { "S8" }, stock = { "C4" } })
+    local h = g:hints()
+    check(#h >= 2 and h[1].to.kind == "foundation", "hints put foundation moves first")
+    -- Restart: the same deal.
+    local g2 = K.new()
+    local firstCard = g2.state.tableau[7][7].suit .. g2.state.tableau[7][7].rank
+    g2:draw()
+    g2:restart()
+    check(g2.state.moves == 0 and #g2.state.waste == 0 and
+          g2.state.tableau[7][7].suit .. g2.state.tableau[7][7].rank == firstCard, "Restart replays the same deal")
+    -- Save and load.
+    g2:draw()
+    local t = K.save(g2)
+    check(t and t.v == 1, "an unfinished deal is saved")
+    local back = K.load(t)
+    check(back and back.state.moves == 1 and #back.state.waste == #g2.state.waste, "and loads back")
+    check(K.save(K.new()) == nil, "an untouched deal isn't saved")
+    check(K.load({ v = 1, state = { stock = {} } }) == nil, "a broken save is ignored")
+end
+
+---------------------------------------------------------------------------
+-- The screen: tab, clicks, drags, double-clicks, timer, Options, stats, saving
+---------------------------------------------------------------------------
+SlashCmdList.HONEYCOMB("")
+local Games, SP = ns.Games, ns.SolitairePanel
+local P = SP._test
+check(#Games.tabs == 3 or #Games.tabs == 2, "tabs show with two games or more")
+check(Games.tabs[2]:GetText() == L.gameSolitaire, "the second tab is Solitaire")
+Games.select("solitaire")
+check(Games.currentKey() == "solitaire" and P.game(), "Solitaire is on screen with a deal")
+check(not ns.UI._test.mainButton():IsVisible(), "Honeycomb's panel is hidden")
+do
+    local g = P.game()
+    local before = g.state.moves
+    P.onSlotClick({ kind = "stock" })
+    check(g.state.moves == before + 1 and #g.state.waste == 3, "clicking the stock draws")
+    check(P.status():find(L.movesLabel), "the status bar shows moves")
+    -- Timer runs while on screen, waits while away.
+    local s0 = g.state.seconds
+    W.advance(3)
+    check(g.state.seconds >= s0 + 2, "the timer runs")
+    Games.select("honeycomb")
+    local s1 = g.state.seconds
+    W.advance(3)
+    check(g.state.seconds == s1, "the timer waits while on another tab")
+    Games.select("solitaire")
+end
+-- A crafted position for clicks, drags and double-clicks.
+do
+    local g = position({
+        tableau = { { "H9" }, { "C10" }, {}, { "D1" }, { "S12" }, { "H13" }, {} },
+        waste = { "S8" }, stock = { "C4", "H5" },
+    })
+    P.setGame(g)
+    SP.refresh()
+    local waste = P.cards[g.state.waste[1].id]
+    local nine = P.cards[g.state.tableau[1][1].id]
+    P.onCardClick(waste)
+    check(P.selected() and waste.ring:IsShown(), "clicking a card picks it up")
+    P.onCardClick(nine)
+    check(#g.state.tableau[1] == 2 and #g.state.waste == 0, "clicking the 9 puts the 8 on it")
+    -- Double-click the Ace up.
+    P.onCardDoubleClick(P.cards[g.state.tableau[4][1].id])
+    check(#g.state.foundations[1] == 1, "double-click sends the Ace up")
+    -- Drag the Queen onto the King.
+    local queen = P.cards[g.state.tableau[5][1].id]
+    P.onDragStart(queen)
+    check(P.ghost[1]:IsShown(), "a ghost card follows the cursor")
+    P.slots.t6._mouseOver = true
+    P.onDragStop()
+    P.slots.t6._mouseOver = false
+    check(#g.state.tableau[6] == 2 and #g.state.tableau[5] == 0, "dropping on the King moves the Queen")
+    check(not P.ghost[1]:IsShown(), "the ghost goes away")
+    -- A drop nowhere puts it back.
+    P.onDragStart(P.cards[g.state.tableau[6][2].id])
+    P.onDragStop()
+    check(#g.state.tableau[6] == 2, "dropped nowhere, nothing moves")
+    -- Undo button.
+    P.buttons.undo:GetScript("OnClick")()
+    check(#g.state.tableau[5] == 1, "Undo puts the Queen back")
+    -- Hint highlights something.
+    SP.hint()
+    check(true, "hint runs")
+    W.advance(2.5)
+end
+-- Win box and autocomplete box.
+do
+    local found = {}
+    for i, s in ipairs({ "S", "H", "D", "C" }) do
+        found[i] = {}
+        for r = 1, (s == "C" and 11 or 13) do found[i][#found[i] + 1] = s .. r end
+    end
+    local g = position({ tableau = { { "C13", "C12" }, {}, {}, {}, {}, {}, {} }, foundations = found })
+    g.state.moves = 5
+    g:checkAutocomplete()
+    P.setGame(g)
+    SP.refresh()
+    check(P.boxes.auto:IsShown(), "the autocomplete box shows")
+    SP.autocomplete()
+    W.advance(1)
+    check(g.state.won and P.boxes.win:IsShown(), "autocomplete wins; the win box shows")
+    check(P.boxes.win.lines:GetText():find(L.scoreFmt:sub(1, 5)), "with the score")
+    for _, c in ipairs(P.boxes.win._children) do
+        if c._kind == "Button" and c:GetText() == L.playAgain then c:GetScript("OnClick")() end
+    end
+    check(not P.game().state.won and P.game().state.moves == 0, "Play Again deals")
+end
+-- New Game mid-game asks first.
+do
+    local g = P.game()
+    g:draw()
+    SP.newGame()
+    check(W.acceptPopup("HONEYCOMB_SOLITAIRE_NEW"), "New Game asks first mid-game")
+    check(P.game().state.moves == 0, "then deals")
+end
+-- Options: Draw One asks "Start a new game?" mid-game; Vegas gives a fresh bankroll.
+do
+    P.game():draw()
+    ns.OptionsPanel.open()
+    local g = Games.byKey.solitaire
+    check(g.optionsFrame and g.optionsFrame:IsShown(), "Solitaire's options show in Options")
+    g.optionsFrame.one:GetScript("OnClick")()
+    ns.OptionsPanel._test.ok:GetScript("OnClick")()
+    check(K.options().drawMode == "three", "not changed until confirmed")
+    check(W.acceptPopup("HONEYCOMB_SOLITAIRE_OPTIONS"), "asks to start a new game")
+    check(K.options().drawMode == "one" and P.game().state.drawMode == "one", "Draw One now")
+    ns.OptionsPanel.open()
+    g.optionsFrame.vegas:SetChecked(true)
+    ns.OptionsPanel._test.ok:GetScript("OnClick")()
+    check(K.options().vegas and P.game().state.score == -5200 and K.bankroll == -5200, "Vegas: fresh $52 buy-in")
+    check(P.status():find(L.statusBankroll), "the status bar shows the bankroll")
+    ns.OptionsPanel.open()
+    g.optionsFrame.vegas:SetChecked(false)
+    g.optionsFrame.three:GetScript("OnClick")()
+    ns.OptionsPanel._test.ok:GetScript("OnClick")()
+    check(not K.options().vegas, "Vegas off")
+    -- No Stress Mode hides the status bar.
+    Profile.settings().noStressMode = true
+    ns.UI.applySettings()
+    check(P.status() == "", "No Stress Mode hides the status bar")
+    Profile.settings().noStressMode = false
+    ns.UI.applySettings()
+    -- View Stats shows Solitaire's stats.
+    ns.OptionsPanel.open()
+    ns.OptionsPanel._test.stats:GetScript("OnClick")()
+    check(SP.statsBox:IsShown() and SP.statsBox.rows[1].label:GetText() == L.gamesPlayedColon, "Klondike Statistics")
+    SP.statsBox:Hide()
+    ns.OptionsPanel._test.cancel:GetScript("OnClick")()
+end
+-- Saving on logout, and the card back reaching playing cards.
+do
+    P.game():draw()
+    Games.saveAll()
+    check(HoneycombDB.resume.solitaire and HoneycombDB.resume.solitaire.v == 1, "an unfinished deal is saved on logout")
+    Profile.settings().cardBack = "solibee"
+    ns.UI.applySettings()
+    local back = P.cards[1].back:GetTexture()
+    check(back == ns.CardView.MEDIA .. "card_back.tga", "playing cards show the chosen back")
+    Profile.settings().cardBack = "rainbow"
+    ns.UI.applySettings()
+    -- Every playing card's corner picture exists.
+    for _, s in ipairs({ "S", "H", "D", "C" }) do
+        for _, r in ipairs(ns.PlayingCard.RANK) do
+            check(io.open("Honeycomb/Media/Cards/corner_" .. s .. r .. ".tga", "rb"), "corner picture " .. s .. r)
+        end
+    end
+end
+
+print(("Solitaire tests passed (%d checks)"):format(checks))
+print("SOLITAIRE SMOKE TEST PASSED")

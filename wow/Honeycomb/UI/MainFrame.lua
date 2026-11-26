@@ -1045,6 +1045,11 @@ local function createGames()
         end,
     })
     ns.Games.buildPanels(UI.stage)
+    -- View Stats shows the stats of the game on screen.
+    OptionsPanel.onViewStats = function()
+        local g = ns.Games.byKey[ns.Games.currentKey() or ""]
+        if g and g.showStats then g.showStats() else StatsWindow.open() end
+    end
     ns.Games.createTabs(frame)
     ns.Games.select(HoneycombDB.lastGame or "honeycomb")
 end
@@ -1353,6 +1358,7 @@ function UI.applySettings()
     end
     if felt then applyFelt() end
     CardView.setBack(s.cardBack)
+    for _, g in ipairs(ns.Games.list) do if g.applySettings then g.applySettings() end end
     if DecksWindow.refresh then DecksWindow.refresh() end
     UI.refresh()
 end

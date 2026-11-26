@@ -115,7 +115,27 @@ Started 2026-11-25 with Leah.
     and Nunito (a bold copy ships for the card numbers) from Google's font repository, with
     their OFL licences.
 
-### 8. Solitaire (Klondike)
+### 8. Solitaire (Klondike) (built overnight 2026-11-26, not tested in game yet)
+- **Built as:** `Game/Klondike.lua` (rules, scoring, Vegas, undo, stuck, autocomplete, hints,
+  saving; a port of `GameViewModel.swift`), `UI/SolitairePanel.lua` (the screen) and
+  `UI/PlayingCard.lua` (cards drawn like the Mac's `CardView`: corner rank + suit pictures in
+  `Media/Cards/`, the bottom one turned round; pips in the Mac's positions; big Ace; script
+  J/Q/K). Toolbar like the Mac's (New Game, Restart, Options, Hint, Undo); status bar with
+  score or bankroll, moves and time (hidden in No Stress Mode, like the Mac). Options shows
+  Draw Mode and Vegas Scoring Mode when Solitaire is on screen; a change mid-game asks "Start
+  a new game?". View Stats shows Klondike Statistics. Its own tab (order 2); its timer waits
+  while it's off screen; an unfinished deal comes back after `/reload`.
+- **Chosen overnight (check with Leah):**
+  - J/Q/K letters are pictures drawn from the Apple Chancery font the Windows app already
+    ships (the font itself isn't in the addon). Easy to swap for a free script font.
+  - No banners in Solitaire yet (the Mac's Klondike has milestone, idle and loading banners);
+    Honeycomb's banners stay in Honeycomb.
+  - The timer also waits while the window is closed (the Mac keeps counting in the
+    background), to match "switching pauses".
+  - After `/reload` a Vegas deal comes back with the bankroll set to that deal's score (the
+    bankroll otherwise starts at $0 each login, as decided).
+  - No status-bar on/off option: the Mac has none either (it hides in No Stress Mode).
+  - No keyboard controls (the Mac's arrow-key cursor).
 - **Decided (Leah, 2026-11-25):** the Mac's Klondike, called Solitaire as in the apps.
 - **Vegas scoring stays in** (Leah loves Vegas mode). It's only points on screen, no gold
   and nothing real, so Blizzard's addon rules are fine with it.

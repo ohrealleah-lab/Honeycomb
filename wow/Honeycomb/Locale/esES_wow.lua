@@ -18,3 +18,4 @@ L.cardBackSoliBee = "SoliBee"
 -- WoW keeps the same card pool on Start Over (no new set of cards), so these say so.
 L.startOverBody = "¿Quieres empezar de cero? Empezar de nuevo borra tus mazos guardados y tu banco de cartas, y te da un nuevo mazo inicial."
 L.startOverAlertBody = "Empezar de nuevo borra todos los mazos guardados y el progreso del banco de cartas. Esta acción no se puede deshacer."
+L.gameSolitaire = "Solitario"

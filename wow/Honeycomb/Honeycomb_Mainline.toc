@@ -24,10 +24,12 @@ Game\Rules.lua
 Game\Match.lua
 Game\Session.lua
 Game\Resume.lua
+Game\Klondike.lua
 Game\MatchBanners.lua
 Game\AIRunner.lua
 UI\Sound.lua
 UI\CardView.lua
+UI\PlayingCard.lua
 UI\CardGrid.lua
 UI\Banner.lua
 UI\Felt.lua
@@ -36,5 +38,6 @@ UI\DecksWindow.lua
 UI\OptionsPanel.lua
 UI\StatsWindow.lua
 UI\Games.lua
+UI\SolitairePanel.lua
 UI\MainFrame.lua
 Honeycomb.lua
