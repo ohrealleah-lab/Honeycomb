@@ -137,6 +137,10 @@ function W.install()
     GetTimePreciseSec = function() return os.clock() end
     debugprofilestop = function() return os.clock() * 1000 end
     GetCursorPosition = function() return W.cursor[1], W.cursor[2] end
+    -- The left mouse button: held by default, as it is while a test drags a card. A test sets
+    -- W.mouseDown = false to let go without WoW's OnDragStop (review 3, #6).
+    W.mouseDown = true
+    IsMouseButtonDown = function() return W.mouseDown end
     InCombatLockdown = function() return false end
     C_Timer = { After = function(sec, fn) W.timers[#W.timers + 1] = { at = clock + sec, fn = fn } end }
 end

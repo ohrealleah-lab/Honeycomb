@@ -114,6 +114,13 @@ do
     local t = B.save(g5)
     check(t and B.load(t) and B.load(t).state.moves == 1, "an unfinished deal saves and loads")
     check(B.load({ v = 1, state = {} }) == nil, "a broken save is ignored")
+    -- Saves that look right but would break the screen are refused (review 3, #8).
+    local badId = B.save(g5)
+    badId.state.tableau[2][1].id = 0
+    check(B.load(badId) == nil, "a card id outside 1-52 is refused")
+    local badNumber = B.save(g5)
+    badNumber.state.score = nil
+    check(B.load(badNumber) == nil, "a missing score is refused")
 end
 
 -- The screen.
@@ -142,6 +149,21 @@ do
     check(#g.state.cells[2] == 1, "click a card, then a free cell")
     P.buttons.undo:GetScript("OnClick")()
     check(#g.state.cells[2] == 0, "Undo")
+    -- The dragged card isn't hidden by a refresh, and letting go lands it even if WoW never
+    -- sends OnDragStop (review 3, #6).
+    local two = P.cards[g.state.tableau[7][1].id]
+    local hidden, realHide = false, two.Hide
+    two.Hide = function(self) hidden = true return realHide(self) end
+    P.onDragStart(two)
+    BP.refresh()
+    check(not hidden and two:IsShown(), "the dragged card is never hidden mid-drag")
+    P.slots.t8._mouseOver = true
+    W.mouseDown = false
+    W.advance(0.05)
+    W.mouseDown = true
+    P.slots.t8._mouseOver = false
+    two.Hide = realHide
+    check(#g.state.tableau[8] == 2 and not P.ghost[1]:IsShown(), "button up without OnDragStop: the 2 lands on the 3")
     check(P.status():find(L.scoreLabel), "status bar")
     local s0 = g.state.seconds
     W.advance(3)

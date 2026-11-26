@@ -1044,7 +1044,15 @@ local function createGames()
         save = function() return ns.Resume.saveHoneycomb(UI.match) end,
         load = function(t)
             local m = ns.Resume.loadHoneycomb(t)
-            if m then UI.resumeMatch(m) end
+            if not m then return end
+            -- If bringing it back fails part way, drop the match too, so logout doesn't
+            -- save the same broken match again (review 3, #8).
+            local ok, err = pcall(UI.resumeMatch, m)
+            if not ok then
+                AIRunner.cancel()
+                UI.match = nil
+                error(err, 0)
+            end
         end,
     })
     ns.Games.buildPanels(UI.stage)

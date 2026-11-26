@@ -187,6 +187,15 @@ No test file needed for any of these.
 5. **Change Deck follows Options.** Finish a Honeycomb match with No Stress Mode off: the result
    box shows **Change Deck**. Options → tick **No Stress Mode** → OK: Change Deck goes away at
    once. Untick it → OK: it comes back.
+6. **Dragging never sticks.** Solitaire → make a move so the clock runs. Drag a card and hold
+   it for 3 seconds, then drop it on a pile it fits: it lands and the ghost card goes away.
+   Drag another and drop it on empty felt: it goes back. Repeat in Beecell with a run of 3
+   cards. Do this on both Forever and Retail.
+7. **No moves left, like the Mac.** Solitaire with Vegas off, Draw One. When you've drawn
+   through the stock with nothing to play, click the empty stock to recycle: no Game Over yet.
+   Click the stock again to draw: now **Game Over** shows (if there's still nothing to play).
+8. **Retail popups.** On Retail with Honeycomb loaded, start deleting an item and cancel, and
+   change a key binding: no "action blocked by an addon" message.
 
 ## G. WoW life
 

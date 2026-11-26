@@ -239,7 +239,18 @@ Fixed 2026-11-26, not tested in game yet** (each has a test in `make test`):
   tick. Fix: drawn in the screen refresh, like Beecell.
 - **#5 (bug):** review 2 #7 finished: Options' OK redraws the result box, so Change Deck
   follows No Stress Mode at once.
-- Not fixed yet: #6–#17 (risks and tidy-ups; #11 is Leah's call).
+- **Before the in-game pass (Leah, 2026-11-26), also fixed, not tested in game yet:**
+  - **#6 (risk):** dragging could leave a card stuck on the cursor if WoW ended the drag when
+    the screen refresh hid the card. Fix: the refresh never hides a card it's drawing, and a
+    drag drops by itself as soon as the mouse button is up (Solitaire and Beecell).
+  - **#8 (risk):** a save that loaded but then errored could break the window every session.
+    Fix: a save that fails to load is reported once and thrown away (a half-loaded Honeycomb
+    match too), and Solitaire/Beecell saves must have card ids 1–52 and number counters.
+  - **#9 (risk):** Solitaire no longer writes the `StaticPopupDialogs` global (taint on
+    Retail); a test checks no addon file does.
+  - **#11 (Leah: match the Mac):** recycling doesn't run the stuck check; "no moves left"
+    shows on the next draw or move after recycling past where it was first seen.
+- Not fixed yet: #7 (split `create()` before feature 11), #10, #12–#17.
 
 ## Notes
 

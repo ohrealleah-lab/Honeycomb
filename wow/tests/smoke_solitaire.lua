@@ -184,9 +184,9 @@ do
     s3:checkStuck()
     check(not s3.stuck, "not yet: the waste can still be recycled")
     s3:recycle()
+    check(not s3.stuck, "not on the recycle itself: the app checks on the next move (review 3, #11)")
     s3:draw()
-    s3:recycle()
-    check(s3.stuck, "stuck after recycling past it")
+    check(s3.stuck, "stuck on the draw after recycling past it")
     -- A new deal after playing an unwon game breaks the streak.
     local g5 = K.new()
     g5:draw()
@@ -217,6 +217,14 @@ do
     check(back and back.state.moves == 1 and #back.state.waste == #g2.state.waste, "and loads back")
     check(K.save(K.new()) == nil, "an untouched deal isn't saved")
     check(K.load({ v = 1, state = { stock = {} } }) == nil, "a broken save is ignored")
+    -- Saves that look right but would break the screen are refused too (review 3, #8).
+    local badId = K.save(g2)
+    badId.state.tableau[7][7].id = 99
+    check(K.load(badId) == nil, "a card id outside 1-52 is refused")
+    local badNumber = K.save(g2)
+    badNumber.state.moves = "lots"
+    check(K.load(badNumber) == nil, "a counter that isn't a number is refused")
+    check(K.load(K.save(g2)), "and a good save still loads")
 end
 
 ---------------------------------------------------------------------------
@@ -291,6 +299,24 @@ do
     P.onDragStart(P.cards[g.state.tableau[6][2].id])
     P.onDragStop()
     check(#g.state.tableau[6] == 2, "dropped nowhere, nothing moves")
+    -- The dragged card is never hidden while it's dragged, not even by the clock's refresh,
+    -- and letting go works even if WoW never sends OnDragStop (review 3, #6).
+    local q = P.cards[g.state.tableau[6][2].id]
+    local hidden, realHide = false, q.Hide
+    q.Hide = function(self) hidden = true return realHide(self) end
+    g.state.timerOn = true
+    P.onDragStart(q)
+    W.advance(1.1)   -- a clock tick refreshes the screen mid-drag
+    check(not hidden and q:IsShown(), "the dragged card is never hidden mid-drag")
+    W.mouseDown = false   -- the button comes up; no OnDragStop is sent
+    W.advance(0.05)
+    W.mouseDown = true
+    q.Hide = realHide
+    check(not P.ghost[1]:IsShown(), "button up without OnDragStop: the ghost goes")
+    P.onCardClick(q)
+    check(P.selected(), "and cards can be clicked again (nothing stuck)")
+    P.onCardClick(q)
+    check(#g.state.tableau[6] == 2, "the Queen stayed where it was")
     -- Undo button.
     P.buttons.undo:GetScript("OnClick")()
     check(#g.state.tableau[5] == 1, "Undo puts the Queen back")
@@ -404,6 +430,23 @@ do
             check(io.open("Honeycomb/Media/Cards/corner_" .. s .. r .. ".tga", "rb"), "corner picture " .. s .. r)
         end
     end
+end
+-- No addon file writes the StaticPopupDialogs global itself (only adds entries): writing it
+-- taints Blizzard's popups on Retail (review 3, #9).
+do
+    local writers = {}
+    for line in io.lines("Honeycomb/Honeycomb_Mainline.toc") do
+        local file = line:match("^([%w_\\]+%.lua)%s*$")
+        if file then
+            local path = "Honeycomb/" .. file:gsub("\\", "/")
+            local n = 0
+            for src in io.lines(path) do
+                n = n + 1
+                if src:match("^%s*StaticPopupDialogs%s*=") then writers[#writers + 1] = path .. ":" .. n end
+            end
+        end
+    end
+    check(#writers == 0, "writes the StaticPopupDialogs global: " .. table.concat(writers, ", "))
 end
 
 print(("Solitaire tests passed (%d checks)"):format(checks))

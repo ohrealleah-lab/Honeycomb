@@ -22,12 +22,26 @@ end
 -- Then each game picks up its unfinished game from the last logout or /reload, if any.
 function Games.buildPanels(stage)
     table.sort(Games.list, function(a, b) return (a.order or 99) < (b.order or 99) end)
-    local saved = HoneycombDB and HoneycombDB.resume or {}
     for _, g in ipairs(Games.list) do
         if not g.panel and g.create then g.panel = g.create(stage) end
         if g.panel then g.panel:Hide() end
         g.built = true
-        if g.load and saved[g.key] then g.load(saved[g.key]) end
+        Games.loadSaved(g)
+    end
+end
+
+-- Game g picks up its unfinished game, if one was saved. A save that fails to load is
+-- reported once and thrown away, so it can't stop the window being built every session
+-- (review 3, #8).
+function Games.loadSaved(g)
+    local resume = HoneycombDB and HoneycombDB.resume
+    local t = resume and resume[g.key]
+    if not (g.load and t) then return end
+    local ok, err = pcall(g.load, t)
+    if not ok then
+        resume[g.key] = nil
+        local report = geterrorhandler and geterrorhandler() or print
+        report("Honeycomb: couldn't bring back the unfinished " .. tostring(g.key) .. " game: " .. tostring(err))
     end
 end
 

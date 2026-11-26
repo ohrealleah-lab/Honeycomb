@@ -404,6 +404,22 @@ do
     check(Resume.loadHoneycomb({ v = 1, pool = ns.CARD_POOL_SEED, cards = { { id = -5 } } }) == nil, "broken save ignored")
     check(Resume.loadHoneycomb({ v = 99 }) == nil, "other version ignored")
     UI.quitMatch()
+    -- A save that fails to load is thrown away and reported, not raised, so it can't stop
+    -- the window being built every session (review 3, #8).
+    local realHandler, reported = geterrorhandler, nil
+    geterrorhandler = function() return function(msg) reported = msg end end
+    HoneycombDB.resume.broken = { v = 1 }
+    Games.loadSaved({ key = "broken", load = function() error("boom") end })
+    check(HoneycombDB.resume.broken == nil and reported and reported:find("boom"),
+          "a save that fails to load is dropped and reported")
+    -- A Honeycomb match that fails part way back is dropped too, so logout won't save it again.
+    local before, realResume = UI.match, UI.resumeMatch
+    HoneycombDB.resume.honeycomb = saved
+    UI.resumeMatch = function(mm) UI.match = mm error("boom") end
+    Games.loadSaved(Games.byKey.honeycomb)
+    UI.resumeMatch, geterrorhandler = realResume, realHandler
+    check(UI.match == nil and HoneycombDB.resume.honeycomb == nil, "a match that fails part way back is dropped")
+    UI.match = before
 end
 
 -- Felt Vignette: on by default like the app; the switch hides it on OK; never on

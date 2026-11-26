@@ -438,16 +438,17 @@ local function validState(s)
     local function check(list)
         if type(list) ~= "table" then return false end
         for _, c in ipairs(list) do
-            if type(c) ~= "table" or type(c.id) ~= "number" or seen[c.id] or type(c.rank) ~= "number"
-                or c.rank < 1 or c.rank > 13 or not (c.suit == "S" or c.suit == "H" or c.suit == "D" or c.suit == "C") then
-                return false
-            end
+            -- Same card check as Solitaire's (ids 1-52, they pick the card widget; review 3, #8).
+            if not ns.Klondike.validCard(c) or seen[c.id] then return false end
             seen[c.id], n = true, n + 1
         end
         return true
     end
     for i = 1, 4 do if not check(s.cells[i]) or not check(s.foundations[i]) then return false end end
     for i = 1, 8 do if not check(s.tableau[i]) then return false end end
+    for _, k in ipairs({ "score", "moves", "seconds" }) do
+        if type(s[k]) ~= "number" then return false end
+    end
     return n == 52
 end
 

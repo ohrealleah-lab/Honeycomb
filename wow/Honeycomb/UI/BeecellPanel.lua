@@ -49,11 +49,13 @@ end
 function BP.refresh()
     if not panel or not game then return end
     local s = game.state
-    for _, w in pairs(cards) do w:Hide() end
-    local lifted = {}
+    local lifted, drawn = {}, {}
     if dragging then for _, c in ipairs(dragging.cards) do lifted[c.id] = true end end
+    -- Drawn first, then only the cards not drawn are hidden: a card on screen (the dragged
+    -- one included) is never hidden and shown again (review 3, #6).
     local function show(c, x, y, level, ref, index)
         local w = cards[c.id]
+        drawn[c.id] = true
         w:SetCard(c)
         place(w, x, y, level)
         w:SetAlpha(lifted[c.id] and 0 or 1)
@@ -75,6 +77,7 @@ function BP.refresh()
             show(c, colX(i), TAB_Y - (k - 1) * step, 3 + k, { kind = "tableau", i = i }, k)
         end
     end
+    for id, w in pairs(cards) do if not drawn[id] then w:Hide() end end
     if selected then
         local pile = game:pile(selected.ref)
         for k = selected.index, #pile do
@@ -191,6 +194,8 @@ local function onSlotClick(ref)
 end
 
 -- Dragging: a ghost stack follows the cursor; drop on a pile.
+local onDragStop
+
 local function moveGhost()
     if not dragging then return end
     local x, y = GetCursorPosition()
@@ -201,6 +206,16 @@ local function moveGhost()
             g:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / scale - dragging.dx, y / scale - dragging.dy - (k - 1) * UP_GAP)
         end
     end
+end
+
+-- Each frame while dragging: follow the cursor, or drop if the mouse button is already up,
+-- so a missed OnDragStop can't leave a card stuck on the cursor (review 3, #6).
+local function followCursor()
+    if dragging and not IsMouseButtonDown("LeftButton") then
+        onDragStop()
+        return
+    end
+    moveGhost()
 end
 
 local function onDragStart(w)
@@ -228,7 +243,7 @@ local function pileUnderCursor()
     return nil
 end
 
-local function onDragStop()
+function onDragStop()
     if not dragging then return end
     local d = dragging
     dragging = nil
@@ -416,7 +431,7 @@ function BP.create(stage)
         g:Hide()
         ghost[k] = g
     end
-    ghost[1]:SetScript("OnUpdate", moveGhost)
+    ghost[1]:SetScript("OnUpdate", followCursor)
     popup = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     popup:Hide()
 

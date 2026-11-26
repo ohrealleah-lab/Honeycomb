@@ -276,7 +276,8 @@ function Game:recycle()
     s.waste = {}
     s.wasteShown = 0
     s.moves = s.moves + 1
-    self:checkStuck()
+    -- No stuck check here, like the app's recycleStock(): "no moves left" shows on the next
+    -- draw or move after recycling past where it was first seen (Leah, review 3, #11).
     return true
 end
 
@@ -597,10 +598,14 @@ end
 ---------------------------------------------------------------------------
 K.SAVE_VERSION = 1
 
+-- A card id is also which card widget draws it, so it must be a whole number 1-52
+-- (review 3, #8).
 local function validCard(c)
-    return type(c) == "table" and type(c.id) == "number" and type(c.rank) == "number" and c.rank >= 1
+    return type(c) == "table" and type(c.id) == "number" and c.id >= 1 and c.id <= 52
+        and c.id == math.floor(c.id) and type(c.rank) == "number" and c.rank >= 1
         and c.rank <= 13 and (c.suit == "S" or c.suit == "H" or c.suit == "D" or c.suit == "C")
 end
+K.validCard = validCard
 
 function K.save(g)
     if not g or not g:inProgress() then return nil end
@@ -624,6 +629,10 @@ local function validState(s)
     if not check(s.stock) or not check(s.waste) then return false end
     for i = 1, 4 do if not check(s.foundations[i]) then return false end end
     for i = 1, 7 do if not check(s.tableau[i]) then return false end end
+    -- The counters the game does sums with must be numbers (review 3, #8).
+    for _, k in ipairs({ "score", "moves", "seconds", "recycles", "wasteShown" }) do
+        if type(s[k]) ~= "number" then return false end
+    end
     return n == 52 and (s.drawMode == "one" or s.drawMode == "three")
 end
 
@@ -642,7 +651,7 @@ function K.load(t, random)
     g.initial = K.copyState(t.initial)
     g.movedThisDeal = t.moved and true or false
     g.untimed = t.untimed and true or false
-    g.recyclesAtStuck = t.recyclesAtStuck
+    g.recyclesAtStuck = tonumber(t.recyclesAtStuck)
     g.generation = 1
     if g:vegas() then
         g.bankrollAtStart = K.bankroll + K.VEGAS_BUY_IN
