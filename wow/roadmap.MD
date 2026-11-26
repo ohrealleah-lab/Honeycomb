@@ -209,8 +209,24 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - Other Honeycomb windows (Manage Decks, Stats, Rules, Options) should zoom with it so they
   match. Works the same for Solitaire and Beecell later.
 
-### 12. Banners in Solitaire and Beecell (added 2026-11-26, not started)
-- **Asked for by Leah (2026-11-26).** Today only Honeycomb shows banners.
+### 12. Banners in Solitaire and Beecell (built 2026-11-26, not tested in game yet)
+- **Asked for by Leah (2026-11-26).** Before this, only Honeycomb showed banners.
+- **Built as:** `UI/Banner.lua` now makes one banner per game (`Banner.new`; Honeycomb's is
+  still `Banner` itself). `UI/GameBanners.lua` gives Solitaire and Beecell the four kinds.
+  `BannerCatalog.loadingBanner()` is shared, so only the session's first loading banner gets
+  the time of day, the one-year banner and 3 seconds, like the Mac. Honeycomb's own loading
+  banner now comes when Honeycomb is first on screen, not when the window opens on another
+  tab. Each game's banner waits while it's off screen and shows again on return.
+- **Following the Mac (check with Leah):**
+  - While a banner is up, a click on the board only dismisses it, like the Mac's Solitaire
+    and Beecell. Toolbar buttons still work.
+  - Game banners sit above the You Win! and Game Over boxes.
+- **Also (Leah, 2026-11-26): the bee and vignette on Solitaire and Beecell.** The vignette
+  already showed on every tab (it's on the shared table). The bee now does too: the Mac's
+  watermark (`GameWatermarkView`, 15%) on the table, above the felt and under the vignette,
+  sized and placed from the Mac's own numbers (Solitaire 256 px, Beecell 261 px, 45 px below
+  the middle). It follows Hide the Bee. Honeycomb keeps its own bee behind its board. Built,
+  not tested in game yet.
 - **What the Mac does** (`shared/ViewModels/GameViewModel.swift`,
   `shared/Beecell/ViewModels/BeecellViewModel.swift`). Both games share the same four kinds,
   taken from the shared banner catalog and shown one at a time:
@@ -219,9 +235,29 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   - **Idle:** after a full minute with no move. Switching games restarts the minute.
   - **Win milestones:** on the exact win that reaches 10, 100 or 1,000 wins.
   - **First game ever:** the very first deal, when nothing has been played yet.
-- To settle with Leah before building: whether WoW follows the Mac on all four, how they look
-  and where they sit, and how they behave with No Stress Mode, combat and switching tabs.
-  Their text comes from the app's catalog, so Spanish comes for free.
+- **Decided (Leah, 2026-11-26):**
+  - **All four kinds, like the Mac.**
+  - **They look the same as Honeycomb's banners**: same box, same place. They follow
+    Manually Dismiss Banners.
+  - **A "session" is each login or `/reload`**, the same meaning as the Vegas bankroll. So
+    the Loading banner shows once per game per login or `/reload`.
+  - **The Idle minute only counts while that game is on screen.** Switching tabs or
+    closing the window restarts it, matching the pause.
+- Their text comes from the app's catalog (already in `Data/Banners.lua`), so Spanish comes
+  for free.
+
+### 13. More card backs: Vulpera and Moogle
+- **Decided (Leah, 2026-11-26):** add the Mac's **Vulpera** and **Moogle** backs to the
+  card-back chooser in Options, next to Rainbow Bee and SoliBee.
+- Pictures: `windows/src/SoliBee.Desktop/Assets/vulpera.png` and
+  `mac/images/backgrounds/moogle.jpg`. Drawn like the other backs: on the cream card with the
+  thin outline, trimmed so the character fills most of the card. `make textures` makes them.
+- **Rights:** all of Honeycomb's art was drawn by Leah's friends, with permission to use it,
+  these two included. Vulpera are a Blizzard WoW race; free fan art in a free addon is
+  generally fine.
+- **Decided (Leah, 2026-11-26): Moogle ships publicly**, in the CurseForge zip like the other
+  backs. Leah knows Moogles are a Square Enix character and accepts the risk. Don't re-raise
+  it. If Square Enix or CurseForge ever asks, the fallback is to remove the Moogle back.
 
 ### Out of scope (Leah, 2026-11-25)
 Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't plan or build them.
@@ -274,6 +310,26 @@ Fixed 2026-11-26, not tested in game yet** (each has a test in `make test`):
   - **#11 (Leah: match the Mac):** recycling doesn't run the stuck check; "no moves left"
     shows on the next draw or move after recycling past where it was first seen.
 - Not fixed yet: #7 (split `create()` before feature 11), #10, #12–#17.
+
+Found in game by Leah (2026-11-26), **not fixed yet**:
+- **Options: the colour name clips into the game options.** The chosen Background's name
+  (for example "Royal Blue") sits at the end of the swatch row. It runs into the right-hand
+  column (Solitaire's Draw Mode). Fix: put the name on its own line under the swatches.
+  Leah: doesn't have to be fixed now.
+- **Request: Leah's pink as a built-in Background colour** (2026-11-26, no rush). The pink
+  she made with Custom (her screenshot on Honeycomb's board). **Exact value, read from her
+  saved settings on 2026-11-26: RGB 255, 95, 229 (`#FF5FE5`)**, i.e. `{ 1, 0.373, 0.898 }`.
+  Add it to `Felt.LIST` as a new swatch. It's WoW-only, so its name needs hand-written
+  Spanish. Ask Leah what to call it.
+
+Built 2026-11-26 at Leah's request, **not tested in game yet**:
+- **Every question shows inside the addon's window** (`UI/Confirm.lua`), not WoW's pop-up
+  at the top of the screen. That covers Steal, Quit Match, Solitaire's New Game / Restart /
+  "Start a new game?", Beecell's New Game, Reset Stats (all three) and Start Over.
+  Leah's choices: all of them; the You Win! box look (dark box, gold title, OK and
+  Cancel), centred over its window; the window behind is blocked until you answer;
+  Escape is Cancel. The addon no longer touches WoW's shared `StaticPopup` at all (a test
+  checks), which also removes one possible cause of "blocked action" warnings.
 
 ## Notes
 

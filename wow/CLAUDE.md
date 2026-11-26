@@ -94,3 +94,8 @@ uploaded automatically; `make package` only builds the zip.
 | `~/Downloads/wow_bejeweled-11.0.2-tbc/` | Bejeweled addon, the reference for WoW addon patterns |
 
 Don't use the name "Triple Triad" in anything players see (a Square Enix name).
+
+**Art rights:** all of Honeycomb's artwork (card backs, backgrounds, face-card art, the bees)
+was drawn by Leah's friends, and Leah has permission to use all of it (Leah, 2026-11-26).
+Don't re-raise who drew it. The Moogle back ships publicly although Moogles are a Square
+Enix character: Leah's decision, risk accepted (2026-11-26, `roadmap.MD` 13). Don't re-raise it.
