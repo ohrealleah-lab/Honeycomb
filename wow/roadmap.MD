@@ -40,7 +40,11 @@ Started 2026-11-25 with Leah.
   (30% to 100%). It made the game too hard to see, so it was removed and never shipped.
 - **Transparent felt** (feature 1) is the answer instead. Don't add an opacity slider back.
 
-### 4. New card back: rainbow heart bee
+### 4. New card back: rainbow heart bee (✅ done 2026-11-25, tested in game by Leah)
+- **Built as:** **Rainbow Bee** (Leah's name; Spanish "Abeja Arcoíris", hand-written for
+  review). Options shows both backs as little cards, top right, under "Card Back:"; waits
+  for OK. The picture is copied into `wow/tools/art/rainbow_bee.png` so `make textures`
+  can redraw `Media/card_back_rainbow.tga`.
 - Picture: `~/Pictures/Game logos/option_1_rainbow_heart_trans_wings_transparent.png`
   (1024×1024).
 - Drawn like the SoliBee back: on a white card with the thin outline. The empty space

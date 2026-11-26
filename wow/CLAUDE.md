@@ -38,10 +38,11 @@ It is a **port of Mac Honeycomb**, not a separate fork:
 - **Combat:** every Honeycomb window hides and the computer stops thinking; the game comes back
   after combat if it was open. **Flights:** the window pops up when a flight starts.
 - **Opening:** `/honeycomb` (or `/hcb`) and WoW's addon menu. No minimap button.
-- **Look:** a WoW window frame with Honeycomb's green felt and cards inside. SoliBee is the
-  only card back today (more are on the roadmap).
+- **Look:** a WoW window frame with Honeycomb's felt (Felt Green or the Background chosen in
+  Options) and cards inside. Two card backs: **Rainbow Bee** (the default for everyone) and
+  SoliBee. Their names are WoW-only, with hand-written Spanish.
 - **No opacity slider** (unlike the Mac's Table Opacity). A whole-window fade was tried and
-  made the game too hard to see (Leah, 2026-11-25). Transparent felt (planned, roadmap 1) is
+  made the game too hard to see (Leah, 2026-11-25). Transparent felt (Options > Background) is
   the way to see the world: it removes only the felt, and hides the vignette.
 - **Beecell is 1 deck only** on WoW (the Mac also has 2 decks). Solitaire keeps Vegas scoring;
   its bankroll "each launch" means each login or `/reload`.

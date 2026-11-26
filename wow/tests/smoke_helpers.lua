@@ -356,6 +356,40 @@ do
     UI.applySettings()
 end
 
+-- Card Back: Rainbow Bee first for everyone; SoliBee in Options; OK switches every card
+-- (hands, board, the drag ghost, and cards made later), Cancel doesn't.
+do
+    P = ns.OptionsPanel._test
+    local CV = ns.CardView
+    local function back(key)
+        for _, b in ipairs(P.backButtons) do if b.key == key then return b end end
+    end
+    local hand = T.playerCards[1]
+    check(Profile.settings().cardBack == "rainbow", "Rainbow Bee by default")
+    check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "cards show Rainbow Bee")
+    check(#P.backButtons == 2, "two card backs to choose from")
+    ns.OptionsPanel.open()
+    check(back("rainbow").selected:IsShown() and not back("solibee").selected:IsShown(), "Rainbow Bee is chosen")
+    back("solibee"):GetScript("OnClick")()
+    check(back("solibee").selected:IsShown() and not back("rainbow").selected:IsShown(), "SoliBee picked")
+    P.cancel:GetScript("OnClick")()
+    check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "Cancel keeps Rainbow Bee")
+    ns.OptionsPanel.open()
+    back("solibee"):GetScript("OnClick")()
+    P.ok:GetScript("OnClick")()
+    local soli = CV.MEDIA .. "card_back.tga"
+    check(Profile.settings().cardBack == "solibee", "SoliBee saved")
+    check(hand.back:GetTexture() == soli and T.opponentCards[3].back:GetTexture() == soli
+          and T.cells[5].card.back:GetTexture() == soli, "every card shows SoliBee")
+    check(CV.create(UIParent, 72, 102).back:GetTexture() == soli, "new cards show SoliBee too")
+    -- An unknown saved back falls back to Rainbow Bee.
+    Profile.settings().cardBack = "plaid"
+    UI.applySettings()
+    check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "unknown back shows Rainbow Bee")
+    Profile.settings().cardBack = "rainbow"
+    UI.applySettings()
+end
+
 -- Bold numbers: both copies of each number always say and do the same.
 do
     local c = ns.CardView.create(UIParent, 72, 102)

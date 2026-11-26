@@ -31,7 +31,8 @@ for _, locale in ipairs({ "esES", "esMX" }) do
     check(ns.BannerCatalog.spanish, locale .. " banners use Spanish")
 
     -- Every line is translated (a few stay English on purpose, as in the app).
-    local englishOnPurpose = { title = true, ruleExplanationAscensionFmt = true, ruleExplanationDescensionFmt = true }
+    local englishOnPurpose = { title = true, ruleExplanationAscensionFmt = true, ruleExplanationDescensionFmt = true,
+                               cardBackSoliBee = true }   -- a name: "SoliBee" in both
     -- Lines the app's Spanish spells the same as English ("Normal", "Auto", "%d★"...):
     -- fine as long as the generated file really sets them.
     local generated = io.open("Honeycomb/Locale/esES.lua"):read("*a")

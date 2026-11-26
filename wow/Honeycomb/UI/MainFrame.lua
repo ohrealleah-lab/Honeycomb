@@ -1228,6 +1228,7 @@ function UI.applySettings()
         if s.hideBee then boardBee:Hide() else boardBee:Show() end
     end
     if felt then applyFelt() end
+    CardView.setBack(s.cardBack)
     if DecksWindow.refresh then DecksWindow.refresh() end
     UI.refresh()
 end

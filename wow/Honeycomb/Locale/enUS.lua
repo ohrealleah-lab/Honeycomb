@@ -100,6 +100,10 @@ ns.L = {
     feltTransparent = "Transparent",
     feltCustomColor = "Custom Felt Color",
     feltVignetteToggle = "Felt Vignette",
+    -- Card backs (WoW-only names; Spanish in esES_wow.lua).
+    cardBackLabel = "Card Back:",
+    cardBackRainbow = "Rainbow Bee",
+    cardBackSoliBee = "SoliBee",
     honeycombStatistics = "Honeycomb Stats",
     gamesPlayed = "Games Played",
     statMatchesWon = "Matches Won",

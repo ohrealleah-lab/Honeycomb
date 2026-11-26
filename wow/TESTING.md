@@ -86,6 +86,10 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
    (on from the start). In Options, untick **Felt Vignette** and press OK: the felt is flat.
    Tick it again. Pick Transparent: the switch turns grey but keeps its tick, and after OK
    there are no dark edges over the world. Pick a colour: the switch works and the edges return.
+7. **Card Back:** face-down cards (the opponent's hand, the deal) show the **Rainbow Bee**.
+   In Options, top right, two little cards: Rainbow Bee (gold edge: chosen) and SoliBee.
+   Click SoliBee, **Cancel**: still Rainbow Bee. Click SoliBee, **OK**: every face-down card
+   is SoliBee, including in a new match. `/reload`: still SoliBee. Switch back to Rainbow Bee.
 
 ## G. WoW life
 

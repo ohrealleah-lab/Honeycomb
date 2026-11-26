@@ -65,7 +65,8 @@ function Profile.load()
     local defaults = { sound = true, noStressMode = false, honeyMode = true, manuallyDismissBanners = false,
                        hideHintButton = false, hideBee = false,
                        felt = "feltGreen",   -- the background (UI/Felt.lua); customFelt = {r, g, b}
-                       feltVignette = true }  -- on by default, like the app (current players too)
+                       feltVignette = true,   -- on by default, like the app (current players too)
+                       cardBack = "rainbow" } -- Rainbow Bee first for everyone; SoliBee in Options
     for k, v in pairs(defaults) do if st[k] == nil then st[k] = v end end
 end
 

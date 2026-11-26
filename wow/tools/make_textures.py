@@ -15,6 +15,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "wow", "Honeycomb", "Media")
 SOLIBEE = os.path.join(ROOT, "mac", "images", "backgrounds", "Solibee.png")
 BOARD_BEE = os.path.join(ROOT, "mac", "images", "backgrounds", "hcblack.png")
+RAINBOW_BEE = os.path.join(ROOT, "wow", "tools", "art", "rainbow_bee.png")
 
 SS = 4  # supersampling factor for smooth edges
 
@@ -75,6 +76,18 @@ def card_ring(width):
     return on_tall_texture(img)
 
 
+def card_with_art(art):
+    """A card-sized picture on a white card with the face's thin dark outline."""
+    outer = rounded_mask(CARD_W, CARD_H, RADIUS)
+    inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
+    card = Image.new("RGBA", (CARD_W, CARD_H), (255, 255, 255, 255))
+    card = Image.alpha_composite(card, art)          # the picture over white
+    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    img.paste(Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255)), (0, 0), outer)
+    img.paste(card, (0, 0), inner)
+    return on_tall_texture(img)
+
+
 def card_back():
     """The SoliBee picture on a white card with the face's thin dark outline: the Mac's
     HoneycombCardView puts its white background and border under the back as well as
@@ -85,15 +98,22 @@ def card_back():
     resized = src.resize((round(src.width * scale), round(src.height * scale)), Image.LANCZOS)
     left = (resized.width - CARD_W) // 2
     top = (resized.height - CARD_H) // 2
-    art = resized.crop((left, top, left + CARD_W, top + CARD_H))
-    outer = rounded_mask(CARD_W, CARD_H, RADIUS)
-    inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
-    card = Image.new("RGBA", (CARD_W, CARD_H), (255, 255, 255, 255))
-    card = Image.alpha_composite(card, art)          # the picture over white
-    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    img.paste(Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255)), (0, 0), outer)
-    img.paste(card, (0, 0), inner)
-    return on_tall_texture(img)
+    return card_with_art(resized.crop((left, top, left + CARD_W, top + CARD_H)))
+
+
+def card_back_rainbow():
+    """Rainbow Bee: Leah's rainbow heart bee (tools/art/rainbow_bee.png) drawn like the
+    SoliBee back. The empty space around the heart is trimmed so it fills most of the card."""
+    src = Image.open(RAINBOW_BEE).convert("RGBA")
+    # The heart's real edges (ignoring the faint near-clear pixels around it).
+    box = src.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
+    heart = src.crop(box)
+    margin = 0.08
+    scale = min(CARD_W * (1 - 2 * margin) / heart.width, CARD_H * (1 - 2 * margin) / heart.height)
+    heart = heart.resize((round(heart.width * scale), round(heart.height * scale)), Image.LANCZOS)
+    art = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    art.paste(heart, ((CARD_W - heart.width) // 2, (CARD_H - heart.height) // 2), heart)
+    return card_with_art(art)
 
 
 def watermark():
@@ -241,6 +261,7 @@ def main():
     save(card_ring(10), "card_ring.tga")
     save(card_ring(18), "card_ring_thick.tga")  # the app's 14pt Hierarchy/Frenzy border
     save(card_back(), "card_back.tga")
+    save(card_back_rainbow(), "card_back_rainbow.tga")
     save(watermark(), "solibee_watermark.tga")
     save(board_bee(), "board_bee.tga")
     for name, fn in (("S", spade), ("H", heart), ("D", diamond), ("C", club)):

@@ -137,6 +137,50 @@ local function createSwatches(y)
     feltName:SetPoint("LEFT", prev, "RIGHT", 12, 0)
 end
 
+---------------------------------------------------------------------------
+-- Card Back: the backs as little cards to click, top right (Rainbow Bee, SoliBee). Waits
+-- for OK like the other options.
+---------------------------------------------------------------------------
+local backButtons, pendingBack
+local THUMB_W, THUMB_H = 54, 76
+
+local function refreshBacks()
+    for _, bb in ipairs(backButtons) do bb.selected:SetShown(bb.key == pendingBack) end
+end
+
+local function createBackChooser()
+    local CardView = ns.CardView
+    local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", panel, "TOP", 40, -48)
+    label:SetText(L.cardBackLabel)
+    backButtons = {}
+    for k, bk in ipairs(CardView.BACKS) do
+        local b = CreateFrame("Button", nil, panel)
+        b:SetSize(THUMB_W, THUMB_H)
+        b:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 6 + (k - 1) * (THUMB_W + 30), -12)
+        -- A gold card shape just around it when chosen, then the back itself.
+        b.selected = b:CreateTexture(nil, "BACKGROUND")
+        b.selected:SetTexture(CardView.MEDIA .. "card_mask.tga")
+        b.selected:SetTexCoord(0, 1, 0, 362 / 512)
+        b.selected:SetPoint("TOPLEFT", -3, 3)
+        b.selected:SetPoint("BOTTOMRIGHT", 3, -3)
+        b.selected:SetVertexColor(1, 0.82, 0)
+        local pic = b:CreateTexture(nil, "ARTWORK")
+        pic:SetTexture(CardView.backFile(bk.key))
+        pic:SetTexCoord(0, 1, 0, 362 / 512)
+        pic:SetAllPoints()
+        local name = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        name:SetPoint("TOP", b, "BOTTOM", 0, -6)
+        name:SetText(L[bk.label])
+        b.key = bk.key
+        b:SetScript("OnClick", function()
+            pendingBack = bk.key
+            refreshBacks()
+        end)
+        backButtons[k] = b
+    end
+end
+
 function OptionsPanel.create(parent)
     panel = CreateFrame("Frame", nil, parent)
     panel:SetAllPoints()
@@ -173,6 +217,7 @@ function OptionsPanel.create(parent)
     end
 
     createSwatches(-44 - #ITEMS * 32 - 4)
+    createBackChooser()
 
     -- Felt Vignette, under Background like the app's. Saved with the other boxes.
     vignetteBox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
@@ -201,6 +246,7 @@ function OptionsPanel.create(parent)
         for _, cb in ipairs(boxes) do s[cb.key] = cb:GetChecked() and true or false end
         s.felt = pendingFelt
         s.customFelt = { pendingCustom[1], pendingCustom[2], pendingCustom[3] }
+        s.cardBack = pendingBack
         panel:Hide()
         if OptionsPanel.onApply then OptionsPanel.onApply() end
     end)
@@ -217,7 +263,7 @@ function OptionsPanel.create(parent)
         OptionsPanel.pickerOpen = false
     end)
     OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, swatches = swatches,
-                           vignetteBox = vignetteBox,
+                           vignetteBox = vignetteBox, backButtons = backButtons,
                            feltName = function() return feltName:GetText() end }
 end
 
@@ -227,6 +273,8 @@ function OptionsPanel.open()
     pendingFelt = Felt.get(s.felt).key
     pendingCustom = Felt.customColor(s.customFelt)
     refreshSwatches()
+    pendingBack = ns.CardView.validBack(s.cardBack)
+    refreshBacks()
     panel:Show()
 end
 

@@ -1,7 +1,7 @@
 -- One card on screen, drawn like the app's HoneycombCardView: white card, big suit in
 -- the middle with its star rating, the four stats at the edges ("A" for 10), all
 -- colored by who owns the card (black = you, red = the opponent). Face-down cards show
--- the SoliBee back.
+-- the chosen card back (Options > Card Back: Rainbow Bee or SoliBee).
 local _, ns = ...
 local Board = ns.Board
 local CardView = {}
@@ -34,6 +34,30 @@ local function cardTexture(parent, layer, file, sublevel)
     return t
 end
 
+-- Card backs, in Options order. Rainbow Bee is the default for everyone (Leah's choice).
+CardView.BACKS = {
+    { key = "rainbow", label = "cardBackRainbow", file = "card_back_rainbow.tga" },
+    { key = "solibee", label = "cardBackSoliBee", file = "card_back.tga" },
+}
+CardView.DEFAULT_BACK = "rainbow"
+local backFiles = {}
+for _, bk in ipairs(CardView.BACKS) do backFiles[bk.key] = bk.file end
+local currentBack = CardView.DEFAULT_BACK
+local allBacks = setmetatable({}, { __mode = "k" })   -- every card's back texture
+
+-- A saved card back key, or the default if it's missing or unknown.
+function CardView.validBack(key) return backFiles[key] and key or CardView.DEFAULT_BACK end
+
+function CardView.backFile(key) return MEDIA .. backFiles[CardView.validBack(key)] end
+
+-- Shows card back `key` on every card, now and for cards made later.
+function CardView.setBack(key)
+    currentBack = CardView.validBack(key)
+    for t in pairs(allBacks) do t:SetTexture(CardView.backFile(currentBack)) end
+end
+
+function CardView.currentBack() return currentBack end
+
 local function statText(v)
     if v == 10 then return "A" end
     return tostring(v)
@@ -62,7 +86,8 @@ function CardView.create(parent, w, h)
     b.body = body
 
     b.face = cardTexture(body, "BACKGROUND", "card_face.tga")
-    b.back = cardTexture(body, "ARTWORK", "card_back.tga", 2)
+    b.back = cardTexture(body, "ARTWORK", backFiles[currentBack], 2)
+    allBacks[b.back] = true
 
     b.suit = body:CreateTexture(nil, "ARTWORK")
     -- Our suit pictures have an empty margin, so this is bigger than the app's 0.4 to

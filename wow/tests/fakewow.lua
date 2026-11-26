@@ -61,6 +61,8 @@ function Widget.SetOwner(o) o._lines = {} end
 function Widget.GetFrameLevel(o) return o._level or 1 end
 function Widget.SetFrameLevel(o, l) o._level = l end
 function Widget.SetColorTexture(o, r, g, b, a) o._color = { r, g, b, a or 1 } end
+function Widget.SetTexture(o, file) o._texture = file end
+function Widget.GetTexture(o) return o._texture end
 function Widget.SetFont(o, font, size, flags) o._font = { font, size, flags } end
 function Widget.GetFont(o)
     if o._font then return o._font[1], o._font[2], o._font[3] end
