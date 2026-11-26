@@ -238,6 +238,90 @@ do
     check(bee:IsShown(), "unticking brings the board bee back")
 end
 
+-- Background: swatches for the app's felts, Transparent and Custom; OK applies, Cancel
+-- doesn't; Transparent clears the felt and the window's dark fill and outlines the text.
+do
+    P = ns.OptionsPanel._test
+    local felt, status = UI._test.felt(), UI._test.statusTextWidget()
+    local function swatch(key)
+        for _, sw in ipairs(P.swatches) do if sw.key == key then return sw end end
+    end
+    local function near(c, r, g, b)
+        return math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6
+    end
+    check(#P.swatches == 7, "seven swatches")
+    check(Profile.settings().felt == "feltGreen" and near(felt._color, 0, 0.5, 0), "Felt Green to start")
+    ns.OptionsPanel.open()
+    check(P.feltName() == L.feltGreen and swatch("feltGreen").selected:IsShown(), "Felt Green is chosen")
+    -- Crimson, then Cancel: nothing changes.
+    swatch("crimson"):GetScript("OnClick")()
+    check(P.feltName() == L.feltCrimson and swatch("crimson").selected:IsShown()
+          and not swatch("feltGreen").selected:IsShown(), "Crimson is picked")
+    P.cancel:GetScript("OnClick")()
+    check(Profile.settings().felt == "feltGreen" and near(felt._color, 0, 0.5, 0), "Cancel keeps Felt Green")
+    -- Each colour on OK.
+    for _, f in ipairs(ns.Felt.LIST) do
+        if f.color then
+            ns.OptionsPanel.open()
+            swatch(f.key):GetScript("OnClick")()
+            P.ok:GetScript("OnClick")()
+            check(near(felt._color, f.color[1], f.color[2], f.color[3]) and felt:IsShown(), "felt " .. f.key)
+        end
+    end
+    -- Transparent: no felt, no dark window fill, outlined text; back to a colour undoes it.
+    ns.OptionsPanel.open()
+    swatch("transparent"):GetScript("OnClick")()
+    P.ok:GetScript("OnClick")()
+    check(not felt:IsShown(), "Transparent hides the felt")
+    check(not HoneycombFrame.Bg:IsShown() and not HoneycombFrame.Inset:IsShown(), "and the window's dark fill and inner panel")
+    check(not HoneycombFrame.InsetBg:IsShown() and not HoneycombFrame.InsetBorderTop:IsShown()
+          and not HoneycombFrameInsetBorderLeft:IsShown(), "and Forever's inner panel picture and lines")
+    check(select(3, status:GetFont()) == "OUTLINE", "text is outlined on Transparent")
+    ns.OptionsPanel.open()
+    swatch("royalBlue"):GetScript("OnClick")()
+    P.ok:GetScript("OnClick")()
+    check(felt:IsShown() and HoneycombFrame.Bg:IsShown() and HoneycombFrame.Inset:IsShown(), "fill and inner panel come back")
+    check(HoneycombFrame.InsetBg:IsShown() and HoneycombFrameInsetBorderLeft:IsShown(), "Forever's come back too")
+    check(select(3, status:GetFont()) == "", "outline goes away")
+    -- Custom: WoW's colour picker (Retail style), starting at the app's purple.
+    local picked
+    ColorPickerFrame = W.make("Frame")
+    ColorPickerFrame:Hide()
+    ColorPickerFrame.SetupColorPickerAndShow = function(self, info) picked = info; self:Show() end
+    ColorPickerFrame.GetColorRGB = function() return 0.2, 0.6, 0.9 end
+    ns.OptionsPanel.open()
+    swatch("custom"):GetScript("OnClick")()
+    check(picked and near({ picked.r, picked.g, picked.b }, 0.35, 0.15, 0.45), "picker starts at the app's purple")
+    picked.swatchFunc()
+    check(near(swatch("custom").fill._color, 0.2, 0.6, 0.9), "the Custom swatch shows the new colour")
+    picked.cancelFunc()
+    check(near(swatch("custom").fill._color, 0.35, 0.15, 0.45), "picker Cancel puts the colour back")
+    picked.swatchFunc()
+    P.ok:GetScript("OnClick")()
+    check(not ColorPickerFrame:IsShown(), "closing Options closes the picker")
+    check(Profile.settings().felt == "custom" and near(felt._color, 0.2, 0.6, 0.9), "Custom colour on OK")
+    -- Older clients: the picker's fields and ShowUIPanel. (A plain table: fake widgets
+    -- answer every capitalised method, so they'd look like the Retail picker.)
+    local shown = false
+    ColorPickerFrame = { Show = function() shown = true end, Hide = function() shown = false end,
+                         IsShown = function() return shown end, SetColorRGB = function() end,
+                         GetColorRGB = function() return 0.2, 0.6, 0.9 end }
+    ShowUIPanel = function(f) f:Show() end
+    ns.OptionsPanel.open()
+    swatch("custom"):GetScript("OnClick")()
+    check(ColorPickerFrame:IsShown() and ColorPickerFrame.func and ColorPickerFrame.cancelFunc, "older picker opens")
+    ColorPickerFrame.cancelFunc()
+    P.cancel:GetScript("OnClick")()
+    ColorPickerFrame, ShowUIPanel = nil, nil
+    -- A broken saved value falls back to Felt Green / the app's purple.
+    Profile.settings().felt, Profile.settings().customFelt = "plaid", "oops"
+    UI.applySettings()
+    check(near(felt._color, 0, 0.5, 0), "unknown felt shows Felt Green")
+    check(near(ns.Felt.color("custom", "oops"), 0.35, 0.15, 0.45), "broken custom colour shows purple")
+    Profile.settings().felt, Profile.settings().customFelt = "feltGreen", nil
+    UI.applySettings()
+end
+
 -- Bold numbers: both copies of each number always say and do the same.
 do
     local c = ns.CardView.create(UIParent, 72, 102)

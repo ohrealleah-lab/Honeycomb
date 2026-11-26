@@ -60,6 +60,12 @@ function Widget.AddLine(o, text) o._lines = o._lines or {}; o._lines[#o._lines +
 function Widget.SetOwner(o) o._lines = {} end
 function Widget.GetFrameLevel(o) return o._level or 1 end
 function Widget.SetFrameLevel(o, l) o._level = l end
+function Widget.SetColorTexture(o, r, g, b, a) o._color = { r, g, b, a or 1 } end
+function Widget.SetFont(o, font, size, flags) o._font = { font, size, flags } end
+function Widget.GetFont(o)
+    if o._font then return o._font[1], o._font[2], o._font[3] end
+    if o._kind == "FontString" then return "Fonts\\FRIZQT__.TTF", 14, "" end
+end
 function Widget.Play(o) o._playing = true; o._plays = (o._plays or 0) + 1 end
 function Widget.Stop(o) o._playing = false end
 
@@ -87,7 +93,17 @@ function W.install()
         local f = W.make(kind, parent)
         if name then _G[name] = f end
         -- Fields real templates provide.
-        if template == "BasicFrameTemplateWithInset" then f.TitleText = W.make("FontString", f) end
+        if template == "BasicFrameTemplateWithInset" then
+            f.TitleText = W.make("FontString", f)
+            f.Bg = W.make("Texture", f)
+            f.Inset = W.make("Frame", f)
+            f.Inset.Bg = W.make("Texture", f.Inset)
+            -- Forever's version puts the inner panel's picture and lines on the frame itself
+            -- (a global-named one too, to test both lookups).
+            f.InsetBg = W.make("Texture", f)
+            f.InsetBorderTop = W.make("Texture", f)
+            if name then _G[name .. "InsetBorderLeft"] = W.make("Texture", f) end
+        end
         return f
     end
     GetTime = function() return clock end

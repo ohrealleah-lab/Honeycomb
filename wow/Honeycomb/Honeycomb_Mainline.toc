@@ -29,6 +29,7 @@ UI\Sound.lua
 UI\CardView.lua
 UI\CardGrid.lua
 UI\Banner.lua
+UI\Felt.lua
 UI\RulesPanel.lua
 UI\DecksWindow.lua
 UI\OptionsPanel.lua

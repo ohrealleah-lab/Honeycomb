@@ -63,7 +63,8 @@ function Profile.load()
     db.settings = db.settings or {}
     local st = db.settings
     local defaults = { sound = true, noStressMode = false, honeyMode = true, manuallyDismissBanners = false,
-                       hideHintButton = false, hideBee = false }
+                       hideHintButton = false, hideBee = false,
+                       felt = "feltGreen" }   -- the background (UI/Felt.lua); customFelt = {r, g, b}
     for k, v in pairs(defaults) do if st[k] == nil then st[k] = v end end
 end
 

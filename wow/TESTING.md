@@ -71,6 +71,17 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
    no stealing), **Honey Mode** off (no gold glow or flavor banners), **Hide Hint Button**,
    **Hide the Bee** (no faint bee behind the board, Manage Decks and Stats).
 2. **View Stats** opens Honeycomb Stats. **Reset Stats** asks first.
+3. **Background:** in Options, a row of seven squares. Hover each: Felt Green, Crimson,
+   Royal Blue, Charcoal, Desert, Transparent (grey checkerboard), Custom Felt Color (+).
+   Click Crimson: a gold ring moves to it and its name shows. **Cancel**: the felt is still
+   green. Click Crimson again and **OK**: the felt is crimson. Try the other colours.
+4. **Transparent:** pick it and press OK. The felt and the window's dark fill go; the world
+   shows behind the cards. The border and title bar stay, and you can still drag the window.
+   "You", the opponent's name and "Your turn" have a dark outline. Pick a colour again:
+   the outline goes.
+5. **Custom:** click the + square. WoW's colour picker opens on a purple. Pick a colour: the
+   + square changes. Press the picker's **Cancel**: it goes back. Pick again, press the
+   picker's OK, then Options' **OK**: the felt is your colour. `/reload`: it stays.
 
 ## G. WoW life
 

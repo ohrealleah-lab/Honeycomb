@@ -1,4 +1,5 @@
--- The Honeycomb window: a standard WoW frame with the app's green felt inside, the
+-- The Honeycomb window: a standard WoW frame with the app's felt inside (Felt Green, or
+-- the Background chosen in Options), the
 -- rules bar on top, your hand on the left (2-2-1, like the app), the 3x3 board in the
 -- middle and the opponent's hand on the right. Play a card by clicking it then a cell,
 -- or by dragging it onto the board.
@@ -30,7 +31,6 @@ local CONTENT_H = HEADER_H + BOARD_H + FOOTER_H
 local HAND_LEFT = MARGIN
 local BOARD_LEFT = MARGIN + HAND_W + COL_GAP
 local OPP_LEFT = BOARD_LEFT + BOARD_W + COL_GAP
-local FELT = { 0.0, 0.5, 0.0 }   -- the app's Felt Green
 
 -- The app's timings (seconds).
 local T = {
@@ -45,6 +45,8 @@ local T = {
 UI.TIMING = T
 
 local frame, content
+local felt                   -- the background colour (Options > Background)
+local windowBacking = {}     -- the WoW frame's own dark fill, hidden for Transparent felt
 local cells, playerCards, opponentCards = {}, {}, {}
 local ghost, statusText, playerLabel, opponentLabel, mainButton, rulesButton, rulesBar
 local flyers = {}
@@ -933,9 +935,22 @@ local function create()
     content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", 6, -26)
     content:SetPoint("BOTTOMRIGHT", -6, 6)
-    local felt = content:CreateTexture(nil, "BACKGROUND")
+    felt = content:CreateTexture(nil, "BACKGROUND")
     felt:SetAllPoints()
-    felt:SetColorTexture(FELT[1], FELT[2], FELT[3])
+    -- The frame template's dark fill behind the felt (from BasicFrameTemplateWithInset):
+    -- the frame's own Bg and the inner marble panel with its thin inner line. Retail keeps
+    -- that panel in a child frame (Inset); Forever puts its picture and lines straight on
+    -- the window (InsetBg, InsetBorder...), as Leah's in-game check showed. Each piece is
+    -- looked up, so a client without one still works. The outer border and title bar stay.
+    local function backing(key)
+        local r = rawget(frame, key) or _G["HoneycombFrame" .. key]
+        if type(r) == "table" and r.SetShown then windowBacking[#windowBacking + 1] = r end
+    end
+    for _, key in ipairs({ "Bg", "Inset", "InsetBg", "InsetBorderTopLeft", "InsetBorderTopRight",
+                           "InsetBorderBottomLeft", "InsetBorderBottomRight", "InsetBorderTop",
+                           "InsetBorderBottom", "InsetBorderLeft", "InsetBorderRight" }) do
+        backing(key)
+    end
 
     -- Rules bar: a dark strip with the match's rules; hover for explanations.
     rulesBar = CreateFrame("Frame", nil, content)
@@ -1176,6 +1191,26 @@ function UI.onCombat(started)
     end
 end
 
+-- Background: the chosen felt colour, or Transparent: no felt and no dark window fill, so
+-- the game world shows behind the cards (border and title bar stay). On Transparent the
+-- words that sit straight on the felt get a dark outline so they read over the world.
+local function applyFelt()
+    local s = Profile.settings()
+    local c = ns.Felt.color(s.felt, s.customFelt)
+    local clear = c == nil
+    if clear then
+        felt:Hide()
+    else
+        felt:SetColorTexture(c[1], c[2], c[3])
+        felt:Show()
+    end
+    for _, t in ipairs(windowBacking) do t:SetShown(not clear) end
+    for _, fs in ipairs({ playerLabel, opponentLabel, statusText }) do
+        local font, size = fs:GetFont()
+        if font then fs:SetFont(font, size, clear and "OUTLINE" or "") end
+    end
+end
+
 -- Settings from the Options screen that change how things behave right away.
 function UI.applySettings()
     local s = Profile.settings()
@@ -1185,6 +1220,7 @@ function UI.applySettings()
     if boardBee then
         if s.hideBee then boardBee:Hide() else boardBee:Show() end
     end
+    if felt then applyFelt() end
     if DecksWindow.refresh then DecksWindow.refresh() end
     UI.refresh()
 end
@@ -1227,6 +1263,8 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              postGame = function() return postGame end,
              flyers = flyers,
              boardBee = function() return boardBee end,
+             felt = function() return felt end,
+             statusTextWidget = function() return statusText end,
              hintButton = function() return hintButton end,
              undoButton = function() return undoButton end,
              mainButton = function() return mainButton end,

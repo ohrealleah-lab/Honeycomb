@@ -1,9 +1,9 @@
 -- The Options screen (the app's HoneycombOptionsView): Sound Effects, No Stress Mode,
--- Honey Mode, Hide Hint Button, Manually Dismiss Banners, Hide the Bee, and View Stats.
--- OK saves; Cancel throws the changes away. No Stress Mode takes effect from the next
--- match (the app locks it for the match in progress).
+-- Honey Mode, Hide Hint Button, Manually Dismiss Banners, Hide the Bee, Background, and
+-- View Stats. OK saves; Cancel throws the changes away. No Stress Mode takes effect from
+-- the next match (the app locks it for the match in progress).
 local _, ns = ...
-local L, Profile = ns.L, ns.Profile
+local L, Profile, Felt = ns.L, ns.Profile, ns.Felt
 local OptionsPanel = {}
 ns.OptionsPanel = OptionsPanel
 
@@ -19,6 +19,117 @@ local ITEMS = {
 local panel, boxes
 OptionsPanel.onApply = nil     -- the main window applies the settings
 OptionsPanel.onViewStats = nil
+
+---------------------------------------------------------------------------
+-- Background: a row of swatches (Leah's choice over a dropdown, which differs between
+-- Forever and Retail). The choice waits for OK like the other options; the Options
+-- screen covers the board, so the felt changes when Options closes.
+---------------------------------------------------------------------------
+local swatches, feltName
+local pendingFelt, pendingCustom
+local SWATCH = 22
+
+local function refreshSwatches()
+    for _, sw in ipairs(swatches) do
+        if sw.selected then sw.selected:SetShown(sw.key == pendingFelt) end
+        if sw.key == "custom" then
+            sw.fill:SetColorTexture(pendingCustom[1], pendingCustom[2], pendingCustom[3])
+        end
+    end
+    feltName:SetText(L[Felt.get(pendingFelt).label])
+end
+
+-- WoW's own colour picker for Custom. Retail has SetupColorPickerAndShow; older clients
+-- set the picker's fields and show it.
+local function openColorPicker()
+    local picker = ColorPickerFrame
+    if not picker then return end
+    local start = { pendingCustom[1], pendingCustom[2], pendingCustom[3] }
+    local function changed()
+        if not panel:IsShown() then return end
+        local r, g, b = picker:GetColorRGB()
+        pendingCustom = Felt.customColor({ r, g, b })
+        refreshSwatches()
+    end
+    local function cancelled()
+        if not panel:IsShown() then return end
+        pendingCustom = start
+        refreshSwatches()
+    end
+    if picker.SetupColorPickerAndShow then
+        picker:SetupColorPickerAndShow({ r = start[1], g = start[2], b = start[3], hasOpacity = false,
+                                         swatchFunc = changed, cancelFunc = cancelled })
+    else
+        picker:Hide()
+        picker.hasOpacity = false
+        picker.func, picker.opacityFunc, picker.cancelFunc = changed, nil, cancelled
+        picker.previousValues = start
+        picker:SetColorRGB(start[1], start[2], start[3])
+        ShowUIPanel(picker)
+    end
+    OptionsPanel.pickerOpen = true
+end
+
+local function createSwatches(y)
+    local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", 30, y)
+    label:SetText(L.backgroundLabel)
+
+    swatches = {}
+    local prev
+    for k, f in ipairs(Felt.LIST) do
+        local sw = CreateFrame("Button", nil, panel)
+        sw:SetSize(SWATCH, SWATCH)
+        if prev then sw:SetPoint("LEFT", prev, "RIGHT", 6, 0)
+        else sw:SetPoint("LEFT", label, "RIGHT", 12, 0) end
+        -- Gold ring when chosen, a dark edge, then the colour.
+        sw.selected = sw:CreateTexture(nil, "BACKGROUND")
+        sw.selected:SetPoint("TOPLEFT", -2, 2)
+        sw.selected:SetPoint("BOTTOMRIGHT", 2, -2)
+        sw.selected:SetColorTexture(1, 0.82, 0)
+        local edge = sw:CreateTexture(nil, "BORDER")
+        edge:SetAllPoints()
+        edge:SetColorTexture(0, 0, 0)
+        if f.key == "transparent" then
+            -- A grey checkerboard, the usual sign for "see-through".
+            local half = (SWATCH - 2) / 2
+            for q = 0, 3 do
+                local t = sw:CreateTexture(nil, "ARTWORK")
+                t:SetSize(half, half)
+                t:SetPoint("TOPLEFT", 1 + (q % 2) * half, -1 - math.floor(q / 2) * half)
+                local v = (q == 0 or q == 3) and 0.85 or 0.55
+                t:SetColorTexture(v, v, v)
+            end
+        else
+            sw.fill = sw:CreateTexture(nil, "ARTWORK")
+            sw.fill:SetPoint("TOPLEFT", 1, -1)
+            sw.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+            if f.color then sw.fill:SetColorTexture(f.color[1], f.color[2], f.color[3]) end
+        end
+        if f.key == "custom" then
+            local plus = sw:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            plus:SetPoint("CENTER", 0, 1)
+            plus:SetText("+")
+        end
+        sw.key = f.key
+        sw:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(L[f.label], 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        sw:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        sw:SetScript("OnClick", function()
+            pendingFelt = f.key
+            refreshSwatches()
+            if f.key == "custom" then openColorPicker() end
+        end)
+        swatches[k] = sw
+        prev = sw
+    end
+
+    feltName = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    feltName:SetPoint("LEFT", prev, "RIGHT", 12, 0)
+end
 
 function OptionsPanel.create(parent)
     panel = CreateFrame("Frame", nil, parent)
@@ -55,9 +166,11 @@ function OptionsPanel.create(parent)
         boxes[k] = cb
     end
 
+    createSwatches(-44 - #ITEMS * 32 - 4)
+
     local stats = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     stats:SetSize(120, 24)
-    stats:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 10)
+    stats:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 46)
     stats:SetText(L.viewStats)
     stats:SetScript("OnClick", function()
         if OptionsPanel.onViewStats then OptionsPanel.onViewStats() end
@@ -70,6 +183,8 @@ function OptionsPanel.create(parent)
     ok:SetScript("OnClick", function()
         local s = Profile.settings()
         for _, cb in ipairs(boxes) do s[cb.key] = cb:GetChecked() and true or false end
+        s.felt = pendingFelt
+        s.customFelt = { pendingCustom[1], pendingCustom[2], pendingCustom[3] }
         panel:Hide()
         if OptionsPanel.onApply then OptionsPanel.onApply() end
     end)
@@ -78,12 +193,23 @@ function OptionsPanel.create(parent)
     cancel:SetPoint("RIGHT", ok, "LEFT", -8, 0)
     cancel:SetText(L.cancel)
     cancel:SetScript("OnClick", function() panel:Hide() end)
-    OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats }
+    -- Options closing (OK, Cancel, Escape, combat) closes our colour picker too.
+    panel:SetScript("OnHide", function()
+        if OptionsPanel.pickerOpen and ColorPickerFrame and ColorPickerFrame:IsShown() then
+            ColorPickerFrame:Hide()
+        end
+        OptionsPanel.pickerOpen = false
+    end)
+    OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, swatches = swatches,
+                           feltName = function() return feltName:GetText() end }
 end
 
 function OptionsPanel.open()
     local s = Profile.settings()
     for _, cb in ipairs(boxes) do cb:SetChecked(s[cb.key]) end
+    pendingFelt = Felt.get(s.felt).key
+    pendingCustom = Felt.customColor(s.customFelt)
+    refreshSwatches()
     panel:Show()
 end
 
