@@ -83,7 +83,7 @@ Started 2026-11-25 with Leah.
 - Text: since every platform will use it, "Change Deck" (Spanish "Cambiar mazo") goes into
   the shared `tools/Honeycomb_Localization.xlsx`, not WoW's hand-written Spanish lines.
 
-### 7. One addon, more games: a game picker (groundwork built overnight 2026-11-25, not tested in game yet)
+### 7. One addon, more games: a game picker (✅ done 2026-11-25, tested in game by Leah)
 - **Built so far:** `UI/Games.lua` (games, tabs, switching, saving on logout) and
   `Game/Resume.lua` (Honeycomb's match as plain saved data). The window has a shared "stage"
   (felt, vignette, Options) with each game's panel on it. Tabs show once there are two games.
@@ -115,7 +115,7 @@ Started 2026-11-25 with Leah.
     and Nunito (a bold copy ships for the card numbers) from Google's font repository, with
     their OFL licences.
 
-### 8. Solitaire (Klondike) (built overnight 2026-11-26, not tested in game yet)
+### 8. Solitaire (Klondike) (✅ done 2026-11-26, tested in game by Leah)
 - **Built as:** `Game/Klondike.lua` (rules, scoring, Vegas, undo, stuck, autocomplete, hints,
   saving; a port of `GameViewModel.swift`), `UI/SolitairePanel.lua` (the screen) and
   `UI/PlayingCard.lua` (cards drawn like the Mac's `CardView`: corner rank + suit pictures in
@@ -154,7 +154,7 @@ Started 2026-11-25 with Leah.
   each login or `/reload`), "no moves left" timing, win streaks, and asking "Start a new game?"
   before a setting change deals a new game mid-game.
 
-### 9. Beecell (Freecell) (built overnight 2026-11-26, not tested in game yet)
+### 9. Beecell (Freecell) (✅ done 2026-11-26, tested in game by Leah)
 - **Built as:** `Game/Beecell.lua` (a port of `BeecellViewModel.swift`, 1 deck: supermove
   limit, +10 up / -15 back down never below 0, safe autocomplete, stuck, hints, saving) and
   `UI/BeecellPanel.lua`. Four free cells and four foundations on top, eight columns of
@@ -169,7 +169,7 @@ Started 2026-11-25 with Leah.
 - **1 deck only.** The Mac's 2-deck Beecell is not coming to WoW.
 - Otherwise follows the Mac's Beecell (`shared/Beecell/` + `mac/src/Beecell/`).
 
-### 10. Cards look like the Mac's (built overnight 2026-11-25, not tested in game yet)
+### 10. Cards look like the Mac's (✅ done 2026-11-25, tested in game by Leah)
 - **Built as:** Nunito ExtraBold (800) packed in `Media/Fonts/` with its OFL licence, one copy
   per number (no more drawing twice). Suits from Noto Sans Symbols 2 (`tools/fonts/`, not
   shipped), fitted by width like the Mac: 40% of the card wide, pictures 1:2 so the diamond
@@ -265,7 +265,7 @@ Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't pl
 ## Fixes
 
 From code review 2 (`docs/wow-addon-code-review-2.md`). **Approved by Leah (2026-11-25) to fix
-overnight, before Solitaire. Fixed overnight, not tested in game yet:**
+overnight, before Solitaire. Fixed overnight, tested in game by Leah:**
 - **#1 (bug):** the result box closed with its X comes back when Manage Decks opens or closes.
   Fix: the X also clears `postGameWanted`.
 - **#2 (bug):** after Manage Decks (e.g. Start Over) the result box's message and Steal button
@@ -282,7 +282,7 @@ overnight, before Solitaire. Fixed overnight, not tested in game yet:**
   fixes. Still needs splitting before feature 11: review 3, #7.)
 
 From code review 3 (`docs/wow-addon-code-review-3.md`). **Approved by Leah (2026-11-26).
-Fixed 2026-11-26, not tested in game yet** (each has a test in `make test`):
+Fixed 2026-11-26, tested in game by Leah** (each has a test in `make test`):
 - **#1 (bug):** Hint skipped the best move after it had been used once (Solitaire and
   Beecell). Fix: like the Mac, Hint steps to the next move only while one is still showing;
   otherwise it starts again from the best.
@@ -298,7 +298,7 @@ Fixed 2026-11-26, not tested in game yet** (each has a test in `make test`):
   tick. Fix: drawn in the screen refresh, like Beecell.
 - **#5 (bug):** review 2 #7 finished: Options' OK redraws the result box, so Change Deck
   follows No Stress Mode at once.
-- **Before the in-game pass (Leah, 2026-11-26), also fixed, not tested in game yet:**
+- **Before the in-game pass (Leah, 2026-11-26), also fixed, tested in game by Leah:**
   - **#6 (risk):** dragging could leave a card stuck on the cursor if WoW ended the drag when
     the screen refresh hid the card. Fix: the refresh never hides a card it's drawing, and a
     drag drops by itself as soon as the mouse button is up (Solitaire and Beecell).
