@@ -175,7 +175,20 @@ Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't pl
 
 ## Fixes
 
-None yet.
+From code review 2 (`docs/wow-addon-code-review-2.md`). **Approved by Leah (2026-11-25) to fix
+overnight, before Solitaire:**
+- **#1 (bug):** the result box closed with its X comes back when Manage Decks opens or closes.
+  Fix: the X also clears `postGameWanted`.
+- **#2 (bug):** after Manage Decks (e.g. Start Over) the result box's message and Steal button
+  are out of date. Fix: rebuild the box (`showPostGame`) when Manage Decks closes.
+- **#4:** the rules bar only limits its text width when the text is too long (no "..." from
+  measuring at some UI scales).
+- **#6:** using the colour picker picks Custom (`pendingFelt = "custom"` in `changed()`).
+- **#7 (Leah's call):** Change Deck follows the **current** No Stress Mode setting, not the
+  finished match's.
+- **#8:** closing Options only hides the colour picker if it still has our callbacks.
+- #5 and #10 are gone with feature 10 (one bold number per side). #3 (upvalues) was handled by
+  moving window building into helpers; keep an eye on it. #9 and #11 are left for later.
 
 ## Notes
 
