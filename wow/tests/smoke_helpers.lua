@@ -238,6 +238,19 @@ do
     check(bee:IsShown(), "unticking brings the board bee back")
 end
 
+-- Bold numbers: both copies of each number always say and do the same.
+do
+    local c = ns.CardView.create(UIParent, 72, 102)
+    c:SetCard({ stats = { 7, 8, 5, 10 }, stars = 3, suit = "D" }, ns.Board.PLAYER, false)
+    for dir = 1, 4 do
+        check(c.boldNums[dir]:GetText() == c.nums[dir]:GetText() and c.nums[dir]:GetText() ~= nil,
+              "bold copy has the same number")
+        check(c.boldNums[dir]:IsShown() and c.nums[dir]:IsShown(), "both copies show")
+    end
+    c:SetCard(c.data, ns.Board.PLAYER, true)
+    check(not c.nums[1]:IsShown() and not c.boldNums[1]:IsShown(), "face down hides both")
+end
+
 -- Stats window: rows, and Reset Stats asks first.
 do
     P = ns.OptionsPanel._test

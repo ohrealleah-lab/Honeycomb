@@ -65,7 +65,9 @@ function CardView.create(parent, w, h)
     b.back = cardTexture(body, "ARTWORK", "card_back.tga", 2)
 
     b.suit = body:CreateTexture(nil, "ARTWORK")
-    local suitSize = w * 0.4
+    -- Our suit pictures have an empty margin, so this is bigger than the app's 0.4 to
+    -- draw a suit about as big as the Mac's, with room for its stars.
+    local suitSize = w * 0.53
     b.suit:SetSize(suitSize, suitSize)
     b.suit:SetPoint("CENTER")
 
@@ -83,17 +85,22 @@ function CardView.create(parent, w, h)
     -- Tiny cards (saved-deck previews) skip the numbers: they'd be unreadable.
     b.compact = w < 40
     local fontSize = math.max(10, math.floor(w * 0.2))
-    local pad = math.floor(w * 0.06)
-    b.nums = {}
+    -- Set in from the edges like the Mac's.
+    local pad, sidePad = w * 0.09, w * 0.104
+    b.nums, b.boldNums = {}, {}
     local anchors = {
-        { "TOP", 0, -pad }, { "RIGHT", -pad - 1, 0 }, { "BOTTOM", 0, pad }, { "LEFT", pad + 1, 0 },
+        { "TOP", 0, -pad }, { "RIGHT", -sidePad, 0 }, { "BOTTOM", 0, pad }, { "LEFT", sidePad, 0 },
     }
-    for dir = 1, 4 do
+    -- WoW has no bold form of this font: each number is drawn twice, a hair apart.
+    local function number(a, dx)
         local fs = body:CreateFontString(nil, "OVERLAY")
         fs:SetFont(FONT, fontSize, "")
-        local a = anchors[dir]
-        fs:SetPoint(a[1], body, a[1], a[2], a[3])
-        b.nums[dir] = fs
+        fs:SetPoint(a[1], body, a[1], a[2] + dx, a[3])
+        return fs
+    end
+    for dir = 1, 4 do
+        b.nums[dir] = number(anchors[dir], -0.3)
+        b.boldNums[dir] = number(anchors[dir], 0.3)
     end
 
     -- Pollination/Smoked Out modifier ("+1"), top right, in the owner's color.
@@ -114,6 +121,7 @@ function CardView.create(parent, w, h)
     b.details = { b.suit, b.modText }
     for _, s in ipairs(b.stars) do b.details[#b.details + 1] = s end
     for _, fs in ipairs(b.nums) do b.details[#b.details + 1] = fs end
+    for _, fs in ipairs(b.boldNums) do b.details[#b.details + 1] = fs end
 
     -- Capture pop: the card that captured grows to 1.2x for about a second (the app's
     -- triggerRulePop: 0.2 s up, back down at 1.0 s).
@@ -188,6 +196,11 @@ function CardView.pop(b)
     b.popAnim:Play()
 end
 
+-- Both copies of the number on side `dir`.
+local function numberCopies(b, dir)
+    return { b.nums[dir], b.boldNums[dir] }
+end
+
 -- data = card data or nil (hides the card); owner = Board.PLAYER/OPPONENT;
 -- faceDown = show the back; mod = Pollination/Smoked Out modifier (stage 4 shows it).
 function CardView.setCard(b, data, owner, faceDown, mod)
@@ -203,7 +216,9 @@ function CardView.setCard(b, data, owner, faceDown, mod)
         b.back:Show()
         b.suit:Hide()
         for _, s in ipairs(b.stars) do s:Hide() end
-        for _, fs in ipairs(b.nums) do fs:Hide() end
+        for dir = 1, 4 do
+            for _, fs in ipairs(numberCopies(b, dir)) do fs:Hide() end
+        end
         b.modText:Hide()
         return
     end
@@ -221,10 +236,11 @@ function CardView.setCard(b, data, owner, faceDown, mod)
     for dir = 1, 4 do
         local v = data.stats[dir] + mod
         if v > 10 then v = 10 elseif v < 1 then v = 1 end
-        local fs = b.nums[dir]
-        fs:SetText(statText(v))
-        fs:SetTextColor(color[1], color[2], color[3])
-        if b.compact then fs:Hide() else fs:Show() end
+        for _, fs in ipairs(numberCopies(b, dir)) do
+            fs:SetText(statText(v))
+            fs:SetTextColor(color[1], color[2], color[3])
+            if b.compact then fs:Hide() else fs:Show() end
+        end
     end
     if mod ~= 0 then
         b.modText:SetText(mod > 0 and ("+" .. mod) or tostring(mod))
@@ -266,7 +282,7 @@ function CardView.highlightStats(b, dirs)
         local on = false
         for _, d in ipairs(dirs or {}) do if d == dir then on = true end end
         local c = on and GOLD or b.color
-        b.nums[dir]:SetTextColor(c[1], c[2], c[3])
+        for _, fs in ipairs(numberCopies(b, dir)) do fs:SetTextColor(c[1], c[2], c[3]) end
     end
 end
 

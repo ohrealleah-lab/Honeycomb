@@ -1,4 +1,4 @@
--- Start-up: load saved data; the ways to open the window (/honeycomb and WoW's addon
+-- Start-up: load saved data; the ways to open the window (/honeycomb or /hcb, and WoW's addon
 -- menu); and the WoW-life rules (Leah's decisions): the game hides and pauses when combat
 -- starts and comes back when it ends, and it pops up when a flight starts.
 local addonName, ns = ...
@@ -116,6 +116,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
 end)
 
 SLASH_HONEYCOMB1 = "/honeycomb"
+SLASH_HONEYCOMB2 = "/hcb"
 SlashCmdList.HONEYCOMB = function() toggle() end
 
 -- Named in the TOC's AddonCompartmentFunc: WoW's addon menu button calls it.

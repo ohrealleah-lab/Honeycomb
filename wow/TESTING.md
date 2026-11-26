@@ -6,7 +6,7 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
 
 ## A. Opening and the first match
 
-1. Type `/honeycomb`. The Honeycomb window opens with green felt, a "Rules:" strip on top,
+1. Type `/honeycomb` or `/hcb`. The Honeycomb window opens with green felt, a "Rules:" strip on top,
    an empty board, "Press Start Match to play." and a row of buttons at the bottom.
    A welcome or time-of-day banner shows over the board for about 3 seconds.
 2. Press Escape: it closes. Open it again from **WoW's addon menu** (the addon button

@@ -25,7 +25,8 @@ local opts = HoneycombDB.options
 assert(opts.difficulty == "medium" and not opts.forceNormalMode, "default options")
 opts.forceNormalMode = true
 
--- /honeycomb opens the window; Escape can close it.
+-- /honeycomb (or /hcb) opens the window; Escape can close it.
+assert(SLASH_HONEYCOMB1 == "/honeycomb" and SLASH_HONEYCOMB2 == "/hcb", "both slash commands")
 SlashCmdList.HONEYCOMB("")
 assert(HoneycombFrame:IsShown(), "/honeycomb should open the window")
 local escapable = false

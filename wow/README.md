@@ -52,6 +52,6 @@ WoW's Lua, so real timings only come from the game.
 
 ## In game
 
-`/honeycomb`, or the Honeycomb entry in WoW's addon menu, opens and closes the window.
+`/honeycomb` or `/hcb`, or the Honeycomb entry in WoW's addon menu, opens and closes the window.
 Escape closes it, and you can drag it by its title bar. Saved data lives in
 `WTF/Account/<account>/SavedVariables/Honeycomb.lua` inside each flavor's folder.
