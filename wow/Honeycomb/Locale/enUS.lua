@@ -99,6 +99,7 @@ ns.L = {
     feltDesert = "Desert",
     feltTransparent = "Transparent",
     feltCustomColor = "Custom Felt Color",
+    feltVignetteToggle = "Felt Vignette",
     honeycombStatistics = "Honeycomb Stats",
     gamesPlayed = "Games Played",
     statMatchesWon = "Matches Won",

@@ -1,6 +1,6 @@
 -- The Options screen (the app's HoneycombOptionsView): Sound Effects, No Stress Mode,
--- Honey Mode, Hide Hint Button, Manually Dismiss Banners, Hide the Bee, Background, and
--- View Stats. OK saves; Cancel throws the changes away. No Stress Mode takes effect from
+-- Honey Mode, Hide Hint Button, Manually Dismiss Banners, Hide the Bee, Background, Felt
+-- Vignette, and View Stats. OK saves; Cancel throws the changes away. No Stress Mode takes effect from
 -- the next match (the app locks it for the match in progress).
 local _, ns = ...
 local L, Profile, Felt = ns.L, ns.Profile, ns.Felt
@@ -26,6 +26,7 @@ OptionsPanel.onViewStats = nil
 -- screen covers the board, so the felt changes when Options closes.
 ---------------------------------------------------------------------------
 local swatches, feltName
+local vignetteBox, vignetteText
 local pendingFelt, pendingCustom
 local SWATCH = 22
 
@@ -37,6 +38,11 @@ local function refreshSwatches()
         end
     end
     feltName:SetText(L[Felt.get(pendingFelt).label])
+    -- Felt Vignette greys out while Transparent is picked (Leah's choice): there's no felt
+    -- to darken. It keeps its tick for when a colour is picked again.
+    local usable = pendingFelt ~= "transparent"
+    vignetteBox:SetEnabled(usable)
+    if usable then vignetteText:SetTextColor(1, 1, 1) else vignetteText:SetTextColor(0.5, 0.5, 0.5) end
 end
 
 -- WoW's own colour picker for Custom. Retail has SetupColorPickerAndShow; older clients
@@ -168,9 +174,19 @@ function OptionsPanel.create(parent)
 
     createSwatches(-44 - #ITEMS * 32 - 4)
 
+    -- Felt Vignette, under Background like the app's. Saved with the other boxes.
+    vignetteBox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    vignetteBox:SetSize(26, 26)
+    vignetteBox:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 32)
+    vignetteText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    vignetteText:SetPoint("LEFT", vignetteBox, "RIGHT", 6, 0)
+    vignetteText:SetText(L.feltVignetteToggle)
+    vignetteBox.key = "feltVignette"
+    boxes[#boxes + 1] = vignetteBox
+
     local stats = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     stats:SetSize(120, 24)
-    stats:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 46)
+    stats:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 74)
     stats:SetText(L.viewStats)
     stats:SetScript("OnClick", function()
         if OptionsPanel.onViewStats then OptionsPanel.onViewStats() end
@@ -201,6 +217,7 @@ function OptionsPanel.create(parent)
         OptionsPanel.pickerOpen = false
     end)
     OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, swatches = swatches,
+                           vignetteBox = vignetteBox,
                            feltName = function() return feltName:GetText() end }
 end
 

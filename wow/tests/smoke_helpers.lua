@@ -322,6 +322,40 @@ do
     UI.applySettings()
 end
 
+-- Felt Vignette: on by default like the app; the switch hides it on OK; never on
+-- Transparent, where the switch greys out but keeps its tick.
+do
+    P = ns.OptionsPanel._test
+    local v, box = UI._test.vignette(), P.vignetteBox
+    local function swatch(key)
+        for _, sw in ipairs(P.swatches) do if sw.key == key then return sw end end
+    end
+    check(Profile.settings().feltVignette == true and v:IsShown(), "vignette on by default")
+    ns.OptionsPanel.open()
+    check(box:GetChecked() and box:IsEnabled(), "switch ticked and usable")
+    box:SetChecked(false)
+    P.cancel:GetScript("OnClick")()
+    check(v:IsShown() and Profile.settings().feltVignette, "Cancel keeps it on")
+    ns.OptionsPanel.open()
+    box:SetChecked(false)
+    P.ok:GetScript("OnClick")()
+    check(not v:IsShown() and Profile.settings().feltVignette == false, "OK turns it off")
+    ns.OptionsPanel.open()
+    box:SetChecked(true)
+    swatch("transparent"):GetScript("OnClick")()
+    check(not box:IsEnabled() and box:GetChecked(), "greyed out on Transparent, tick kept")
+    P.ok:GetScript("OnClick")()
+    check(not v:IsShown() and Profile.settings().feltVignette == true, "no vignette on Transparent")
+    ns.OptionsPanel.open()
+    check(not box:IsEnabled(), "still greyed when Options reopens on Transparent")
+    swatch("desert"):GetScript("OnClick")()
+    check(box:IsEnabled(), "usable again after picking a colour")
+    P.ok:GetScript("OnClick")()
+    check(v:IsShown(), "vignette comes back with a colour")
+    Profile.settings().felt = "feltGreen"
+    UI.applySettings()
+end
+
 -- Bold numbers: both copies of each number always say and do the same.
 do
     local c = ns.CardView.create(UIParent, 72, 102)

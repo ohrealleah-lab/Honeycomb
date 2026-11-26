@@ -210,8 +210,32 @@ def icon():
     return img.resize((size, size), Image.LANCZOS)
 
 
+def vignette():
+    """Felt Vignette: the app's FeltVignetteView, a radial gradient from clear to 45% black
+    (startRadius 100, endRadius 680 in a Mac window about 1100 x 750). Scaled to the WoW
+    window's 600 x 430 felt and drawn in its shape, so it stays round when stretched over
+    the felt."""
+    import math
+    size, felt_w, felt_h = 512, 600.0, 430.0
+    mac_half_diag = math.hypot(550, 375)
+    half_diag = math.hypot(felt_w / 2, felt_h / 2)
+    start = 100 / mac_half_diag * half_diag
+    end = 680 / mac_half_diag * half_diag
+    img = Image.new("RGBA", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            dx = (x + 0.5) / size * felt_w - felt_w / 2
+            dy = (y + 0.5) / size * felt_h - felt_h / 2
+            t = (math.hypot(dx, dy) - start) / (end - start)
+            t = max(0.0, min(1.0, t))
+            px[x, y] = (0, 0, 0, int(round(0.45 * t * 255)))
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    save(vignette(), "felt_vignette.tga")
     save(card_face(), "card_face.tga")
     save(card_mask(), "card_mask.tga")
     save(card_ring(10), "card_ring.tga")

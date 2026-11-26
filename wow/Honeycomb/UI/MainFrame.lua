@@ -46,6 +46,7 @@ UI.TIMING = T
 
 local frame, content
 local felt                   -- the background colour (Options > Background)
+local vignette               -- Felt Vignette: soft dark edges over the felt
 local windowBacking = {}     -- the WoW frame's own dark fill, hidden for Transparent felt
 local cells, playerCards, opponentCards = {}, {}, {}
 local ghost, statusText, playerLabel, opponentLabel, mainButton, rulesButton, rulesBar
@@ -937,6 +938,10 @@ local function create()
     content:SetPoint("BOTTOMRIGHT", -6, 6)
     felt = content:CreateTexture(nil, "BACKGROUND")
     felt:SetAllPoints()
+    -- The app's FeltVignetteView: just above the felt, under the board bee, slots and cards.
+    vignette = content:CreateTexture(nil, "BACKGROUND", nil, 1)
+    vignette:SetAllPoints()
+    vignette:SetTexture(CardView.MEDIA .. "felt_vignette.tga")
     -- The frame template's dark fill behind the felt (from BasicFrameTemplateWithInset):
     -- the frame's own Bg and the inner marble panel with its thin inner line. Retail keeps
     -- that panel in a child frame (Inset); Forever puts its picture and lines straight on
@@ -1205,6 +1210,8 @@ local function applyFelt()
         felt:Show()
     end
     for _, t in ipairs(windowBacking) do t:SetShown(not clear) end
+    -- Like the app: never on Transparent (nothing to darken, Leah 2026-11-25).
+    vignette:SetShown(s.feltVignette and not clear)
     for _, fs in ipairs({ playerLabel, opponentLabel, statusText }) do
         local font, size = fs:GetFont()
         if font then fs:SetFont(font, size, clear and "OUTLINE" or "") end
@@ -1265,6 +1272,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              boardBee = function() return boardBee end,
              felt = function() return felt end,
              statusTextWidget = function() return statusText end,
+             vignette = function() return vignette end,
              hintButton = function() return hintButton end,
              undoButton = function() return undoButton end,
              mainButton = function() return mainButton end,
