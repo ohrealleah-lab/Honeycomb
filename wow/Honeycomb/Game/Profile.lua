@@ -52,6 +52,7 @@ function Profile.load()
     db.activeDeck = db.activeDeck or 1
     db.favorites = db.favorites or {}
     db.window = db.window or {}
+    db.resume = db.resume or {}   -- unfinished games by game key (Games.saveAll / Resume.lua)
     -- Match options from the Rules screen (the app's HoneycombOptions).
     db.options = db.options or {}
     local o = db.options

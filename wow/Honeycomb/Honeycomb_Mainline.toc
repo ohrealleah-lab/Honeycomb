@@ -23,6 +23,7 @@ Game\BannerCatalog.lua
 Game\Rules.lua
 Game\Match.lua
 Game\Session.lua
+Game\Resume.lua
 Game\MatchBanners.lua
 Game\AIRunner.lua
 UI\Sound.lua
@@ -34,5 +35,6 @@ UI\RulesPanel.lua
 UI\DecksWindow.lua
 UI\OptionsPanel.lua
 UI\StatsWindow.lua
+UI\Games.lua
 UI\MainFrame.lua
 Honeycomb.lua

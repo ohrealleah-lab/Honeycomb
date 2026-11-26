@@ -1,6 +1,7 @@
 -- Start-up: load saved data; the ways to open the window (/honeycomb or /hcb, and WoW's addon
 -- menu); and the WoW-life rules (Leah's decisions): the game hides and pauses when combat
--- starts and comes back when it ends, and it pops up when a flight starts.
+-- starts and comes back when it ends, and it pops up when a flight starts. Unfinished games
+-- are saved on logout or /reload and come back next time.
 local addonName, ns = ...
 local L = ns.L
 
@@ -86,6 +87,7 @@ events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_CONTROL_GAINED")
+events:RegisterEvent("PLAYER_LOGOUT")   -- also fires on /reload, just before saving
 if events.RegisterUnitEvent then
     events:RegisterUnitEvent("UNIT_FLAGS", "player")
 else
@@ -112,6 +114,9 @@ events:SetScript("OnEvent", function(self, event, arg1)
         end
     elseif event == "PLAYER_CONTROL_GAINED" then
         if onTaxi and readTaxi() == false then onTaxi = false end
+    elseif event == "PLAYER_LOGOUT" then
+        -- Unfinished games come back next time (Leah, 2026-11-25).
+        ns.Games.saveAll()
     end
 end)
 

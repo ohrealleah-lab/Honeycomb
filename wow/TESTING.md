@@ -103,6 +103,18 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
    inside the suit (3 fit across the diamond). Check the hearts in text (Rules, banners) and
    the little red favourite heart in Manage Decks still look right.
 
+## F2. Games and picking up where you left off (feature 7)
+
+1. Start a match and play two or three cards. Type `/reload`, then `/hcb`. The same match is
+   there: same board, same hands, same rules and score. If it was the computer's turn, it
+   carries on with its move.
+2. Do the same, but `/reload` right after you placed a card (while cards are still flipping):
+   the match comes back at the start of that turn.
+3. Close the window with Escape while the computer is thinking: it waits. Open it again and
+   it carries on.
+4. Finish a match, `/reload`: no old match comes back (a finished match isn't kept).
+5. Tabs for switching games appear once Solitaire and Beecell are in (features 8 and 9).
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

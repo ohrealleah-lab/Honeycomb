@@ -322,6 +322,76 @@ do
     UI.applySettings()
 end
 
+-- Games (feature 7): a tab per game; the game you leave waits, paused; an unfinished
+-- Honeycomb match is saved on logout/reload and comes back the same.
+do
+    local Games, Resume, AIRunner = ns.Games, ns.Resume, ns.AIRunner
+    check(Games.byKey.honeycomb and Games.byKey.honeycomb.panel, "Honeycomb is a game")
+    if #Games.list >= 2 then
+        check(Games.tabs[1]:GetText() == L.title, "the first tab says Honeycomb")
+    else
+        check(#Games.tabs == 0, "no tabs while Honeycomb is the only game")
+    end
+    check(Games.currentKey() == "honeycomb" and HoneycombDB.lastGame == "honeycomb", "Honeycomb is showing")
+    -- Switching away pauses Honeycomb; coming back carries on.
+    local panel = Games.byKey.honeycomb.panel
+    Games.register({ key = "testgame", label = "Test", order = 50, panel = W.make("Frame", UI.stage) })
+    Games.select("testgame")
+    check(not panel:IsShown() and AIRunner.hidden, "another game's tab pauses Honeycomb")
+    check(HoneycombDB.lastGame == "testgame", "the last game is remembered")
+    Games.select("honeycomb")
+    check(panel:IsShown() and not AIRunner.hidden, "back on Honeycomb it carries on")
+    Games.byKey.testgame, Games.list[#Games.list] = nil, nil
+    -- Resume: play into a match, save as at logout, load it back.
+    UI.newMatch()
+    local m = UI.match
+    local steps = 0
+    while not (m.state == "playing" and m:isPlayerTurn() and not T.isBusy() and #Board.empties(m.board) <= 7) do
+        steps = steps + 1
+        check(steps < 4000, "resume: match stuck")
+        if m.state ~= "playing" then UI.newMatch(); m = UI.match end
+        if m:isPlayerTurn() and not T.isBusy() and not T.playerCards[1].back:IsShown() then
+            local cell = Board.empties(m.board)[1]
+            T.onHandClick(m:eligible(PLAYER)[1]); T.onCellClick(cell)
+        end
+        W.advance(0.1)
+    end
+    local saved = Resume.saveHoneycomb(m)
+    check(saved and saved.v == Resume.VERSION, "a match in play is saved")
+    local back = Resume.loadHoneycomb(saved)
+    check(back, "and loads back")
+    for i = 1, 9 do
+        local d1, o1 = Board.cell(m.stable.board, i)
+        local d2, o2 = Board.cell(back.board, i)
+        check((d1 and d1.id) == (d2 and d2.id) and o1 == o2, "same board cell " .. i)
+    end
+    check(#back.playerHand == #m.stable.playerHand and #back.opponentHand == #m.stable.opponentHand, "same hands")
+    for k, c in ipairs(back.playerHand) do check(c.data == m.stable.playerHand[k].data, "same hand card") end
+    check(back.turn == m.stable.turn and back.difficulty == m.difficulty, "same turn and opponent")
+    -- Through SavedVariables-style plain data and back into the window, then play it out.
+    UI.resumeMatch(back)
+    check(UI.match == back and back.state == "playing", "the window carries on with it")
+    steps = 0
+    while back.state ~= "over" do
+        steps = steps + 1
+        check(steps < 6000, "resumed match stuck")
+        if back.state == "playing" and back:isPlayerTurn() and not T.isBusy() then
+            local cell = Board.empties(back.board)[1]
+            T.onHandClick(back:eligible(PLAYER)[1]); T.onCellClick(cell)
+        end
+        W.advance(0.1)
+    end
+    check(Resume.saveHoneycomb(back) == nil, "a finished match isn't saved")
+    -- Logout saves into HoneycombDB.resume; a broken save is ignored.
+    UI.newMatch()
+    W.advance(3)
+    Games.saveAll()
+    check(HoneycombDB.resume.honeycomb == nil or HoneycombDB.resume.honeycomb.v == 1, "saved on logout")
+    check(Resume.loadHoneycomb({ v = 1, pool = ns.CARD_POOL_SEED, cards = { { id = -5 } } }) == nil, "broken save ignored")
+    check(Resume.loadHoneycomb({ v = 99 }) == nil, "other version ignored")
+    UI.quitMatch()
+end
+
 -- Felt Vignette: on by default like the app; the switch hides it on OK; never on
 -- Transparent, where the switch greys out but keeps its tick.
 do
@@ -481,6 +551,8 @@ do
     check(s.matchesWon + s.matchesLost + s.matchesDrawn == 1, "with its result")
     check(s.cardsCaptured == m.capturedThisMatch, "cards flipped are counted")
     W.advance(1.6)
+    -- (Earlier tests' matches can queue streak banners; the box waits for them.)
+    for _ = 1, 20 do if ns.Banner.isShowing() then W.advance(1) end end
     check(T.postGame():IsShown(), "result box")
 end
 

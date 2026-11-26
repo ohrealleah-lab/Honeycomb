@@ -335,6 +335,7 @@ end
 
 -- Your turn begins: get a hint ready and start the idle nudge's minute.
 local function onPlayerTurnStart(m)
+    m.stable = m:snapshot()   -- where a /reload or logout picks the match back up
     turnToken = turnToken + 1
     clearHint()
     if UI.hintsAvailable() then searchHint(m) end
@@ -638,6 +639,7 @@ end
 function startOpponentTurn(minDelay)
     local m = match()
     if not m or m.state ~= "playing" or m.turn ~= OPPONENT then return end
+    m.stable = m:snapshot()   -- where a /reload or logout picks the match back up
     AIRunner.start(m:aiRequest(), minDelay or T.opponentMove, function(h, cell)
         if match() ~= m or m.state ~= "playing" then return end
         -- About to place the last card while two ahead.
@@ -801,6 +803,28 @@ local function startMatch(m, isRematch)
     startOpponentTurn(T.opponentMove)
 end
 
+-- A match saved at logout or /reload comes back (Game/Resume.lua): the position at the
+-- start of that turn, cards face up, and whoever's turn it was carries on.
+function UI.resumeMatch(m)
+    AIRunner.cancel()
+    clearHint()
+    Banner.clear()
+    selected, dragging, swapping, busy, stealing = nil, nil, nil, false, false
+    heldOwners, holdBoard, pointHighlight = nil, false, nil
+    undoStack, lastPlayerMove, pendingUndoRepeat, hintUses = {}, nil, nil, 0
+    stopFlying()
+    postGameWanted = false
+    if postGame then postGame:Hide() end
+    revealed = {}
+    for _, c in ipairs(m.playerHand) do revealed[c] = true end
+    for _, c in ipairs(m.opponentHand) do revealed[c] = true end
+    shown = {}
+    UI.match = m
+    if m.turn == PLAYER then onPlayerTurnStart(m) end
+    UI.refresh()
+    startOpponentTurn(T.opponentMove)
+end
+
 function UI.newMatch()
     if RulesPanel.isOpen() then return end
     startMatch(Session.newMatch())
@@ -938,10 +962,15 @@ end
 ---------------------------------------------------------------------------
 -- The felt, the vignette over it, and the window's dark fill (hidden for Transparent).
 local function createBackground()
-    felt = content:CreateTexture(nil, "BACKGROUND")
+    -- The stage: the inside of the window, shared by every game (Games.lua). The felt,
+    -- vignette and Options live here; each game's panel sits on top.
+    UI.stage = CreateFrame("Frame", nil, frame)
+    UI.stage:SetPoint("TOPLEFT", 6, -26)
+    UI.stage:SetPoint("BOTTOMRIGHT", -6, 6)
+    felt = UI.stage:CreateTexture(nil, "BACKGROUND")
     felt:SetAllPoints()
     -- The app's FeltVignetteView: just above the felt, under the board bee, slots and cards.
-    vignette = content:CreateTexture(nil, "BACKGROUND", nil, 1)
+    vignette = UI.stage:CreateTexture(nil, "BACKGROUND", nil, 1)
     vignette:SetAllPoints()
     vignette:SetTexture(CardView.MEDIA .. "felt_vignette.tga")
     -- The frame template's dark fill behind the felt (from BasicFrameTemplateWithInset):
@@ -989,6 +1018,22 @@ local function createRulesBar()
     rulesBar:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+-- The games (Games.lua): Honeycomb's panel first, then Solitaire and Beecell, their tabs,
+-- and the game played last. Each picks up a game saved at the last logout or /reload.
+local function createGames()
+    ns.Games.register({
+        key = "honeycomb", label = L.title, order = 1, panel = content,
+        save = function() return ns.Resume.saveHoneycomb(UI.match) end,
+        load = function(t)
+            local m = ns.Resume.loadHoneycomb(t)
+            if m then UI.resumeMatch(m) end
+        end,
+    })
+    ns.Games.buildPanels(UI.stage)
+    ns.Games.createTabs(frame)
+    ns.Games.select(HoneycombDB.lastGame or "honeycomb")
+end
+
 local function create()
     frame = CreateFrame("Frame", "HoneycombFrame", UIParent, "BasicFrameTemplateWithInset")
     frame:SetSize(CONTENT_W + 12, CONTENT_H + 32)
@@ -1011,10 +1056,9 @@ local function create()
     end
     title:SetText(L.title)
 
-    content = CreateFrame("Frame", nil, frame)
-    content:SetPoint("TOPLEFT", 6, -26)
-    content:SetPoint("BOTTOMRIGHT", -6, 6)
     createBackground()
+    content = CreateFrame("Frame", nil, UI.stage)   -- Honeycomb's own panel
+    content:SetAllPoints()
 
     createRulesBar()
 
@@ -1215,22 +1259,29 @@ local function create()
     Banner.onChange = UI.updatePostGame
     RulesPanel.create(content)
     RulesPanel.onClose = UI.refresh
-    OptionsPanel.create(content)
+    OptionsPanel.create(UI.stage)
     OptionsPanel.onApply = UI.applySettings
     OptionsPanel.onViewStats = function() StatsWindow.open() end
     UI.applySettings()
 
     -- Hidden (Escape, the close button, combat): a card being dragged goes back to your
     -- hand without being played, and the banner waits; it shows again when you're back.
-    frame:SetScript("OnHide", function()
+    -- Also when you switch to another game's tab: the match waits, paused, and the
+    -- computer stops thinking until Honeycomb is back on screen.
+    content:SetScript("OnHide", function()
         if dragging then
             dragging = nil
             ghost:Hide()
             UI.refresh()
         end
         Banner.pause()
+        AIRunner.hidden = true
     end)
-    frame:SetScript("OnShow", function() Banner.resume() end)
+    content:SetScript("OnShow", function()
+        AIRunner.hidden = false
+        Banner.resume()
+    end)
+    createGames()
 
     UI.refresh()
 end

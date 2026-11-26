@@ -17,6 +17,7 @@ local function now()
 end
 
 AIRunner.paused = false   -- set while the game is paused (in combat, stage 7)
+AIRunner.hidden = false   -- set while Honeycomb is off screen (window closed, another game's tab)
 
 -- A runner: run(fn, minDelay, onDone, fallback) runs fn() in slices and calls
 -- onDone(fn's results). If fn ever errors, the error is reported (WoW's error handler)
@@ -48,7 +49,7 @@ function AIRunner.new()
     frame:SetScript("OnUpdate", function()
         local j = job
         if not j then frame:Hide() return end
-        if AIRunner.paused then return end
+        if AIRunner.paused or AIRunner.hidden then return end
         if not j.done then
             AI.slice = { budgetMs = AI.FRAME_BUDGET_MS, clock = now }
             AI.beginSlice()

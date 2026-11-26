@@ -20,15 +20,32 @@ local function newObject(kind, parent)
 end
 
 local Widget = {}
+-- Like WoW, a frame becoming visible or hidden also fires OnShow/OnHide on its shown
+-- children (they become visible or hidden with it).
+local function cascade(o, script)
+    for _, c in ipairs(o._children or {}) do
+        if c._shown then
+            if c._scripts[script] then c._scripts[script](c) end
+            cascade(c, script)
+        end
+    end
+end
+local function parentVisible(o) return not o._parent or not o._parent.IsVisible or o._parent:IsVisible() end
 function Widget.Show(o)
     local was = o._shown
     o._shown = true
-    if not was and o._scripts.OnShow then o._scripts.OnShow(o) end
+    if not was and parentVisible(o) then
+        if o._scripts.OnShow then o._scripts.OnShow(o) end
+        cascade(o, "OnShow")
+    end
 end
 function Widget.Hide(o)
     local was = o._shown
     o._shown = false
-    if was and o._scripts.OnHide then o._scripts.OnHide(o) end
+    if was and parentVisible(o) then
+        if o._scripts.OnHide then o._scripts.OnHide(o) end
+        cascade(o, "OnHide")
+    end
 end
 function Widget.IsShown(o) return o._shown end
 function Widget.IsVisible(o) return o._shown and (not o._parent or not o._parent.IsVisible or o._parent:IsVisible()) end
@@ -77,6 +94,10 @@ function Widget.Stop(o) o._playing = false end
 
 function W.make(kind, parent)
     local o = newObject(kind, parent)
+    if parent then
+        parent._children = parent._children or {}
+        parent._children[#parent._children + 1] = o
+    end
     for k, fn in pairs(Widget) do o[k] = fn end
     W.frames[#W.frames + 1] = o
     return o

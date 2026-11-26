@@ -1,0 +1,112 @@
+-- One addon, more games (feature 7): Honeycomb, Solitaire and Beecell share the window,
+-- its felt, vignette and card back. Each game is a panel on the window's stage; tabs
+-- along the window's bottom edge switch between them (Leah's choice, like WoW's Character
+-- window). The game you leave waits, paused (its panel's OnHide pauses it), and
+-- /honeycomb opens the game played last.
+local _, ns = ...
+local L = ns.L
+
+local Games = { list = {}, byKey = {}, current = nil }
+ns.Games = Games
+
+-- A game: { key, label, order, create = function(stage) return panel end } (its panel is
+-- made when the window is built) or { key, label, order, panel } for one already made,
+-- plus optional save() -> table and load(table) for unfinished games.
+function Games.register(g)
+    if Games.byKey[g.key] then return end
+    Games.list[#Games.list + 1] = g
+    Games.byKey[g.key] = g
+end
+
+-- Builds every game's panel on the window's stage, hidden until chosen.
+-- Then each game picks up its unfinished game from the last logout or /reload, if any.
+function Games.buildPanels(stage)
+    table.sort(Games.list, function(a, b) return (a.order or 99) < (b.order or 99) end)
+    local saved = HoneycombDB and HoneycombDB.resume or {}
+    for _, g in ipairs(Games.list) do
+        if not g.panel and g.create then g.panel = g.create(stage) end
+        if g.panel then g.panel:Hide() end
+        g.built = true
+        if g.load and saved[g.key] then g.load(saved[g.key]) end
+    end
+end
+
+-- Logout or /reload: every built game saves its unfinished game (or clears it). A game
+-- whose panel was never built this session keeps what it had.
+function Games.saveAll()
+    if not HoneycombDB then return end
+    HoneycombDB.resume = HoneycombDB.resume or {}
+    for _, g in ipairs(Games.list) do
+        if g.built and g.save then
+            local ok, t = pcall(g.save)
+            HoneycombDB.resume[g.key] = ok and t or nil
+        end
+    end
+end
+
+local tabs = {}
+
+local function tabSelected(i)
+    local frame = _G.HoneycombFrame
+    if PanelTemplates_SetTab and frame and frame.numTabs then
+        PanelTemplates_SetTab(frame, i)
+    end
+    for k, t in ipairs(tabs) do
+        if t.plain then t:SetEnabled(k ~= i) end
+    end
+end
+
+-- A WoW-style tab: Retail's PanelTabButtonTemplate, Forever's (classic)
+-- CharacterFrameTabButtonTemplate, or a plain button if neither exists.
+local function makeTab(frame, i)
+    local name = "HoneycombFrameTab" .. i
+    for _, template in ipairs({ "PanelTabButtonTemplate", "CharacterFrameTabButtonTemplate" }) do
+        local ok, tab = pcall(CreateFrame, "Button", name, frame, template)
+        if ok and tab then return tab end
+    end
+    local tab = CreateFrame("Button", name, frame, "UIPanelButtonTemplate")
+    tab:SetSize(110, 24)
+    tab.plain = true
+    return tab
+end
+
+-- The tabs, under the window's bottom-left corner (only once there are two games or more).
+function Games.createTabs(frame)
+    frame.Tabs = {}
+    if #Games.list < 2 then return end
+    for i, g in ipairs(Games.list) do
+        local tab = makeTab(frame, i)
+        tab:SetID(i)
+        tab:SetText(g.label)
+        if PanelTemplates_TabResize and not tab.plain then pcall(PanelTemplates_TabResize, tab, 0) end
+        if i == 1 then
+            tab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 12, tab.plain and -2 or 2)
+        else
+            tab:SetPoint("LEFT", tabs[i - 1], "RIGHT", tab.plain and 4 or -14, 0)
+        end
+        tab:SetScript("OnClick", function() Games.select(g.key) end)
+        tab.key = g.key
+        tabs[i] = tab
+        frame.Tabs[i] = tab
+    end
+    frame.numTabs = #tabs
+    if PanelTemplates_SetNumTabs then pcall(PanelTemplates_SetNumTabs, frame, #tabs) end
+end
+
+-- Shows game `key` (the others wait, paused) and remembers it for next time.
+function Games.select(key)
+    local g = Games.byKey[key] or Games.list[1]
+    if not g then return end
+    for i, other in ipairs(Games.list) do
+        if other ~= g and other.panel then other.panel:Hide() end
+        if other == g then tabSelected(i) end
+    end
+    Games.current = g.key
+    if HoneycombDB then HoneycombDB.lastGame = g.key end
+    if g.panel then g.panel:Show() end
+    if g.onSelect then g.onSelect() end
+end
+
+function Games.currentKey() return Games.current end
+
+Games.tabs = tabs

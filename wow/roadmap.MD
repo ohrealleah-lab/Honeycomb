@@ -83,7 +83,14 @@ Started 2026-11-25 with Leah.
 - Text: since every platform will use it, "Change Deck" (Spanish "Cambiar mazo") goes into
   the shared `tools/Honeycomb_Localization.xlsx`, not WoW's hand-written Spanish lines.
 
-### 7. One addon, more games: a game picker
+### 7. One addon, more games: a game picker (groundwork built overnight 2026-11-25, not tested in game yet)
+- **Built so far:** `UI/Games.lua` (games, tabs, switching, saving on logout) and
+  `Game/Resume.lua` (Honeycomb's match as plain saved data). The window has a shared "stage"
+  (felt, vignette, Options) with each game's panel on it. Tabs show once there are two games.
+  A match is saved at the start of each turn (`m.stable`) and on logout/`/reload`
+  (`HoneycombDB.resume`). Honeycomb pauses whenever its panel is off screen (another tab, or
+  the window closed): the computer's thinking waits, as in combat. **Change:** closing the
+  window now pauses the computer too (before, it kept playing while the window was closed).
 - **Decided (Leah, 2026-11-25):** Solitaire and Beecell join Honeycomb **inside the same
   addon**, like the apps. One install, one `/honeycomb`, one saved-data file.
 - Needs a way to pick the game (a game picker in the window), and the background, vignette
