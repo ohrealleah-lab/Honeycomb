@@ -28,6 +28,7 @@ local statusText, noticeText, popup
 local selected, dragging, hint
 local hintToken, tickAcc = 0, 0
 local dismissed = {}
+local banners                           -- this game's banners (UI/GameBanners.lua, feature 12)
 
 local function colX(i) return MARGIN + (i - 1) * (CW + GAP) end
 local function refKey(ref) return (ref.kind == "cell" and "c" or ref.kind == "foundation" and "f" or "t") .. ref.i end
@@ -143,10 +144,21 @@ local function afterChange()
     if game.justWon then
         game.justWon = nil
         ns.Sound.play("victory")
+        if banners then banners.won(B.stats().gamesWon) end
+    end
+    if banners then
+        banners.dealt(game)
+        banners.scheduleIdle()   -- a move (or a new deal) restarts the idle minute
     end
     if not game.stuck then dismissed.stuck = nil end
     if not game.autocomplete then dismissed.auto = nil end
     BP.refresh()
+end
+
+-- A click on the board while a banner is up only dismisses the banner (the app's
+-- tap-catcher).
+local function bannerSwallows()
+    return banners and banners.clickDismiss()
 end
 
 local function tryMove(fromRef, index, toRef)
@@ -162,6 +174,7 @@ end
 
 local function onCardClick(w)
     if dragging or not w.ref then return end
+    if bannerSwallows() then return end
     if selected then
         if sameRef(selected.ref, w.ref) then
             selected = nil
@@ -176,6 +189,7 @@ end
 
 local function onCardDoubleClick(w)
     if not w.ref or w.ref.kind == "foundation" then return end
+    if bannerSwallows() then return end
     local pile = game:pile(w.ref)
     if w.index ~= #pile then return end
     local card = pile[#pile]
@@ -188,6 +202,7 @@ local function onCardDoubleClick(w)
 end
 
 local function onSlotClick(ref)
+    if bannerSwallows() then return end
     if selected and tryMove(selected.ref, selected.index, ref) then return end
     selected = nil
     BP.refresh()
@@ -220,6 +235,7 @@ end
 
 local function onDragStart(w)
     if not w.ref or game.state.won then return end
+    if bannerSwallows() then return end
     local moving = game:pickUp(w.ref, w.index)
     if not moving then return end
     local x, y = GetCursorPosition()
@@ -266,7 +282,7 @@ end
 
 function BP.newGame()
     if game and game:inProgress() then
-        StaticPopup_Show("HONEYCOMB_BEECELL_NEW")
+        ns.Confirm.show("HONEYCOMB_BEECELL_NEW")
         return
     end
     BP.deal()
@@ -467,11 +483,11 @@ function BP.create(stage)
     boxButton(boxes.auto, L.autocompleteGame, BP.autocomplete):SetPoint("BOTTOM", 0, 16)
     closeButton(boxes.auto, "auto")
 
-    StaticPopupDialogs["HONEYCOMB_BEECELL_NEW"] = {
-        text = L.newGameConfirmTitle, button1 = L.newGame, button2 = L.cancel,
-        OnAccept = function() BP.deal() end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }
+    -- Asked inside the window (UI/Confirm.lua), not with WoW's pop-up.
+    ns.Confirm.register("HONEYCOMB_BEECELL_NEW", {
+        parent = panel, title = L.newGameConfirmTitle, accept = L.newGame, cancel = L.cancel,
+        onAccept = function() BP.deal() end,
+    })
     panel:SetScript("OnUpdate", function(_, elapsed)
         if not game then return end
         tickAcc = tickAcc + elapsed
@@ -482,8 +498,13 @@ function BP.create(stage)
             if game.state.seconds ~= before then BP.refresh() end
         end
     end)
+    -- Banners (feature 12): above the win and Game Over boxes, like the app.
+    banners = ns.GameBanners.new(panel, panel, 480, function() return game ~= nil and not game.state.won end)
+
     panel:SetScript("OnShow", function()
         if not game then game = B.new() end
+        banners.dealt(game)
+        banners.shown()
         BP.refresh()
     end)
     panel:SetScript("OnHide", function()
@@ -491,6 +512,7 @@ function BP.create(stage)
             dragging = nil
             for _, g in ipairs(ghost) do g:Hide() end
         end
+        banners.hidden()
     end)
     BP.createStats(stage)
     return panel
@@ -539,23 +561,22 @@ function BP.createStats(stage)
     reset:SetSize(110, 24)
     reset:SetPoint("BOTTOMLEFT", 16, 12)
     reset:SetText(L.resetStats)
-    reset:SetScript("OnClick", function() StaticPopup_Show("HONEYCOMB_BEECELL_RESET_STATS") end)
+    reset:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_BEECELL_RESET_STATS") end)
     local close = CreateFrame("Button", nil, statsBox, "UIPanelButtonTemplate")
     close:SetSize(100, 24)
     close:SetPoint("BOTTOMRIGHT", -16, 12)
     close:SetText(L.close)
     close:SetScript("OnClick", function() statsBox:Hide() end)
     statsBox:Hide()
-    StaticPopupDialogs["HONEYCOMB_BEECELL_RESET_STATS"] = {
-        text = L.resetStatisticsTitle .. "\n\n" .. L.resetStatisticsBodyGeneric,
-        button1 = L.reset, button2 = L.cancel,
-        OnAccept = function()
+    ns.Confirm.register("HONEYCOMB_BEECELL_RESET_STATS", {
+        parent = statsBox, title = L.resetStatisticsTitle, body = L.resetStatisticsBodyGeneric,
+        accept = L.reset, cancel = L.cancel,
+        onAccept = function()
             B.db().stats = {}
             B.db()
             BP.showStats()
         end,
-        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
-    }
+    })
     BP.statsBox = statsBox
 end
 
@@ -581,6 +602,9 @@ end
 
 ns.Games.register({
     key = "beecell", label = L.gamemodeBeecellDisplay, order = 3,
+    -- The table bee, like the Mac's Beecell watermark (scale 1.297 of the board, 110 points
+    -- below centre in its 1190 x 1091 window), scaled to WoW's 600 x 430 table.
+    bee = { size = 261, y = -45 },
     create = function(stage) return BP.create(stage) end,
     save = function() return B.save(game) end,
     load = function(t)
@@ -599,4 +623,5 @@ BP._test = {
     onCardClick = onCardClick, onCardDoubleClick = onCardDoubleClick, onSlotClick = onSlotClick,
     onDragStart = onDragStart, onDragStop = onDragStop,
     selected = function() return selected end,
+    banners = function() return banners end,
 }

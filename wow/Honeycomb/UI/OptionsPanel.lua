@@ -87,7 +87,7 @@ local function createSwatches(y)
     for k, f in ipairs(Felt.LIST) do
         local sw = CreateFrame("Button", nil, panel)
         sw:SetSize(SWATCH, SWATCH)
-        if prev then sw:SetPoint("LEFT", prev, "RIGHT", 6, 0)
+        if prev then sw:SetPoint("LEFT", prev, "RIGHT", 5, 0)
         else sw:SetPoint("LEFT", label, "RIGHT", 12, 0) end
         -- Gold ring when chosen, a dark edge, then the colour.
         sw.selected = sw:CreateTexture(nil, "BACKGROUND")
@@ -134,8 +134,10 @@ local function createSwatches(y)
         prev = sw
     end
 
+    -- The chosen colour's name on its own line under the swatches, so it never runs into
+    -- the game options on the right (Leah, 2026-11-26).
     feltName = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    feltName:SetPoint("LEFT", prev, "RIGHT", 12, 0)
+    feltName:SetPoint("TOPLEFT", swatches[1], "BOTTOMLEFT", 0, -6)
 end
 
 ---------------------------------------------------------------------------
@@ -220,10 +222,11 @@ function OptionsPanel.create(parent)
     createSwatches(-44 - #ITEMS * 32 - 4)
     createBackChooser()
 
-    -- Felt Vignette, under Background like the app's. Saved with the other boxes.
+    -- Felt Vignette, under Background (and the colour's name) like the app's. Saved with the
+    -- other boxes.
     vignetteBox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     vignetteBox:SetSize(26, 26)
-    vignetteBox:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 32)
+    vignetteBox:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 52)
     vignetteText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     vignetteText:SetPoint("LEFT", vignetteBox, "RIGHT", 6, 0)
     vignetteText:SetText(L.feltVignetteToggle)
@@ -232,7 +235,7 @@ function OptionsPanel.create(parent)
 
     local stats = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     stats:SetSize(120, 24)
-    stats:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 74)
+    stats:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 94)
     stats:SetText(L.viewStats)
     stats:SetScript("OnClick", function()
         if OptionsPanel.onViewStats then OptionsPanel.onViewStats() end

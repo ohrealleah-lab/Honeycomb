@@ -35,6 +35,7 @@ local dragging                          -- { ref, index, cards, dx, dy }
 local hint, hintToken = nil, 0
 local tickAcc = 0
 local popup
+local banners                           -- this game's banners (UI/GameBanners.lua, feature 12)
 
 local function cardX(col) return MARGIN + (col - 1) * (CW + GAP) end
 local function refKey(ref)
@@ -254,10 +255,21 @@ local function afterChange()
     if game.justWon then
         game.justWon = nil
         ns.Sound.play("victory")
+        if banners then banners.won(K.stats().gamesWon) end
+    end
+    if banners then
+        banners.dealt(game)
+        banners.scheduleIdle()   -- a move (or a new deal) restarts the idle minute
     end
     if not game.stuck then dismissed.stuck = nil end
     if not game.autocomplete then dismissed.auto = nil end
     SP.refresh()
+end
+
+-- A click on the board while a banner is up only dismisses the banner (the app's
+-- tap-catcher).
+local function bannerSwallows()
+    return banners and banners.clickDismiss()
 end
 
 local function tryMove(fromRef, index, toRef)
@@ -283,6 +295,7 @@ end
 
 local function onCardClick(w)
     if dragging or not w.ref then return end
+    if bannerSwallows() then return end
     if w.ref.kind == "stock" then SP.draw() return end
     if selected then
         if sameRef(selected.ref, w.ref) then
@@ -302,6 +315,7 @@ end
 
 local function onCardDoubleClick(w)
     if not w.ref or w.ref.kind == "stock" or w.ref.kind == "foundation" then return end
+    if bannerSwallows() then return end
     local pile = game:pile(w.ref)
     if w.index ~= #pile then return end
     local card = pile[#pile]
@@ -314,6 +328,7 @@ local function onCardDoubleClick(w)
 end
 
 local function onSlotClick(ref)
+    if bannerSwallows() then return end
     if ref.kind == "stock" then SP.draw() return end
     if selected and tryMove(selected.ref, selected.index, ref) then return end
     selected = nil
@@ -350,6 +365,7 @@ end
 
 local function onDragStart(w)
     if not w.ref or w.ref.kind == "stock" or game.state.won then return end
+    if bannerSwallows() then return end
     local moving = game:pickUp(w.ref, w.index)
     if not moving then return end
     local x, y = GetCursorPosition()
@@ -390,7 +406,7 @@ end
 ---------------------------------------------------------------------------
 function SP.newGame()
     if game and game:inProgress() then
-        StaticPopup_Show("HONEYCOMB_SOLITAIRE_NEW")
+        ns.Confirm.show("HONEYCOMB_SOLITAIRE_NEW")
         return
     end
     SP.deal()
@@ -405,7 +421,7 @@ function SP.deal()
 end
 
 function SP.restart()
-    StaticPopup_Show("HONEYCOMB_SOLITAIRE_RESTART")
+    ns.Confirm.show("HONEYCOMB_SOLITAIRE_RESTART")
 end
 
 function SP.undo()
@@ -580,21 +596,29 @@ function SP.create(stage)
     boxButton(boxes.auto, L.autocompleteGame, SP.autocomplete):SetPoint("BOTTOM", 0, 16)
     closeButton(boxes.auto, "auto")
 
-    StaticPopupDialogs["HONEYCOMB_SOLITAIRE_NEW"] = {
-        text = L.newGameConfirmTitle, button1 = L.newGame, button2 = L.cancel,
-        OnAccept = function() SP.deal() end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }
-    StaticPopupDialogs["HONEYCOMB_SOLITAIRE_RESTART"] = {
-        text = L.restartConfirmTitle, button1 = L.restartGame, button2 = L.cancel,
-        OnAccept = function()
+    -- Questions inside the window (UI/Confirm.lua), not WoW's pop-ups.
+    ns.Confirm.register("HONEYCOMB_SOLITAIRE_NEW", {
+        parent = panel, title = L.newGameConfirmTitle, accept = L.newGame, cancel = L.cancel,
+        onAccept = function() SP.deal() end,
+    })
+    ns.Confirm.register("HONEYCOMB_SOLITAIRE_RESTART", {
+        parent = panel, title = L.restartConfirmTitle, accept = L.restartGame, cancel = L.cancel,
+        onAccept = function()
             SP.autoRunning = false
             game:restart()
             dismissed = {}
             afterChange()
         end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }
+    })
+    ns.Confirm.register("HONEYCOMB_SOLITAIRE_OPTIONS", {
+        parent = panel, title = L.newGameConfirmTitle, accept = L.newGame, cancel = L.cancel,
+        onAccept = function()
+            local p = SP.pendingOptions
+            SP.pendingOptions = nil
+            if p then SP.applyOptions(p[1], p[2]) end
+        end,
+        onCancel = function() SP.pendingOptions = nil end,
+    })
 
     -- The timer ticks only while this panel is on screen (another tab or a closed window
     -- pauses it, Leah's choice).
@@ -608,9 +632,14 @@ function SP.create(stage)
             if game.state.seconds ~= before then SP.refresh() end
         end
     end)
+    -- Banners (feature 12): above the win and Game Over boxes, like the app.
+    banners = ns.GameBanners.new(panel, panel, 480, function() return game ~= nil and not game.state.won end)
+
     -- First time on screen: deal (an unfinished deal from last time was loaded already).
     panel:SetScript("OnShow", function()
         if not game then game = K.new() end
+        banners.dealt(game)
+        banners.shown()
         SP.refresh()
     end)
     panel:SetScript("OnHide", function()
@@ -618,6 +647,7 @@ function SP.create(stage)
             dragging = nil
             for _, g in ipairs(ghost) do g:Hide() end
         end
+        banners.hidden()
     end)
     SP.createStats(stage)
     return panel
@@ -683,24 +713,13 @@ SP.options = {
         if drawMode == o.drawMode and vegas == o.vegas then return end
         if game and game:inProgress() then
             SP.pendingOptions = { drawMode, vegas }
-            StaticPopup_Show("HONEYCOMB_SOLITAIRE_OPTIONS")
+            ns.Confirm.show("HONEYCOMB_SOLITAIRE_OPTIONS")
         else
             applyOptions(drawMode, vegas)
         end
     end,
 }
--- (Only an entry is added: writing the StaticPopupDialogs global itself would taint
--- Blizzard's popups on Retail; review 3, #9.)
-StaticPopupDialogs["HONEYCOMB_SOLITAIRE_OPTIONS"] = {
-    text = L.newGameConfirmTitle, button1 = L.newGame, button2 = L.cancel,
-    OnAccept = function()
-        local p = SP.pendingOptions
-        SP.pendingOptions = nil
-        if p then applyOptions(p[1], p[2]) end
-    end,
-    OnCancel = function() SP.pendingOptions = nil end,
-    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-}
+SP.applyOptions = applyOptions   -- for the "Start a new game?" question made in SP.create
 
 -- Shared settings changed in Options; the timer reacts only when No Stress Mode itself
 -- changed (the app's reactToNoStressModeChange). Like the app, only the game on screen
@@ -748,25 +767,24 @@ function SP.createStats(stage)
     reset:SetSize(110, 24)
     reset:SetPoint("BOTTOMLEFT", 16, 12)
     reset:SetText(L.resetStats)
-    reset:SetScript("OnClick", function() StaticPopup_Show("HONEYCOMB_SOLITAIRE_RESET_STATS") end)
+    reset:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_SOLITAIRE_RESET_STATS") end)
     local close = CreateFrame("Button", nil, statsBox, "UIPanelButtonTemplate")
     close:SetSize(100, 24)
     close:SetPoint("BOTTOMRIGHT", -16, 12)
     close:SetText(L.close)
     close:SetScript("OnClick", function() statsBox:Hide() end)
     statsBox:Hide()
-    StaticPopupDialogs["HONEYCOMB_SOLITAIRE_RESET_STATS"] = {
-        text = L.resetStatisticsTitle .. "\n\n" .. L.resetStatisticsBodyGeneric,
-        button1 = L.reset, button2 = L.cancel,
-        OnAccept = function()
+    ns.Confirm.register("HONEYCOMB_SOLITAIRE_RESET_STATS", {
+        parent = statsBox, title = L.resetStatisticsTitle, body = L.resetStatisticsBodyGeneric,
+        accept = L.reset, cancel = L.cancel,
+        onAccept = function()
             local d = K.db()
             d.stats = {}
             d.highScore, d.highScoreVegas = 0, K.VEGAS_BUY_IN
             K.db()
             SP.showStats()
         end,
-        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
-    }
+    })
     SP.statsBox = statsBox
 end
 
@@ -797,6 +815,9 @@ end
 ---------------------------------------------------------------------------
 ns.Games.register({
     key = "solitaire", label = L.gameSolitaire, order = 2,
+    -- The table bee, like the Mac's Klondike watermark (scale 1.271 of the board, 110 points
+    -- below centre in its 1050 x 1087 window), scaled to WoW's 600 x 430 table.
+    bee = { size = 256, y = -45 },
     create = function(stage) return SP.create(stage) end,
     save = function() return K.save(game) end,
     load = function(t)
@@ -818,4 +839,5 @@ SP._test = {
     onCardClick = onCardClick, onCardDoubleClick = onCardDoubleClick, onSlotClick = onSlotClick,
     onDragStart = onDragStart, onDragStop = onDragStop,
     selected = function() return selected end,
+    banners = function() return banners end,
 }

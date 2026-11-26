@@ -119,6 +119,7 @@ function Games.select(key)
     if HoneycombDB then HoneycombDB.lastGame = g.key end
     if g.panel then g.panel:Show() end
     if g.onSelect then g.onSelect() end
+    if Games.onSelected then Games.onSelected(g) end   -- the table bee follows the game
 end
 
 function Games.currentKey() return Games.current end

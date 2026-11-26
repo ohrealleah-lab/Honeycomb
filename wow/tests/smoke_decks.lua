@@ -293,7 +293,7 @@ check(#HoneycombDB.decks[2].cardIds == n, "Cancel keeps the saved deck")
 
 -- Start Over from the window asks first.
 DW.open()
-StaticPopup_Show("HONEYCOMB_START_OVER")   -- what the Start Over button does
+ns.Confirm.show("HONEYCOMB_START_OVER")   -- what the Start Over button does
 check(W.acceptPopup("HONEYCOMB_START_OVER"), "Start Over confirm")
 check(Profile.ownedCount() == 5, "Start Over from the window")
 

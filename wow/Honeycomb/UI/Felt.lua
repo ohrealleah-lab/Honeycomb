@@ -6,14 +6,16 @@ local _, ns = ...
 local Felt = {}
 ns.Felt = Felt
 
--- In the app's menu order. `label` is the L key (the same names as the app's, so the
--- Spanish comes from the app).
+-- In the app's menu order, plus WoW's own Pride. `label` is the L key (the same names as the
+-- app's, so the Spanish comes from the app; Pride's is in Locale/esES_wow.lua).
 Felt.LIST = {
     { key = "feltGreen", label = "feltGreen", color = { 0.0, 0.5, 0.0 } },
     { key = "crimson", label = "feltCrimson", color = { 0.55, 0.05, 0.15 } },
     { key = "royalBlue", label = "feltRoyalBlue", color = { 0.1, 0.2, 0.5 } },
     { key = "charcoal", label = "feltCharcoal", color = { 0.18, 0.18, 0.18 } },
     { key = "desert", label = "feltDesert", color = { 0.76, 0.59, 0.48 } },
+    -- WoW-only: Leah's own pink, #FF5FE5 (from her Custom colour, 2026-11-26).
+    { key = "pride", label = "feltPride", color = { 1.0, 95 / 255, 229 / 255 } },
     { key = "transparent", label = "feltTransparent" },
     { key = "custom", label = "feltCustomColor" },
 }

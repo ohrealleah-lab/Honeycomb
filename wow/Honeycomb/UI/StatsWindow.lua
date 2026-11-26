@@ -122,7 +122,7 @@ local function create()
     reset:SetSize(110, 24)
     reset:SetPoint("BOTTOMLEFT", 16, 12)
     reset:SetText(L.resetStats)
-    reset:SetScript("OnClick", function() StaticPopup_Show("HONEYCOMB_RESET_STATS") end)
+    reset:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_RESET_STATS") end)
     local close = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     close:SetSize(100, 24)
     close:SetPoint("BOTTOMRIGHT", -16, 12)
@@ -130,13 +130,12 @@ local function create()
     close:SetScript("OnClick", function() frame:Hide() end)
     frame:SetScript("OnShow", StatsWindow.refresh)
 
-    StaticPopupDialogs["HONEYCOMB_RESET_STATS"] = {
-        text = L.resetStatisticsTitle .. "\n\n" .. L.resetStatisticsBodyGeneric,
-        button1 = L.reset,
-        button2 = L.cancel,
-        OnAccept = function() Stats.reset(); StatsWindow.refresh() end,
-        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
-    }
+    -- Asked inside this window (UI/Confirm.lua), not with WoW's pop-up.
+    ns.Confirm.register("HONEYCOMB_RESET_STATS", {
+        parent = frame, title = L.resetStatisticsTitle, body = L.resetStatisticsBodyGeneric,
+        accept = L.reset, cancel = L.cancel,
+        onAccept = function() Stats.reset(); StatsWindow.refresh() end,
+    })
     StatsWindow._test = { rows = rows, reset = reset, watermark = watermark }
 end
 

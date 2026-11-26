@@ -99,3 +99,24 @@ function Catalog.loadingBannerId(t, firstToday, oneYear)
     end
     return "loading_on_game_load"
 end
+
+-- The loading banner for a game on screen for the first time this session (each game
+-- asks once; a session is a login or /reload, Leah 2026-11-26). Like the app's
+-- loadingBannerID(): the first one of the session also gets the time of day, the
+-- one-year banner, and 3 seconds on screen (consumeAppLaunchLoadingFlag); a later
+-- game's gets holidays or the plain one, for the usual time. Returns text, duration.
+local launchDone = false
+function Catalog.loadingBanner()
+    local launch = not launchDone
+    launchDone = true
+    local db = HoneycombDB
+    local now = time and time() or os.time()
+    db.firstPlayed = db.firstPlayed or now
+    local oneYear = false
+    if launch and not db.oneYearBannerShown and now - db.firstPlayed >= 365 * 24 * 3600 then
+        oneYear = true
+        db.oneYearBannerShown = true
+    end
+    local t = (date or os.date)("*t")
+    return Catalog.fire(Catalog.loadingBannerId(t, launch, oneYear)), launch and 3.0 or nil
+end

@@ -209,7 +209,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - Other Honeycomb windows (Manage Decks, Stats, Rules, Options) should zoom with it so they
   match. Works the same for Solitaire and Beecell later.
 
-### 12. Banners in Solitaire and Beecell (built 2026-11-26, not tested in game yet)
+### 12. Banners in Solitaire and Beecell (✅ done 2026-11-26, tested in game by Leah)
 - **Asked for by Leah (2026-11-26).** Before this, only Honeycomb showed banners.
 - **Built as:** `UI/Banner.lua` now makes one banner per game (`Banner.new`; Honeycomb's is
   still `Banner` itself). `UI/GameBanners.lua` gives Solitaire and Beecell the four kinds.
@@ -226,7 +226,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   watermark (`GameWatermarkView`, 15%) on the table, above the felt and under the vignette,
   sized and placed from the Mac's own numbers (Solitaire 256 px, Beecell 261 px, 45 px below
   the middle). It follows Hide the Bee. Honeycomb keeps its own bee behind its board. Built,
-  not tested in game yet.
+  tested in game by Leah.
 - **What the Mac does** (`shared/ViewModels/GameViewModel.swift`,
   `shared/Beecell/ViewModels/BeecellViewModel.swift`). Both games share the same four kinds,
   taken from the shared banner catalog and shown one at a time:
@@ -311,18 +311,16 @@ Fixed 2026-11-26, not tested in game yet** (each has a test in `make test`):
     shows on the next draw or move after recycling past where it was first seen.
 - Not fixed yet: #7 (split `create()` before feature 11), #10, #12–#17.
 
-Found in game by Leah (2026-11-26), **not fixed yet**:
-- **Options: the colour name clips into the game options.** The chosen Background's name
-  (for example "Royal Blue") sits at the end of the swatch row. It runs into the right-hand
-  column (Solitaire's Draw Mode). Fix: put the name on its own line under the swatches.
-  Leah: doesn't have to be fixed now.
-- **Request: Leah's pink as a built-in Background colour** (2026-11-26, no rush). The pink
-  she made with Custom (her screenshot on Honeycomb's board). **Exact value, read from her
-  saved settings on 2026-11-26: RGB 255, 95, 229 (`#FF5FE5`)**, i.e. `{ 1, 0.373, 0.898 }`.
-  Add it to `Felt.LIST` as a new swatch. It's WoW-only, so its name needs hand-written
-  Spanish. Ask Leah what to call it.
-
-Built 2026-11-26 at Leah's request, **not tested in game yet**:
+Built 2026-11-26 at Leah's request, **tested in game by Leah**:
+- **Options: the colour name no longer clips into the game options.** Found in game by
+  Leah: the chosen Background's name (for example "Royal Blue") sat at the end of the
+  swatch row and ran into Solitaire's Draw Mode. Now it's on its own line under the
+  swatches; Felt Vignette and View Stats moved down 20 pixels to make room, and the
+  swatches sit 1 pixel closer so all eight stay clear of the right-hand column.
+- **Pride: Leah's pink as a built-in Background colour.** It's the pink she made with
+  Custom, read from her saved settings: RGB 255, 95, 229 (`#FF5FE5`). It's a swatch
+  between Desert and Transparent. WoW-only: "Pride" in English, "Orgullo" in Spanish
+  (`Locale/esES_wow.lua`, not the shared xlsx).
 - **Every question shows inside the addon's window** (`UI/Confirm.lua`), not WoW's pop-up
   at the top of the screen. That covers Steal, Quit Match, Solitaire's New Game / Restart /
   "Start a new game?", Beecell's New Game, Reset Stats (all three) and Start Over.

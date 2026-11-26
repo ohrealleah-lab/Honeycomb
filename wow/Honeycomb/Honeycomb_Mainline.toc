@@ -33,6 +33,8 @@ UI\CardView.lua
 UI\PlayingCard.lua
 UI\CardGrid.lua
 UI\Banner.lua
+UI\GameBanners.lua
+UI\Confirm.lua
 UI\Felt.lua
 UI\RulesPanel.lua
 UI\DecksWindow.lua

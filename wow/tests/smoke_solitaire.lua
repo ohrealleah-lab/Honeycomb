@@ -241,6 +241,19 @@ check(Games.tabs[2]:GetText() == L.gameSolitaire, "the second tab is Solitaire")
 Games.select("solitaire")
 check(Games.currentKey() == "solitaire" and P.game(), "Solitaire is on screen with a deal")
 check(not ns.UI._test.mainButton():IsVisible(), "Honeycomb's panel is hidden")
+-- Banners (feature 12): Solitaire's loading banner shows the first time it's on screen;
+-- Honeycomb's waits until Honeycomb is. A click on the board while a banner is up only
+-- dismisses it (the app's tap-catcher).
+do
+    local b = P.banners().banner
+    check(b.isShowing(), "Solitaire's loading banner shows when it first appears")
+    check(not ns.Banner.isShowing(), "Honeycomb's loading banner waits for Honeycomb")
+    local g = P.game()
+    local before = g.state.moves
+    P.onSlotClick({ kind = "stock" })
+    check(g.state.moves == before, "a click while a banner is up only dismisses it")
+    b.clear()
+end
 do
     local g = P.game()
     local before = g.state.moves
@@ -371,13 +384,30 @@ do
     end
     check(not P.game().state.won and P.game().state.moves == 0, "Play Again deals")
 end
--- New Game mid-game asks first.
+-- New Game mid-game asks first, inside the window (UI/Confirm.lua; Leah, 2026-11-26).
 do
+    local Confirm = ns.Confirm
     local g = P.game()
     g:draw()
     SP.newGame()
+    local o = Confirm.current and Confirm.current.overlay
+    check(o and o:IsVisible() and o:GetParent() == Games.byKey.solitaire.panel,
+        "the question shows inside the window, over Solitaire")
+    check(o.title:GetText() == L.newGameConfirmTitle and o.ok:GetText() == L.newGame
+        and o.cancel:GetText() == L.cancel, "with its title, New Game and Cancel")
+    check(o:IsMouseEnabled(), "it blocks the table behind it")
+    -- Escape answers Cancel; other keys go on to the game.
+    o:GetScript("OnKeyDown")(o, "W")
+    check(o:IsShown(), "other keys don't close it")
+    o:GetScript("OnKeyDown")(o, "ESCAPE")
+    check(not o:IsShown() and P.game().state.moves == 1, "Escape cancels: the game goes on")
+    -- Cancel does nothing; OK deals.
+    SP.newGame()
+    o.cancel:GetScript("OnClick")()
+    check(not o:IsShown() and P.game().state.moves == 1, "Cancel: nothing happens")
+    SP.newGame()
     check(W.acceptPopup("HONEYCOMB_SOLITAIRE_NEW"), "New Game asks first mid-game")
-    check(P.game().state.moves == 0, "then deals")
+    check(P.game().state.moves == 0 and not o:IsShown(), "then deals")
 end
 -- Options: Draw One asks "Start a new game?" mid-game; Vegas gives a fresh bankroll.
 do
@@ -431,10 +461,11 @@ do
         end
     end
 end
--- No addon file writes the StaticPopupDialogs global itself (only adds entries): writing it
--- taints Blizzard's popups on Retail (review 3, #9).
+-- No addon file uses WoW's shared pop-ups at all: every question is asked inside the
+-- addon's own windows (UI/Confirm.lua; Leah, 2026-11-26). Touching StaticPopupDialogs can
+-- taint Blizzard's popups on Retail (review 3, #9).
 do
-    local writers = {}
+    local users = {}
     for line in io.lines("Honeycomb/Honeycomb_Mainline.toc") do
         local file = line:match("^([%w_\\]+%.lua)%s*$")
         if file then
@@ -442,11 +473,90 @@ do
             local n = 0
             for src in io.lines(path) do
                 n = n + 1
-                if src:match("^%s*StaticPopupDialogs%s*=") then writers[#writers + 1] = path .. ":" .. n end
+                local code = src:gsub("%-%-.*$", "")
+                if code:find("StaticPopup") then users[#users + 1] = path .. ":" .. n end
             end
         end
     end
-    check(#writers == 0, "writes the StaticPopupDialogs global: " .. table.concat(writers, ", "))
+    check(#users == 0, "uses WoW's StaticPopup: " .. table.concat(users, ", "))
+end
+
+-- Banners (feature 12): the idle minute (on screen only), the first game ever, and a
+-- banner waiting while another tab is on screen.
+do
+    Games.select("solitaire")
+    local b = P.banners().banner
+    local Catalog = ns.BannerCatalog
+    local saveRand = Catalog.randomFloat
+    Catalog.randomFloat = function() return 0 end   -- gated banners always fire
+    SP.deal()
+    b.clear()
+    W.advance(59)
+    check(not b.isShowing(), "no idle banner before a minute")
+    W.advance(2)
+    check(b.isShowing(), "a minute on screen with no move: the idle banner")
+    b.clear()
+    -- A move restarts the minute, and it doesn't count while another tab is on screen.
+    W.advance(30)
+    SP.draw()
+    W.advance(40)
+    Games.select("beecell")
+    W.advance(70)
+    ns.BeecellPanel._test.banners().banner.clear()
+    Games.select("solitaire")
+    check(not b.isShowing(), "the idle minute waited while Beecell was on screen")
+    W.advance(61)
+    check(b.isShowing(), "and starts again on coming back")
+    b.clear()
+    -- The very first deal ever.
+    K.stats().gamesPlayed = 0
+    SP.deal()
+    local first = false
+    for _, m in ipairs(ns.BANNERS.milestones_first_launch_ever.messages) do
+        if b.text() == m then first = true end
+    end
+    check(first, "the very first Solitaire deal ever: its banner")
+    b.clear()
+    -- A banner waits while another tab is on screen, then shows again.
+    b.enqueue("Hello")
+    Games.select("honeycomb")
+    W.advance(5)
+    Games.select("solitaire")
+    check(b.text() == "Hello", "a banner waits off screen and shows again on coming back")
+    b.clear()
+    -- Honeycomb's loading banner came when Honeycomb was first on screen, not before.
+    local loading = 0
+    for _, t in ipairs(ns.Banner.shownTexts) do
+        for id, def in pairs(ns.BANNERS) do
+            if id:find("^loading_") then
+                for _, m in ipairs(def.messages) do if m == t then loading = loading + 1 end end
+            end
+        end
+    end
+    check(loading == 3, "one loading banner each for Honeycomb, Solitaire and Beecell: " .. loading)
+    Catalog.randomFloat = saveRand
+end
+
+-- The table bee and the vignette on every game (Leah, 2026-11-26): Solitaire and Beecell
+-- show the faint bee like the Mac; Honeycomb keeps its own behind its board. Hide the Bee
+-- hides it; the vignette (on the shared table) shows on every tab.
+do
+    local bee, vig = ns.UI.tableBee, ns.UI._test.vignette()
+    Games.select("solitaire")
+    check(bee:IsVisible() and bee:GetAlpha() == 0.15 and bee:GetWidth() == 256, "the bee on Solitaire's table")
+    check(vig:IsVisible(), "the vignette on Solitaire")
+    Games.select("beecell")
+    check(bee:IsVisible() and bee:GetWidth() == 261, "the bee on Beecell's table")
+    check(vig:IsVisible(), "the vignette on Beecell")
+    Games.select("honeycomb")
+    check(not bee:IsShown() and vig:IsVisible(), "Honeycomb: its own board bee instead; the vignette too")
+    Games.select("solitaire")
+    Profile.settings().hideBee = true
+    ns.UI.applySettings()
+    check(not bee:IsShown(), "Hide the Bee hides it")
+    Profile.settings().hideBee = false
+    ns.UI.applySettings()
+    check(bee:IsShown(), "and it comes back")
 end
 
 print(("Solitaire tests passed (%d checks)"):format(checks))

@@ -97,6 +97,7 @@ ns.L = {
     feltRoyalBlue = "Royal Blue",
     feltCharcoal = "Charcoal",
     feltDesert = "Desert",
+    feltPride = "Pride",   -- WoW-only (Leah's pink); Spanish in esES_wow.lua
     feltTransparent = "Transparent",
     feltCustomColor = "Custom Felt Color",
     feltVignetteToggle = "Felt Vignette",

@@ -249,7 +249,7 @@ do
     local function near(c, r, g, b)
         return math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6
     end
-    check(#P.swatches == 7, "seven swatches")
+    check(#P.swatches == 8, "eight swatches (the app's seven plus Pride)")
     check(Profile.settings().felt == "feltGreen" and near(felt._color, 0, 0.5, 0), "Felt Green to start")
     ns.OptionsPanel.open()
     check(P.feltName() == L.feltGreen and swatch("feltGreen").selected:IsShown(), "Felt Green is chosen")
@@ -268,6 +268,15 @@ do
             check(near(felt._color, f.color[1], f.color[2], f.color[3]) and felt:IsShown(), "felt " .. f.key)
         end
     end
+    -- Pride: Leah's pink, #FF5FE5, a swatch of its own (2026-11-26).
+    local pride = ns.Felt.get("pride")
+    check(pride.key == "pride" and near(pride.color, 1, 95 / 255, 229 / 255) and L.feltPride == "Pride",
+          "Pride is #FF5FE5")
+    ns.OptionsPanel.open()
+    swatch("pride"):GetScript("OnClick")()
+    check(P.feltName() == "Pride", "the Pride swatch shows its name")
+    P.ok:GetScript("OnClick")()
+    check(Profile.settings().felt == "pride", "Pride is saved")
     -- Transparent: no felt, no dark window fill, outlined text; back to a colour undoes it.
     ns.OptionsPanel.open()
     swatch("transparent"):GetScript("OnClick")()

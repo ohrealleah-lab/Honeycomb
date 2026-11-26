@@ -73,6 +73,9 @@ function Widget.GetStringHeight(o) return 14 end
 function Widget.GetStringWidth(o) return #(o._text or "") * 7 end
 function Widget.SetWidth(o, w) o._width = w end
 function Widget.GetWidth(o) return o._width end
+function Widget.SetSize(o, w, h) o._width, o._height = w, h end
+function Widget.EnableMouse(o, v) o._mouse = v and true or false end
+function Widget.IsMouseEnabled(o) return o._mouse == true end
 function Widget.SetChecked(o, v) o._checked = v and true or false end
 function Widget.GetChecked(o) return o._checked == true end
 function Widget.SetEnabled(o, v) o._enabled = v and true or false end
@@ -145,8 +148,10 @@ function W.install()
     C_Timer = { After = function(sec, fn) W.timers[#W.timers + 1] = { at = clock + sec, fn = fn } end }
 end
 
--- Clicks "OK" on the most recent popup of that name (runs its OnAccept).
+-- Clicks "OK" on the question of that name: the addon's own in-window question
+-- (UI/Confirm.lua) if it's the one up, else the most recent WoW popup of that name.
 function W.acceptPopup(name)
+    if W.ns and W.ns.Confirm and W.ns.Confirm.accept(name) then return true end
     for k = #W.popups, 1, -1 do
         local p = W.popups[k]
         if p.name == name then
@@ -196,6 +201,7 @@ function W.loadAddon()
             assert(loadfile(path))("Honeycomb", ns)
         end
     end
+    W.ns = ns
     return ns
 end
 

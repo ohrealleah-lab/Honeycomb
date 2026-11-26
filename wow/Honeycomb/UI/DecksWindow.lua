@@ -207,7 +207,7 @@ local function buildMain()
     -- Start Over.
     local startOver = button(main, L.startOver, 110)
     startOver:SetPoint("BOTTOMLEFT", 10, 6)
-    startOver:SetScript("OnClick", function() StaticPopup_Show("HONEYCOMB_START_OVER") end)
+    startOver:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_START_OVER") end)
     startOver:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(L.startOver, 1, 0.8, 0)
@@ -387,18 +387,17 @@ local function create()
         if DecksWindow.onShownChanged then DecksWindow.onShownChanged() end
     end)
 
-    StaticPopupDialogs["HONEYCOMB_START_OVER"] = {
-        text = L.startOverTitle .. "\n\n" .. L.startOverAlertBody,
-        button1 = L.startOver,
-        button2 = L.cancel,
-        OnAccept = function()
+    -- Asked inside this window (UI/Confirm.lua), not with WoW's pop-up.
+    ns.Confirm.register("HONEYCOMB_START_OVER", {
+        parent = frame, title = L.startOverTitle, body = L.startOverAlertBody,
+        accept = L.startOver, cancel = L.cancel,
+        onAccept = function()
             Profile.startOver()
             ns.Stats.add("timesStartedOver")
             DecksWindow.refresh()
             if DecksWindow.onChange then DecksWindow.onChange() end
         end,
-        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
-    }
+    })
 end
 
 function DecksWindow.open()

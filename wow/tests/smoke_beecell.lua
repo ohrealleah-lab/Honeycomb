@@ -130,6 +130,31 @@ local P = BP._test
 check(#Games.tabs == 3 and Games.tabs[3]:GetText() == "Beecell", "a third tab: Beecell")
 Games.select("beecell")
 check(Games.currentKey() == "beecell" and P.game(), "Beecell on screen with a deal")
+-- Banners (feature 12): Beecell has its own, starting with its loading banner. A click on
+-- the board while one is up only dismisses it.
+do
+    local b = P.banners().banner
+    check(b.isShowing(), "Beecell's loading banner shows when it first appears")
+    local g = P.game()
+    local col = g.state.tableau[1]
+    local n = #col
+    P.onCardDoubleClick(P.cards[col[n].id])
+    check(#g.state.tableau[1] == n and g.state.moves == 0, "a double-click while a banner is up only dismisses it")
+    b.clear()
+    -- Milestones: the exact win that reaches 10.
+    B.stats().gamesWon = 9
+    local found = {}
+    for i, s in ipairs({ "S", "H", "D", "C" }) do
+        found[i] = {}
+        for r = 1, (s == "C" and 12 or 13) do found[i][#found[i] + 1] = s .. r end
+    end
+    local w = position({ tableau = { { "C13" }, {}, {}, {}, {}, {}, {}, {} }, foundations = found })
+    P.setGame(w)
+    BP.refresh()
+    P.onCardDoubleClick(P.cards[w.state.tableau[1][1].id])
+    check(w.state.won and B.stats().gamesWon == 10 and b.isShowing(), "the 10th Beecell win: a milestone banner")
+    b.clear()
+end
 do
     local g = position({ tableau = { { "H9" }, { "S8" }, {}, { "D1" }, { "C7", "H6", "S5" }, { "D8" }, { "C2" }, { "H3" } } })
     P.setGame(g)

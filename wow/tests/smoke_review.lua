@@ -159,7 +159,7 @@ Profile.settings().manuallyDismissBanners = false
 UI.applySettings()
 
 -- Finding 12: Quit's confirm does nothing once the match is over.
-StaticPopup_Show("HONEYCOMB_QUIT_MATCH")
+ns.Confirm.show("HONEYCOMB_QUIT_MATCH")
 W.acceptPopup("HONEYCOMB_QUIT_MATCH")
 check(UI.match == m and T.postGame():IsShown(), "finding 12: an ended match isn't thrown away")
 

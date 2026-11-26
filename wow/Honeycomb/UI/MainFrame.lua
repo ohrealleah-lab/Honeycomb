@@ -497,7 +497,7 @@ end
 local function onCellDoubleClick(i)
     local m = match()
     if not stealing or not m or not Session.isStealEligible(m, i) then return end
-    StaticPopup_Show("HONEYCOMB_CONFIRM_STEAL", nil, nil, { match = m, cell = i })
+    ns.Confirm.show("HONEYCOMB_CONFIRM_STEAL", { match = m, cell = i })
 end
 
 -- Swarm to the Death: show "Draw - Swarm to the Death!", then restart with the cards
@@ -872,7 +872,7 @@ end
 local function onMainButton()
     local m = match()
     if m and (m.state == "playing" or m.state == "suddenDeath") then
-        StaticPopup_Show("HONEYCOMB_QUIT_MATCH")
+        ns.Confirm.show("HONEYCOMB_QUIT_MATCH")
     else
         UI.newMatch()
     end
@@ -982,8 +982,15 @@ local function createBackground()
     UI.stage = CreateFrame("Frame", nil, frame)
     UI.stage:SetPoint("TOPLEFT", 6, -26)
     UI.stage:SetPoint("BOTTOMRIGHT", -6, 6)
-    felt = UI.stage:CreateTexture(nil, "BACKGROUND")
+    felt = UI.stage:CreateTexture(nil, "BACKGROUND", nil, -1)
     felt:SetAllPoints()
+    -- The app's GameWatermarkView for Solitaire and Beecell: the faint bee on the table,
+    -- above the felt and under the vignette, like the Mac. Each game sets its size and
+    -- place (its `bee` in Games.lua); Honeycomb keeps its own bee behind its board.
+    UI.tableBee = UI.stage:CreateTexture(nil, "BACKGROUND", nil, 0)
+    UI.tableBee:SetTexture(CardView.MEDIA .. "board_bee.tga")
+    UI.tableBee:SetAlpha(0.15)
+    UI.tableBee:Hide()
     -- The app's FeltVignetteView: just above the felt, under the board bee, slots and cards.
     vignette = UI.stage:CreateTexture(nil, "BACKGROUND", nil, 1)
     vignette:SetAllPoints()
@@ -1062,7 +1069,24 @@ local function createGames()
         if g and g.showStats then g.showStats() else StatsWindow.open() end
     end
     ns.Games.createTabs(frame)
+    ns.Games.onSelected = UI.updateTableBee
     ns.Games.select(HoneycombDB.lastGame or "honeycomb")
+end
+
+-- The table bee (see createBackground): shown for a game with a `bee` ({ size, y }: the
+-- Mac's watermark size and offset, scaled to WoW's window), unless Hide the Bee is on.
+function UI.updateTableBee()
+    local bee = UI.tableBee
+    if not bee then return end
+    local g = ns.Games.byKey[ns.Games.currentKey() or ""]
+    if g and g.bee and not Profile.settings().hideBee then
+        bee:SetSize(g.bee.size, g.bee.size)
+        bee:ClearAllPoints()
+        bee:SetPoint("CENTER", UI.stage, "CENTER", 0, g.bee.y)
+        bee:Show()
+    else
+        bee:Hide()
+    end
 end
 
 local function create()
@@ -1266,29 +1290,24 @@ local function create()
     ssCancel:SetScript("OnClick", stopStealing)
     stealStrip:Hide()
 
-    StaticPopupDialogs["HONEYCOMB_CONFIRM_STEAL"] = {
-        text = L.confirmStealTitle,
-        button1 = L.ok,
-        button2 = L.cancel,
-        OnAccept = function(self, data)
+    -- Questions inside the window (UI/Confirm.lua), not WoW's pop-ups.
+    ns.Confirm.register("HONEYCOMB_CONFIRM_STEAL", {
+        parent = content, title = L.confirmStealTitle, accept = L.ok, cancel = L.cancel,
+        onAccept = function(data)
             if data and data.match == match() and Session.steal(data.match, data.cell) then
                 stopStealing()
             end
         end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }
-
-    StaticPopupDialogs["HONEYCOMB_QUIT_MATCH"] = {
-        text = L.quitMatchConfirmTitle .. "\n\n" .. L.quitMatchConfirmBody,
-        button1 = L.quitButton,
-        button2 = L.cancel,
-        OnAccept = function()
+    })
+    ns.Confirm.register("HONEYCOMB_QUIT_MATCH", {
+        parent = content, title = L.quitMatchConfirmTitle, body = L.quitMatchConfirmBody,
+        accept = L.quitButton, cancel = L.cancel,
+        onAccept = function()
             -- Only if the match is still going (it may have ended while this was open).
             local m = match()
             if m and (m.state == "playing" or m.state == "suddenDeath") then UI.quitMatch() end
         end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }
+    })
 
     Banner.create(content, boardArea, BOARD_W + 120)
     Banner.onChange = UI.updatePostGame
@@ -1312,7 +1331,10 @@ local function create()
         end
         Banner.pause()
     end)
-    content:SetScript("OnShow", function() Banner.resume() end)
+    content:SetScript("OnShow", function()
+        Banner.resume()
+        UI.loadingBanner()
+    end)
     createGames()
 
     UI.refresh()
@@ -1364,6 +1386,7 @@ function UI.applySettings()
     if boardBee then
         if s.hideBee then boardBee:Hide() else boardBee:Show() end
     end
+    UI.updateTableBee()
     if felt then applyFelt() end
     CardView.setBack(s.cardBack)
     for _, g in ipairs(ns.Games.list) do if g.applySettings then g.applySettings() end end
@@ -1375,21 +1398,13 @@ function UI.applySettings()
     UI.refresh()
 end
 
--- The first time the window opens in a play session: the loading banner (holidays,
--- time of day, or a plain welcome), shown a little longer than other banners.
-local function loadingBanner()
+-- The first time Honeycomb is on screen in a play session (a login or /reload): the
+-- loading banner (holidays, time of day, or a plain welcome). Like the app, each game
+-- has its own, when it first appears (Catalog.loadingBanner, feature 12).
+function UI.loadingBanner()
     if loadingShown then return end
     loadingShown = true
-    local db = HoneycombDB
-    local now = time and time() or os.time()
-    db.firstPlayed = db.firstPlayed or now
-    local oneYear = false
-    if not db.oneYearBannerShown and now - db.firstPlayed >= 365 * 24 * 3600 then
-        oneYear = true
-        db.oneYearBannerShown = true
-    end
-    local t = (date or os.date)("*t")
-    Banner.enqueue(Catalog.fire(Catalog.loadingBannerId(t, true, oneYear)), 3.0)
+    Banner.enqueue(Catalog.loadingBanner())
 end
 
 function UI.toggle()
@@ -1398,7 +1413,6 @@ function UI.toggle()
         f:Hide()
     else
         f:Show()
-        loadingBanner()
     end
 end
 

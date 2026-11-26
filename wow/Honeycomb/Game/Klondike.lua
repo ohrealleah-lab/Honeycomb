@@ -107,7 +107,11 @@ function Game:deal(countAsNew)
         st.currentStreak = 0
     end
     self.movedThisDeal = false
-    if countAsNew ~= false then st.gamesPlayed = st.gamesPlayed + 1 end
+    if countAsNew ~= false then
+        -- The very first deal ever: the screen shows its banner (feature 12).
+        if st.gamesPlayed == 0 then self.firstEver = true end
+        st.gamesPlayed = st.gamesPlayed + 1
+    end
     self.undo = {}
 
     local deck = {}

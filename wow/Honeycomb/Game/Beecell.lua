@@ -68,6 +68,8 @@ function Game:deal()
         st.currentStreak = 0
     end
     self.movedThisDeal = false
+    -- The very first deal ever: the screen shows its banner (feature 12).
+    if st.gamesPlayed == 0 then self.firstEver = true end
     st.gamesPlayed = st.gamesPlayed + 1
     self.undo = {}
     local deck = {}

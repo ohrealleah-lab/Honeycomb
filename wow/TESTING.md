@@ -202,6 +202,76 @@ No test file needed for any of these.
 8. **Retail popups.** On Retail with Honeycomb loaded, start deleting an item and cancel, and
    change a key binding: no "action blocked by an addon" message.
 
+## F6. Banners in Solitaire and Beecell (feature 12)
+
+Options: Honey Mode on, Manually Dismiss Banners off, unless a step says otherwise.
+
+1. **Welcome banner per game.** `/reload`, then `/hcb`. The game on screen shows a welcome
+   banner (time of day, a holiday, or a plain hello) for about 3 seconds. Click the other
+   two tabs: each shows its own welcome banner the first time, for about 2 seconds.
+   Switching back to a tab you've already seen shows none.
+2. **The banner looks like Honeycomb's**: the same dark box with gold text, in the middle
+   of the table.
+3. **A click only dismisses.** While a banner is up in Solitaire, click a card or the
+   stock: the banner goes away and nothing else happens. Click again: now it acts.
+4. **Idle nudge.** In Solitaire, make no move for a full minute: a banner nudges you. Then
+   make a move and switch to Beecell for over a minute: coming back to Solitaire, no nudge
+   straight away; it comes after another full minute there.
+5. **A banner waits while away.** Make a banner show (step 1 after a `/reload`), and switch
+   tabs or close the window straight away. Come back: the same banner shows again.
+6. **Manually Dismiss Banners on** (Options): a banner stays until you click it or the board.
+7. **Milestones** (hard to reach by hand; optional): your 10th, 100th and 1,000th win of
+   Solitaire or Beecell shows a celebration banner, above the You Win! box.
+8. **Honeycomb still has its own welcome.** `/reload`, open `/hcb` on the Solitaire tab,
+   then click Honeycomb: Honeycomb's welcome shows then, not before.
+
+## F7. The bee and vignette on Solitaire and Beecell (2026-11-26)
+
+Background Felt Green, Felt Vignette on, Hide the Bee off.
+
+1. **Solitaire:** a faint black bee and heart sits on the table, a little below the middle,
+   behind the cards. The window's corners are softly darker (the vignette).
+2. **Beecell:** the same bee in the same place, and the same dark corners.
+3. **Honeycomb:** still its own bee behind the board, and only that one (no second bee).
+4. **Hide the Bee** on (Options > OK): no bee on Solitaire or Beecell (or Honeycomb). Turn it
+   off: the bee comes back.
+5. **Felt Vignette** off: the dark corners go on every tab. Transparent background: no
+   vignette, but the bee still shows, faintly, over the world.
+
+## F8. Questions inside the window (2026-11-26)
+
+Every "Are you sure?" question now shows inside Honeycomb's window, in a dark box with a
+gold title, like the You Win! box. Nothing pops up at the top of the screen any more.
+
+1. **Steal a card.** Win a Honeycomb match, choose a card to steal, and double-click it:
+   "Are you sure you want to steal this card?" shows in the middle of the window. Click
+   **Cancel**: nothing is stolen. Try again and click **OK**: the card is yours.
+2. **The table is blocked.** While a question is up, click a card or button behind it:
+   nothing happens until you answer.
+3. **Escape is Cancel.** Open a question and press Escape: it closes as Cancel, and the
+   window stays open. Walking keys (W, A, S, D) still move your character while it's up.
+4. **Quit Match** mid-match asks inside the window.
+5. **Solitaire:** New Game and Restart mid-game ask inside the window. In Options, switch
+   Draw One / Draw Three mid-game and press OK: "Start a new game?" shows inside the window.
+   Cancel keeps your game and the old setting.
+6. **Beecell:** New Game mid-game asks inside the window.
+7. **Reset Stats** (Honeycomb's Stats window, Solitaire's and Beecell's stats) asks inside
+   that stats screen. **Start Over** (Manage Decks) asks inside Manage Decks.
+8. **Switch tabs** while Solitaire's question is up: the question stays with Solitaire, and
+   it's still there when you come back.
+
+## F9. Pride background (2026-11-26)
+
+1. Options > Background: a new **pink swatch** between Desert and the see-through one.
+   Hover it: "Pride".
+2. Click it, then OK: the table turns your pink (the same as your Custom pink). It stays
+   after `/reload`.
+3. (Optional) With WoW in Spanish, its name is "Orgullo".
+4. **The colour's name doesn't clip.** Open Options on the **Solitaire** tab. Click each
+   swatch: its name (for example "Royal Blue", "Custom Felt Color") shows on its own line
+   under the swatches, and never runs into Draw Mode on the right. The eighth swatch (+)
+   stays clear of Draw Mode too. Felt Vignette and View Stats sit just below the name.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.
