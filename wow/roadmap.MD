@@ -1,0 +1,133 @@
+# Honeycomb for WoW: roadmap
+
+What comes after the first release. Mac Honeycomb is the reference.
+The first release itself is in [PLAN.md](PLAN.md).
+
+Started 2026-11-25 with Leah.
+
+## Features
+
+### 1. Themes: change the background (✅ done 2026-11-25, tested in game by Leah)
+- **Built as:** a row of seven swatches in Options under "Background:" (Leah chose swatches
+  over a dropdown). Waits for OK like the other options. Transparent hides the felt and the
+  window's dark fill (Bg plus the inner marble panel and its thin line: a child frame
+  "Inset" on Retail, "InsetBg"/"InsetBorder..." pieces on the window on Forever) but keeps
+  the border and title bar, and outlines the words on the felt (You, opponent, status) so
+  they read over the world. Labels and Spanish come from the app.
+- **Presets:** the Mac's five felt colours: Felt Green, Crimson, Royal Blue, Charcoal, Desert.
+- **Custom colour:** WoW's own colour picker (colour wheel plus brightness slider), like the
+  Mac's Custom option. Works on Forever and Retail.
+- **Not possible on WoW:** your own picture as the background. Addons can only use pictures
+  packed inside them.
+- **Transparent felt (decided: yes):** the Mac's Transparent option. No felt at all, so the
+  game world shows behind the cards. Only the felt goes; cards, buttons and text stay solid.
+  This is WoW's way to see the world while playing (the opacity slider was dropped, see 3).
+
+### 2. Vignette (✅ done 2026-11-25, tested in game by Leah)
+- **Built as:** a **Felt Vignette** box under Background in Options (label and Spanish from
+  the app). **On by default for everyone**, like the Mac (Leah's choice). Greyed out (tick
+  kept) while Transparent is picked. The picture `Media/felt_vignette.tga` is the Mac's
+  gradient (clear to 45% black), scaled to the WoW felt; `make textures` draws it.
+- One on/off switch in Options, like the Mac. It's one setting for the whole game, not
+  saved per theme.
+- Done with a small picture packed in the addon: dark at the edges, clear in the middle,
+  laid over the felt.
+- **Decided (2026-11-25):** no vignette when the felt is Transparent, so the game world isn't
+  darkened. The switch keeps its setting and the vignette comes back with any other felt.
+
+### 3. Opacity slider: dropped (Leah, 2026-11-25)
+- Built and tried in game as a **Window Opacity** slider that faded the whole window
+  (30% to 100%). It made the game too hard to see, so it was removed and never shipped.
+- **Transparent felt** (feature 1) is the answer instead. Don't add an opacity slider back.
+
+### 4. New card back: rainbow heart bee
+- Picture: `~/Pictures/Game logos/option_1_rainbow_heart_trans_wings_transparent.png`
+  (1024×1024).
+- Drawn like the SoliBee back: on a white card with the thin outline. The empty space
+  around the heart is trimmed so the heart fills most of the card.
+- Needs a card-back chooser in Options (SoliBee or heart bee).
+- **Decided:** new players see the heart bee first. SoliBee is the other choice in Options.
+- Players who already have saved data also start on the heart bee unless they pick SoliBee
+  (there's no card-back setting to keep yet).
+
+### 5. Rules bar fits its words
+- **Decided:** a centred dark box with rounded corners, on one line, just wide enough for
+  its text (for example "Rules: Symmetry").
+- It grows as more rules are added and stops at today's full width.
+- Today it always stretches edge to edge. The Mac's box also hugs its text, but stacks one
+  rule per line; WoW stays on one line so the board doesn't move down.
+
+### 6. Change Deck button on the results box
+- **Decided (Leah, 2026-11-25):** a **Change Deck** button on the box that shows after every
+  match (win, lose or tie), next to New Game, Rematch and Steal a Card.
+- It opens the existing Manage Decks window (the same one as the toolbar button).
+- When Manage Decks closes, the results box comes back, so you can press New Game or Rematch
+  with the new deck.
+- Works well with Rematch: Rematch already plays your currently picked deck against the same
+  opponent, so you can lose, change your deck and try that opponent again.
+- **Every platform gets it:** WoW first, then Mac, Windows, iOS and Android later. The Mac's
+  results box doesn't have it yet.
+- Text: since every platform will use it, "Change Deck" (Spanish "Cambiar mazo") goes into
+  the shared `tools/Honeycomb_Localization.xlsx`, not WoW's hand-written Spanish lines.
+
+### 7. One addon, more games: a game picker
+- **Decided (Leah, 2026-11-25):** Solitaire and Beecell join Honeycomb **inside the same
+  addon**, like the apps. One install, one `/honeycomb`, one saved-data file.
+- Needs a way to pick the game (a game picker in the window), and the background, vignette
+  and card back from features 1, 2 and 4 are shared by every game.
+- Each game keeps its own stats.
+- Normal playing-card faces (A to K in four suits) are new pictures for WoW, made from the
+  Mac's card drawing by a tool, like the Honeycomb cards (`make textures`). Honeycomb's own
+  cards don't change.
+- Not possible on WoW: the Mac's custom face-card pictures (addons can't load player images).
+- The combat hide/pause and the flight pop-up apply to every game.
+
+### 8. Solitaire (Klondike)
+- **Decided (Leah, 2026-11-25):** the Mac's Klondike, called Solitaire as in the apps.
+- **Vegas scoring stays in** (Leah loves Vegas mode). It's only points on screen, no gold
+  and nothing real, so Blizzard's addon rules are fine with it.
+- Options from the Mac: Draw 1 / Draw 3, timer, status bar, Vegas scoring, Vegas pass limits.
+- Follows the Mac's settled Klondike rules in `mac/CLAUDE.md` → "Product rules": standard and
+  timed scoring, undo costing points, the Vegas bankroll starting at $0 each launch (on WoW:
+  each login or `/reload`), "no moves left" timing, win streaks, and asking "Start a new game?"
+  before a setting change deals a new game mid-game.
+
+### 9. Beecell (Freecell)
+- **Decided (Leah, 2026-11-25):** called **Beecell**, like the Mac, iOS and Android.
+- **1 deck only.** The Mac's 2-deck Beecell is not coming to WoW.
+- Otherwise follows the Mac's Beecell (`shared/Beecell/` + `mac/src/Beecell/`).
+
+### 10. Cards look like the Mac's
+Compared side by side with a Mac screenshot (2026-11-25). Today's WoW cards follow the Mac's
+layout but look thinner and flatter. Four changes, all following the Mac:
+- **Numbers:** pack a free, game-allowed **bold font** in the addon so the numbers look solid
+  and even, like the Mac's bold rounded numbers. Today WoW's narrow font is drawn twice to
+  fake bold (WoW's built-in fonts have no bold).
+- **Shadow:** a soft shadow under each card so it lifts off the felt, like the Mac.
+- **Stars:** bigger, and laid out like the Mac: one row of up to 3 inside the suit, 4 as
+  2 over 2, 5 as 3 over 2 (hearts, diamonds) or 2 over 3 (spades, clubs).
+- **Suits:** redrawn smooth, chunky and bigger (the Mac's suit is 40% of the card's width).
+  The Mac uses Apple's own suit symbols, which aren't allowed outside Apple devices, so
+  WoW's suits were built from circles and triangles; that's why the club and diamond look
+  rough. Instead, draw them once from a free font's ♠ ♥ ♦ ♣ shapes (for example Noto Sans
+  Symbols 2, made to be shared) into the suit pictures. Windows and Android already use
+  font suit shapes.
+- **Cream cards (Leah, 2026-11-25):** card faces are a warm cream instead of pure white,
+  about `#FDF8E6` (sampled from Leah's Mac screenshot). The Mac's normal cards are white;
+  Leah's Mac is cream through its Custom Card Colors setting. On WoW cream is simply the
+  look, with no colour setting. This is a WoW-only difference from the Mac's default.
+  The heart bee and SoliBee backs sit on the same cream card.
+- The same suits, number font and cream are reused for Solitaire and Beecell (features 8, 9).
+
+### Out of scope (Leah, 2026-11-25)
+Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't plan or build them.
+
+## Fixes
+
+None yet.
+
+## Notes
+
+- Banners: 2 seconds each, one at a time, the same as the Mac. The first loading banner
+  stays 3 seconds. Clicking closes one early. Manually Dismiss Banners in Options keeps
+  them until clicked. No change planned.
