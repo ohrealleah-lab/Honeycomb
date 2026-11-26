@@ -87,7 +87,7 @@ function PlayingCard.create(parent, w, h)
     b.ace:SetSize(w * 0.42, w * 0.84)
     b.ace:SetPoint("CENTER")
     b.letter = body:CreateTexture(nil, "ARTWORK")
-    b.letter:SetSize(w * 0.5, w * 1.0)
+    b.letter:SetSize(w, w)   -- square picture; the letter sits in it where the Mac puts it
     b.letter:SetPoint("CENTER")
 
     -- Selection and hint outlines, like Honeycomb's.

@@ -136,6 +136,15 @@ Started 2026-11-25 with Leah.
     bankroll otherwise starts at $0 each login, as decided).
   - No status-bar on/off option: the Mac has none either (it hides in No Stress Mode).
   - No keyboard controls (the Mac's arrow-key cursor).
+- **Checked with Leah (2026-11-26):**
+  - **No keyboard controls**, in Solitaire or Beecell. Mouse only.
+  - **The Apple Chancery J/Q/K letters are good**, and now **sit exactly where the Mac puts
+    them** (Leah: match the Mac). The Mac's offsets (`mac/src/Views/CardView.swift`) are now in
+    `make_textures.py`, so the Q's round part is centred and its tail hangs right. WoW's
+    letters stay about two-thirds of the Mac's size. Built 2026-11-26, tested in game by Leah.
+    Windows nudges its J 4 points further left than the Mac does; that's a Windows question
+    for later.
+  - **Banners** become their own stage (feature 12).
 - **Decided (Leah, 2026-11-25):** the Mac's Klondike, called Solitaire as in the apps.
 - **Vegas scoring stays in** (Leah loves Vegas mode). It's only points on screen, no gold
   and nothing real, so Blizzard's addon rules are fine with it.
@@ -199,6 +208,20 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Reset Size** button in Options brings it back to normal.
 - Other Honeycomb windows (Manage Decks, Stats, Rules, Options) should zoom with it so they
   match. Works the same for Solitaire and Beecell later.
+
+### 12. Banners in Solitaire and Beecell (added 2026-11-26, not started)
+- **Asked for by Leah (2026-11-26).** Today only Honeycomb shows banners.
+- **What the Mac does** (`shared/ViewModels/GameViewModel.swift`,
+  `shared/Beecell/ViewModels/BeecellViewModel.swift`). Both games share the same four kinds,
+  taken from the shared banner catalog and shown one at a time:
+  - **Loading:** once per session, the first time you open that game. A holiday banner comes
+    first, then a time-of-day banner, then a general one.
+  - **Idle:** after a full minute with no move. Switching games restarts the minute.
+  - **Win milestones:** on the exact win that reaches 10, 100 or 1,000 wins.
+  - **First game ever:** the very first deal, when nothing has been played yet.
+- To settle with Leah before building: whether WoW follows the Mac on all four, how they look
+  and where they sit, and how they behave with No Stress Mode, combat and switching tabs.
+  Their text comes from the app's catalog, so Spanish comes for free.
 
 ### Out of scope (Leah, 2026-11-25)
 Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't plan or build them.

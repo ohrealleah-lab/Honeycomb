@@ -247,27 +247,45 @@ def corner(rank, letter):
     return out
 
 
+# Where the Mac puts J, Q and K (mac/src/Views/CardView.swift, CardCenterSuitView). It
+# centres each letter's text box (its advance width, and the font's line height) on the
+# card's centre, then nudges it by these points. So the Q's round part sits in the middle
+# and its tail hangs right. (Windows nudges its J 4 points further left; the Mac wins.)
+MAC_FACE_SIZE = 90                                       # DebugSettings.faceCardFontSize
+MAC_FACE_OFFSETS = {"J": (0, -10), "Q": (-5, 0), "K": (-6, 0)}
+FACE_TEX = 256         # square picture, shown card-wide (w x w) in UI/PlayingCard.lua
+FACE_Q_WIDTH = 0.475   # the Q's ink is this share of the card's width (WoW's letter size)
+
+
 def face_letter(letter):
     """J, Q or K in a script letter (the Mac's Apple Chancery face cards), white for tinting,
-    centred in a 128 x 256 picture. All three use one size (the Mac's single font size),
-    set so the widest letter fills the width."""
-    big = 512
-    font = ImageFont.truetype(FACE_FONT, big)
+    placed exactly as the Mac places it and scaled to WoW's letter size. The picture's
+    centre is the card's centre."""
+    from fontTools.ttLib import TTFont
+    tt = TTFont(FACE_FONT)
+    upm = tt["head"].unitsPerEm
+    hhea = tt["hhea"]
+    advance = tt["hmtx"][tt.getBestCmap()[ord(letter)]][0]
 
-    def shape_of(ch):
-        canvas = Image.new("L", (big * 2, big * 2), 0)
-        ImageDraw.Draw(canvas).text((big // 2, big // 2), ch, font=font, fill=255)
-        return canvas.crop(canvas.getbbox())
+    # One shared scale for all three, from the Q's ink width at the Mac's size.
+    probe = ImageFont.truetype(FACE_FONT, MAC_FACE_SIZE * 8)
+    canvas = Image.new("L", (MAC_FACE_SIZE * 24, MAC_FACE_SIZE * 24), 0)
+    ImageDraw.Draw(canvas).text((MAC_FACE_SIZE * 8, MAC_FACE_SIZE * 8), "Q", font=probe, fill=255)
+    box = canvas.getbbox()
+    q_width = (box[2] - box[0]) / 8                      # in Mac points
+    size = FACE_TEX * SS
+    f = size * FACE_Q_WIDTH / q_width                    # picture pixels per Mac point
 
-    tw, th = 128 * SS, 256 * SS
-    shapes = {ch: shape_of(ch) for ch in "JQK"}
-    scale = min(min(tw * 0.95 / sh.width, th * 0.9 / sh.height) for sh in shapes.values())
-    shape = shapes[letter]
-    shape = shape.resize((round(shape.width * scale), round(shape.height * scale)), Image.LANCZOS)
-    mask = Image.new("L", (tw, th), 0)
-    mask.paste(shape, ((tw - shape.width) // 2, (th - shape.height) // 2))
-    mask = mask.resize((128, 256), Image.LANCZOS)
-    out = Image.new("RGBA", (128, 256), (255, 255, 255, 0))
+    k = MAC_FACE_SIZE / upm                              # Mac points per font unit
+    line_h = (hhea.ascent - hhea.descent) * k
+    ox, oy = MAC_FACE_OFFSETS[letter]
+    left = size / 2 + (-advance * k / 2 + ox) * f
+    baseline = size / 2 + (-line_h / 2 + hhea.ascent * k + oy) * f
+    font = ImageFont.truetype(FACE_FONT, round(MAC_FACE_SIZE * f))
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).text((left, baseline), letter, font=font, fill=255, anchor="ls")
+    mask = mask.resize((FACE_TEX, FACE_TEX), Image.LANCZOS)
+    out = Image.new("RGBA", (FACE_TEX, FACE_TEX), (255, 255, 255, 0))
     out.putalpha(mask)
     return out
 

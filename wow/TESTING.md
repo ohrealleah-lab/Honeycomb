@@ -150,6 +150,11 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
 10. When every card is face up and the stock is empty, an **Autocomplete Game** box offers to
     finish; the **You Win!** box shows the score and time, with **Play Again**. With no moves
     left, **Game Over** offers New Game or Restart Game.
+11. **J, Q and K sit like the Mac's** (2026-11-26). Find a J, a Q and a K, in Solitaire or
+    Beecell (**New Game** until they show face up). Compare them with your Mac, or with the
+    "after" picture Claude sent. The **Q's round part** is in the middle of the card and its
+    tail sweeps down to the right. The **J** sits a little left of centre, and the **K** is
+    centred. No letter is cut off at the edge.
 
 ## F4. Beecell (feature 9)
 
