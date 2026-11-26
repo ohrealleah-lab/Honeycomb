@@ -123,6 +123,18 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   The heart bee and SoliBee backs sit on the same cream card.
 - The same suits, number font and cream are reused for Solitaire and Beecell (features 8, 9).
 
+### 11. Window resizing (zoom)
+- **Decided (Leah, 2026-11-25):** a small **grip in the window's bottom-right corner**. Dragging
+  it zooms the whole window: cards, text, buttons and felt grow or shrink together, and the
+  layout stays exactly the same (WoW keeps text sharp at any zoom). Not the Mac's true
+  resizing, where the layout rearranges: that would mean re-laying out every screen.
+- **Remembers the size** between sessions (saved in `HoneycombDB`).
+- **Limits:** roughly half size to one and a half times, so it can't get unreadably small or
+  bigger than the screen.
+- **Reset Size** button in Options brings it back to normal.
+- Other Honeycomb windows (Manage Decks, Stats, Rules, Options) should zoom with it so they
+  match. Works the same for Solitaire and Beecell later.
+
 ### Out of scope (Leah, 2026-11-25)
 Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't plan or build them.
 
