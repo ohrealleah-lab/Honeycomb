@@ -2,8 +2,9 @@
 (WoW needs .tga or .blp with power-of-two sizes).
 
 Everything is drawn from shapes here: the app's own suit and star symbols are Apple SF
-Symbols, which can't ship outside Apple platforms. The one exception is the SoliBee
-card back, which is our own art (mac/images/backgrounds/Solibee.png).
+Symbols, which can't ship outside Apple platforms. The exceptions are our own bee art:
+the SoliBee card back and window watermark (mac/images/backgrounds/Solibee.png) and the
+board bee (mac/images/backgrounds/hcblack.png).
 
 Run from anywhere:  python3 wow/tools/make_textures.py   (needs Pillow)
 """
@@ -13,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "wow", "Honeycomb", "Media")
 SOLIBEE = os.path.join(ROOT, "mac", "images", "backgrounds", "Solibee.png")
+BOARD_BEE = os.path.join(ROOT, "mac", "images", "backgrounds", "hcblack.png")
 
 SS = 4  # supersampling factor for smooth edges
 
@@ -96,13 +98,28 @@ def card_back():
 
 def watermark():
     """The whole SoliBee picture, fitted into 512 x 512, for faint window backgrounds
-    (the app shows it at 15% behind Manage Decks and Stats; Hide the Bee turns it off)."""
+    (the app shows it at 15% behind Manage Decks and Stats; Hide the Bee turns it off).
+    WoW's windows are nearly black, so the bee's black lines are turned cream here (the
+    gold heart keeps its colour); black ones couldn't be seen."""
     src = Image.open(SOLIBEE).convert("RGBA")
+    cream = (255, 246, 220)
+    pixels = []
+    for r, g, b, a in src.getdata():
+        t = r / 255  # 0 on the black bee, 1 on the gold heart, between on their edges
+        pixels.append(tuple(round(c + (v - c) * t) for c, v in zip(cream, (r, g, b))) + (a,))
+    src.putdata(pixels)
     scale = min(512 / src.width, 512 / src.height)
     art = src.resize((round(src.width * scale), round(src.height * scale)), Image.LANCZOS)
     img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     img.paste(art, ((512 - art.width) // 2, (512 - art.height) // 2), art)
     return img
+
+
+def board_bee():
+    """The black bee and heart behind the game board (the Mac's GameWatermarkView, shown
+    at 15%), cropped to a 480-pixel square around the drawing and fitted into 512 x 512."""
+    src = Image.open(BOARD_BEE).convert("RGBA")
+    return src.crop((286, 272, 766, 752)).resize((512, 512), Image.LANCZOS)
 
 
 def glyph(draw_fn, size=128):
@@ -201,6 +218,7 @@ def main():
     save(card_ring(18), "card_ring_thick.tga")  # the app's 14pt Hierarchy/Frenzy border
     save(card_back(), "card_back.tga")
     save(watermark(), "solibee_watermark.tga")
+    save(board_bee(), "board_bee.tga")
     for name, fn in (("S", spade), ("H", heart), ("D", diamond), ("C", club)):
         save(glyph(fn), "suit_%s.tga" % name)
     save(star(), "star.tga")

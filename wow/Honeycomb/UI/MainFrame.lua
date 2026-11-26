@@ -52,6 +52,7 @@ local selected, dragging, justDragged = nil, nil, false
 local busy = false           -- an animation sequence is running: no moves
 local stealing = false       -- choosing a card to steal after a win
 local postGame, stealStrip, decksButton
+local boardBee               -- the faint bee behind the board (Hide the Bee)
 local POST_GAME_DELAY = 1.5  -- the app shows the after-match box 1.5 s after the result
 local postGameWanted = false -- the result box is due (it waits while a banner is up)
 local swapping = nil         -- the two cards Nectar Exchange is trading (highlighted)
@@ -963,6 +964,12 @@ local function create()
     local boardArea = CreateFrame("Frame", nil, content)
     boardArea:SetPoint("TOPLEFT", content, "TOPLEFT", BOARD_LEFT, top)
     boardArea:SetSize(BOARD_W, BOARD_H)
+    -- The app's 15% bee behind the board: above the felt, under the slots and cards.
+    boardBee = content:CreateTexture(nil, "BORDER")
+    boardBee:SetTexture(CardView.MEDIA .. "board_bee.tga")
+    boardBee:SetSize(253, 253)
+    boardBee:SetPoint("CENTER", boardArea, "CENTER")
+    boardBee:SetAlpha(0.15)
     for i = 1, 9 do
         local row, col = math.floor((i - 1) / 3), (i - 1) % 3
         local cell = CreateFrame("Button", nil, content)
@@ -1175,6 +1182,9 @@ function UI.applySettings()
     Sound.enabled = s.sound
     Catalog.honeyMode = s.honeyMode
     Banner.manual = s.manuallyDismissBanners
+    if boardBee then
+        if s.hideBee then boardBee:Hide() else boardBee:Show() end
+    end
     if DecksWindow.refresh then DecksWindow.refresh() end
     UI.refresh()
 end
@@ -1216,6 +1226,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              getButtonText = function() return mainButton:GetText() end,
              postGame = function() return postGame end,
              flyers = flyers,
+             boardBee = function() return boardBee end,
              hintButton = function() return hintButton end,
              undoButton = function() return undoButton end,
              mainButton = function() return mainButton end,

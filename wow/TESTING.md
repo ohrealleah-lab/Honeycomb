@@ -69,7 +69,7 @@ If anything looks off or a red Lua error box appears, a screenshot is perfect.
 1. Click **Options**. Try **Sound Effects** off (silence), **Manually Dismiss Banners**
    (banners stay until clicked), **No Stress Mode** (next match deals you a strong random deck,
    no stealing), **Honey Mode** off (no gold glow or flavor banners), **Hide Hint Button**,
-   **Hide the Bee** (no faint bee behind Manage Decks and Stats).
+   **Hide the Bee** (no faint bee behind the board, Manage Decks and Stats).
 2. **View Stats** opens Honeycomb Stats. **Reset Stats** asks first.
 
 ## G. WoW life

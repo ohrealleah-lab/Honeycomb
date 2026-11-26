@@ -222,6 +222,22 @@ do
     UI.applySettings()
 end
 
+-- Hide the Bee: the bee behind the board goes on OK and comes back.
+do
+    P = ns.OptionsPanel._test
+    local bee = UI._test.boardBee()
+    check(bee:IsShown(), "the bee is behind the board")
+    local function setBee(hide)
+        ns.OptionsPanel.open()
+        for _, cb in ipairs(P.boxes) do if cb.key == "hideBee" then cb:SetChecked(hide) end end
+        P.ok:GetScript("OnClick")()
+    end
+    setBee(true)
+    check(not bee:IsShown(), "Hide the Bee hides the board bee")
+    setBee(false)
+    check(bee:IsShown(), "unticking brings the board bee back")
+end
+
 -- Stats window: rows, and Reset Stats asks first.
 do
     P = ns.OptionsPanel._test
