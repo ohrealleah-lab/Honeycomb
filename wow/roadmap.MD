@@ -313,8 +313,38 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Later extra:** "Use my target": target any creature in the world, press a button, and it
   becomes your back (same idea for your summoned pet or mount).
 
+### 15. Video Poker and Blackjack (for 1.0, later)
+- **Decided (Leah, 2026-11-27):** version **1.0** will add **Video Poker** and **Blackjack**,
+  like the apps. Not started; Leah will say when. This replaces the 2026-11-25 decision that
+  they were out of scope.
+- The first public upload is **0.8.0 beta** (Honeycomb, Solitaire and Beecell); 1.0 comes
+  with these two games.
+
+### 16. WoW's own pictures as card backs and backgrounds (WoW-only)
+- **Idea (Leah, 2026-11-27):** use pictures already inside WoW. The addon only **points to**
+  them (by path or file id), so nothing is copied, the download doesn't grow, and it's
+  Blizzard's art inside Blizzard's game (no rights question).
+- **Card backs, Leah's headline picks:**
+  - **Darkmoon Faire cards:** WoW's own playing-card art, on the cream card.
+  - **Class crests:** one back per class.
+  - Maybe, if they look good: Alliance and Horde crests, guild tabard emblems, any spell or
+    item icon as the emblem in the middle of a cream card.
+- **Backgrounds** (next to the colour swatches from feature 1):
+  - Tiles that repeat well: quest-log parchment, dialog-box marble, stone, wood.
+  - Class backdrops: the painted art behind the talent trees.
+  - Loading screens (zones like Elwynn and Stormwind), **dimmed** with the vignette on,
+    since a full scene is busy behind cards.
+- **Same chooser as feature 14:** card backs go in the one dropdown with a preview card.
+  Backgrounds get a matching dropdown and preview next to the swatches.
+- **Step 1, a test first:** find the real paths on Forever and Retail (the names above are
+  from memory; Forever's classic client has fewer pictures, some at different places), and
+  check how each looks at card size. Many WoW pictures are small: tiles and loading screens
+  hold up, some icons may look soft when enlarged.
+- **Step 2, the lists:** a chosen list for each flavor; a picture missing on one flavor is
+  just left out of that flavor's dropdown.
+
 ### Out of scope (Leah, 2026-11-25)
-Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't plan or build them.
+Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.
 
 ## Fixes
 
@@ -363,7 +393,42 @@ Fixed 2026-11-26, tested in game by Leah** (each has a test in `make test`):
     Retail); a test checks no addon file does.
   - **#11 (Leah: match the Mac):** recycling doesn't run the stuck check; "no moves left"
     shows on the next draw or move after recycling past where it was first seen.
-- #7 fixed with feature 11 (2026-11-26): `create()` split into helpers. Not fixed yet: #10, #12–#17.
+- #7 fixed with feature 11 (2026-11-26): `create()` split into helpers.
+- **The rest, approved by Leah ("fix all", 2026-11-27). Fixed 2026-11-27, not tested in game
+  yet** (tests in `tests/smoke_leftovers.lua`):
+  - **#14:** switching tabs closes Options (like Cancel) and the Statistics boxes.
+  - **#15:** Honeycomb's idle minute only counts while Honeycomb is on screen; coming back
+    on your turn starts a fresh minute.
+  - **#16:** a running Solitaire or Beecell clock carries on after `/reload` (unless No
+    Stress Mode is on).
+  - **#13 (match the Mac):** a move up that also turns a card over pops "+10" (the move's
+    own points; score unchanged); one Undo takes back a whole autocomplete run; Solitaire's
+    autocomplete box says "Victory is guaranteed!".
+  - **#12 (match the Mac):** Hint scores moves like the Mac's `evaluateImmediateMoves` /
+    `collectHints` in both games (points per move, plus 80% of the best move after it;
+    best first) and never suggests moving your last move straight back. One difference
+    kept: a card that could go up onto several empty foundations is offered once, not
+    once per foundation.
+  - **#10:** a tab style is only used if WoW says it exists; otherwise plain button tabs.
+  - **#17:** new tests: saves through WoW's saved-data text for both card games, Vegas
+    bankroll through Undo, Restart and `/reload`, and tests for each fix above.
+- That finishes review 3: #1–#9 and #11 were fixed earlier.
+
+Found in game by Leah (2026-11-27, video `draggy.mov`), **built, not tested in game yet**:
+- **Dragged cards trail the mouse a little: tried a fix, dropped (Leah, 2026-11-27).** WoW
+  draws a dragged card once per frame while the Mac draws the pointer at once, so the stack
+  trails on quick moves. Drawing the stack up to two frames ahead of the pointer (from its
+  speed) made the cards wobble; Leah found the old way better, so it was removed. Don't
+  re-add pointer prediction.
+- **A drag goes through a banner** (Leah's choice; WoW-only): in Solitaire and Beecell a
+  drag while a banner shows closes it and carries on. A plain click still only closes the
+  banner, like the Mac.
+
+From code review 2, **also fixed 2026-11-27** (approved with the above):
+- **#9:** the test fake now lists every WoW call it only pretends to have; a new one stops
+  the tests until it's checked and added to `tests/wow_calls.lua`. It now measures text
+  the way WoW's rules bar does (`GetUnboundedStringWidth`) and keeps frame heights.
+- **#11:** the result box uses `POST_GAME_H`; two header comments rewrapped.
 
 Built 2026-11-26 at Leah's request, **tested in game by Leah**:
 - **Options: the colour name no longer clips into the game options.** Found in game by
