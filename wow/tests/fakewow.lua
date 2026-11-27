@@ -7,6 +7,7 @@ local clock = 0           -- seconds of fake game time
 W.frames = {}             -- every frame created, in order
 W.timers = {}
 W.cursor = { 0, 0 }
+W.calls = {}              -- WoW methods the addon called that the fake doesn't model
 
 local function newObject(kind, parent)
     local o = { _kind = kind, _parent = parent, _shown = true, _scripts = {}, _events = {},
@@ -14,7 +15,11 @@ local function newObject(kind, parent)
     return setmetatable(o, { __index = function(t, k)
         -- Any WoW method we don't model (they start with a capital) is a no-op returning
         -- nothing; any other missing field is nil, like on a real widget.
-        if type(k) == "string" and k:match("^%u") then return function() end end
+        -- Each is noted, so W.checkCalls can show a new one in review (review 2, #9).
+        if type(k) == "string" and k:match("^%u") then
+            W.calls[k] = true
+            return function() end
+        end
         return nil
     end })
 end
@@ -102,6 +107,8 @@ function Widget.CreateAnimation(o) return W.make("Animation", o) end
 function Widget.GetStringHeight(o) return 14 end
 -- About 7 units per letter, like WoW's normal font.
 function Widget.GetStringWidth(o) return #(o._text or "") * 7 end
+-- WoW's width of the whole text, ignoring any width limit (what the rules bar measures).
+function Widget.GetUnboundedStringWidth(o) return #(o._text or "") * 7 end
 function Widget.SetWidth(o, w) o._width = w end
 function Widget.GetWidth(o) return o._width end
 function Widget.SetSize(o, w, h) o._width, o._height = w, h end
@@ -223,6 +230,49 @@ function W.advance(seconds)
             if W.timers[k].at <= clock then table.insert(due, 1, table.remove(W.timers, k)) end
         end
         for _, t in ipairs(due) do t.fn() end
+    end
+end
+
+-- What WoW does to saved data between sessions: the table is written out as Lua text
+-- (WTF/.../SavedVariables/Honeycomb.lua) and read back at the next login. Returns the copy.
+function W.saveAndReload(t)
+    local function write(v, out)
+        local kind = type(v)
+        if kind == "table" then
+            out[#out + 1] = "{"
+            for k, x in pairs(v) do
+                out[#out + 1] = "["
+                write(k, out)
+                out[#out + 1] = "]="
+                write(x, out)
+                out[#out + 1] = ","
+            end
+            out[#out + 1] = "}"
+        elseif kind == "string" then
+            out[#out + 1] = string.format("%q", v)
+        elseif kind == "number" or kind == "boolean" then
+            out[#out + 1] = tostring(v)
+        else
+            out[#out + 1] = "nil"   -- WoW doesn't save functions or frames
+        end
+    end
+    local out = {}
+    write(t, out)
+    return assert(loadstring("return " .. table.concat(out)))()
+end
+
+-- Every WoW method the addon called that this fake only pretends to have (it does
+-- nothing) must be on the list in tests/wow_calls.lua. A new one stops the test, so it gets
+-- a look (does it exist on Forever and Retail? does the fake need to model it?) instead of
+-- passing silently. Each smoke test calls this at its end.
+function W.checkCalls()
+    local known = dofile("tests/wow_calls.lua")
+    local new = {}
+    for k in pairs(W.calls) do if not known[k] then new[#new + 1] = k end end
+    table.sort(new)
+    if #new > 0 then
+        error("WoW calls the fake doesn't model (check them, then add them to tests/wow_calls.lua): "
+              .. table.concat(new, ", "), 2)
     end
 end
 

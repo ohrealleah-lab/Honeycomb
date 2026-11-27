@@ -18,10 +18,12 @@ test:
 	luajit tests/smoke_solitaire.lua
 	luajit tests/smoke_beecell.lua
 	luajit tests/smoke_zoom.lua
+	luajit tests/smoke_leftovers.lua
 
 # A zip ready to upload to CurseForge/WowUp by hand: dist/Honeycomb-<version>.zip
 # holding the Honeycomb folder (-FS keeps an existing zip in sync). Nothing is uploaded.
 package: test
+	@cp ../LICENSE Honeycomb/LICENSE.txt   # the repo's licence ships in the zip (Leah, 2026-11-27)
 	@version=$$(sed -n 's/^## Version: //p' Honeycomb/Honeycomb_Mainline.toc); \
 	mkdir -p dist; \
 	zip -qrFS "dist/Honeycomb-$$version.zip" Honeycomb -x '*.DS_Store'; \

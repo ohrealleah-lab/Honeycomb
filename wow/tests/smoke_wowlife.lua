@@ -80,4 +80,5 @@ W.fire("PLAYER_REGEN_ENABLED")
 check(isOpen(), "after combat")
 
 print(("WoW-life tests passed (%d checks)"):format(checks))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("WOW LIFE SMOKE TEST PASSED")

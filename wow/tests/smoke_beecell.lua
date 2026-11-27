@@ -244,4 +244,5 @@ do
 end
 
 print(("Beecell tests passed (%d checks)"):format(checks))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("BEECELL SMOKE TEST PASSED")

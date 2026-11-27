@@ -1,7 +1,8 @@
 -- The Options screen (the app's HoneycombOptionsView): Sound Effects, No Stress Mode,
 -- Honey Mode, Hide Hint Button, Manually Dismiss Banners, Hide the Bee, Background, Felt
--- Vignette, and View Stats. OK saves; Cancel throws the changes away. No Stress Mode takes effect from
--- the next match (the app locks it for the match in progress).
+-- Vignette, Card Back, View Stats and Reset Size. OK saves; Cancel throws the changes
+-- away. No Stress Mode takes effect from the next match (the app locks it for the match
+-- in progress).
 local _, ns = ...
 local L, Profile, Felt = ns.L, ns.Profile, ns.Felt
 local OptionsPanel = {}
@@ -141,19 +142,105 @@ local function createSwatches(y)
 end
 
 ---------------------------------------------------------------------------
--- Card Back: the backs as little cards to click, top right (Rainbow Bee, SoliBee, Vulpera,
--- Moogle), in one row with the chosen back's name on its own line underneath, like
--- Background's colour name (Leah, 2026-11-26). Waits for OK like the other options.
+-- Card Back: one dropdown with every back (the picture backs, then the creatures of
+-- roadmap feature 14, in one plain list: Leah, 2026-11-27) and a preview card of the
+-- chosen one beside it. It replaced the row of little cards. Waits for OK like the other
+-- options. WoW's newer dropdown (WowStyle1DropdownTemplate + MenuUtil) is used where the
+-- client has it (Forever does, per Leah's test); else the classic UIDropDownMenu; else a
+-- plain button that steps through the backs.
 ---------------------------------------------------------------------------
-local backButtons, pendingBack, backName
-local THUMB_W, THUMB_H = 44, 62
-local THUMB_GAP = 16
+local backDropdown, backPreview, previewPic, previewCreature, pendingBack
+local PREVIEW_W, PREVIEW_H = 64, 90
+
+local function backLabel(key)
+    for _, bk in ipairs(ns.CardView.BACKS) do
+        if bk.key == key then return L[bk.label] end
+    end
+    return ""
+end
 
 local function refreshBacks()
-    for _, bb in ipairs(backButtons) do
-        bb.selected:SetShown(bb.key == pendingBack)
-        if bb.key == pendingBack then backName:SetText(L[bb.label]) end
+    local CardView = ns.CardView
+    previewPic:SetTexture(CardView.backFile(pendingBack))
+    if previewCreature then previewCreature:ShowCreature(CardView.backDisplay(pendingBack)) end
+    local text = backLabel(pendingBack)
+    backDropdown.shownText = text
+    if backDropdown.kind == "menu" then
+        backDropdown:GenerateMenu()   -- shows the chosen back's name
+    elseif backDropdown.kind == "classic" then
+        UIDropDownMenu_SetText(backDropdown, text)
+    else
+        backDropdown:SetText(text)
     end
+end
+
+-- Picks back `key` in Options (saved on OK).
+function OptionsPanel.pickBack(key)
+    pendingBack = ns.CardView.validBack(key)
+    refreshBacks()
+end
+
+local function templateExists(t)
+    local X = C_XMLUtil
+    if not (X and X.GetTemplateInfo) then return true end   -- can't ask: try it
+    local ok, info = pcall(X.GetTemplateInfo, t)
+    return ok and info ~= nil
+end
+
+-- WoW's newer dropdown, if this client has it (a long list scrolls).
+local function menuDropdown()
+    if not (MenuUtil and templateExists("WowStyle1DropdownTemplate")) then return nil end
+    local ok, d = pcall(CreateFrame, "DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
+    if not (ok and d and d.SetupMenu and d.GenerateMenu) then return nil end
+    d.kind = "menu"
+    d:SetWidth(160)
+    d:SetupMenu(function(_, root)
+        if root.SetScrollMode then root:SetScrollMode(320) end
+        for _, bk in ipairs(ns.CardView.BACKS) do
+            root:CreateRadio(L[bk.label],
+                function() return pendingBack == bk.key end,
+                function() OptionsPanel.pickBack(bk.key) end)
+        end
+    end)
+    return d
+end
+
+-- The classic dropdown (older clients).
+local function classicDropdown()
+    if not (UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo and UIDropDownMenu_AddButton
+            and UIDropDownMenu_SetText and templateExists("UIDropDownMenuTemplate")) then return nil end
+    local ok, d = pcall(CreateFrame, "Frame", "HoneycombCardBackDropdown", panel, "UIDropDownMenuTemplate")
+    if not (ok and d) then return nil end
+    d.kind = "classic"
+    if UIDropDownMenu_SetWidth then UIDropDownMenu_SetWidth(d, 140) end
+    UIDropDownMenu_Initialize(d, function(_, level)
+        for _, bk in ipairs(ns.CardView.BACKS) do
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = L[bk.label]
+            info.checked = pendingBack == bk.key
+            info.func = function() OptionsPanel.pickBack(bk.key) end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+    return d
+end
+
+-- Last resort: a button that steps to the next back.
+local function stepButton()
+    local d = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    d.kind = "button"
+    d:SetSize(160, 24)
+    d:SetScript("OnClick", function()
+        local backs = ns.CardView.BACKS
+        for k, bk in ipairs(backs) do
+            if bk.key == pendingBack then
+                OptionsPanel.pickBack(backs[k % #backs + 1].key)
+                return
+            end
+        end
+        OptionsPanel.pickBack(backs[1].key)
+    end)
+    return d
 end
 
 local function createBackChooser()
@@ -161,38 +248,19 @@ local function createBackChooser()
     local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     label:SetPoint("TOPLEFT", panel, "TOP", 40, -48)
     label:SetText(L.cardBackLabel)
-    backButtons = {}
-    for k, bk in ipairs(CardView.BACKS) do
-        local b = CreateFrame("Button", nil, panel)
-        b:SetSize(THUMB_W, THUMB_H)
-        b:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 6 + (k - 1) * (THUMB_W + THUMB_GAP), -12)
-        -- A gold card shape just around it when chosen, then the back itself.
-        b.selected = b:CreateTexture(nil, "BACKGROUND")
-        b.selected:SetTexture(CardView.MEDIA .. "card_mask.tga")
-        b.selected:SetTexCoord(0, 1, 0, 362 / 512)
-        b.selected:SetPoint("TOPLEFT", -3, 3)
-        b.selected:SetPoint("BOTTOMRIGHT", 3, -3)
-        b.selected:SetVertexColor(1, 0.82, 0)
-        local pic = b:CreateTexture(nil, "ARTWORK")
-        pic:SetTexture(CardView.backFile(bk.key))
-        pic:SetTexCoord(0, 1, 0, 362 / 512)
-        pic:SetAllPoints()
-        -- Hovering shows a back's name too, before it's picked.
-        b:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(L[bk.label], 1, 1, 1)
-            GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        b.key, b.label = bk.key, bk.label
-        b:SetScript("OnClick", function()
-            pendingBack = bk.key
-            refreshBacks()
-        end)
-        backButtons[k] = b
-    end
-    backName = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    backName:SetPoint("TOPLEFT", backButtons[1], "BOTTOMLEFT", 0, -8)
+    backDropdown = menuDropdown() or classicDropdown() or stepButton()
+    -- The classic dropdown has wide empty edges of its own; pull it left to line up.
+    backDropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", backDropdown.kind == "classic" and -16 or 0, -8)
+    -- The preview card: the back's picture, or a creature on its cream card.
+    backPreview = CreateFrame("Frame", nil, panel)
+    backPreview:SetSize(PREVIEW_W, PREVIEW_H)
+    backPreview:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 172, -6)
+    previewPic = backPreview:CreateTexture(nil, "ARTWORK")
+    previewPic:SetTexCoord(0, 1, 0, 362 / 512)
+    previewPic:SetAllPoints()
+    previewCreature = ns.CreatureBack.makeFrame(backPreview)
+    pendingBack = CardView.validBack(Profile.settings().cardBack)
+    refreshBacks()
 end
 
 function OptionsPanel.create(parent)
@@ -291,8 +359,10 @@ function OptionsPanel.create(parent)
         OptionsPanel.pickerChanged = nil
     end)
     OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, resetSize = resetSize, swatches = swatches,
-                           vignetteBox = vignetteBox, backButtons = backButtons,
-                           backName = function() return backName:GetText() end,
+                           vignetteBox = vignetteBox,
+                           backDropdown = function() return backDropdown end,
+                           backPreview = function() return previewPic, previewCreature end,
+                           pendingBack = function() return pendingBack end,
                            feltName = function() return feltName:GetText() end }
 end
 
@@ -322,3 +392,6 @@ function OptionsPanel.open()
 end
 
 function OptionsPanel.isOpen() return panel and panel:IsShown() end
+
+-- Closes Options without saving, like Cancel (a tab switch: review 3, #14).
+function OptionsPanel.close() if panel then panel:Hide() end end

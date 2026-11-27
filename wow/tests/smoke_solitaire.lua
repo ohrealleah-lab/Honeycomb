@@ -560,4 +560,5 @@ do
 end
 
 print(("Solitaire tests passed (%d checks)"):format(checks))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("SOLITAIRE SMOKE TEST PASSED")

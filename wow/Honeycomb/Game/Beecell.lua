@@ -72,6 +72,7 @@ function Game:deal()
     if st.gamesPlayed == 0 then self.firstEver = true end
     st.gamesPlayed = st.gamesPlayed + 1
     self.undo = {}
+    self.lastMove = nil
     local deck = {}
     for _, suit in ipairs({ "H", "D", "S", "C" }) do
         for rank = 1, 13 do deck[#deck + 1] = { id = #deck + 1, suit = suit, rank = rank, up = true } end
@@ -104,6 +105,7 @@ function Game:restart()
     end
     self:stopTimer()
     self.undo = {}
+    self.lastMove = nil
     self.state = B.copyState(self.initial)
     self.untimed = false
     self.stuck, self.autocomplete = false, false
@@ -224,6 +226,7 @@ function Game:move(cards, from, to)
     for _ = 1, #cards do table.remove(src) end
     local dst = self:pile(to)
     for _, c in ipairs(cards) do dst[#dst + 1] = c end
+    self.lastMove = { from = from, to = to }   -- Hint won't suggest moving it straight back
     local before = s.score
     if to.kind == "foundation" and from.kind ~= "foundation" then
         s.score = s.score + 10
@@ -259,6 +262,7 @@ function Game:undoMove()
     if self.state.won then return false end
     local prev = table.remove(self.undo)
     if not prev then return false end
+    self.lastMove = nil
     prev.seconds, prev.timerOn = self.state.seconds, self.state.timerOn
     self.state = prev
     self.stuck = false
@@ -413,19 +417,126 @@ function Game:checkStuck()
     self.stuck = #self:progressiveMoves() == 0
 end
 
--- Hints: foundation moves first, then building on columns, then free cells.
-function Game:hints()
-    local moves = self:progressiveMoves()
-    local function rank(m)
-        if m.to.kind == "foundation" then return 1 end
-        if m.to.kind == "tableau" and #self:pile(m.to) > 0 then return 2 end
-        if m.from.kind == "cell" then return 3 end
-        if m.to.kind == "tableau" then return 4 end
-        return 5
+-- Hints, scored like the app's BeecellViewModel evaluateImmediateMoves/collectHints
+-- (review 3, #12): each move gets points, plus 80% of the best move it opens up (one move
+-- ahead), best first; never the move that undoes your last one (unless it's the only move).
+local function sameRef(a, b) return a.kind == b.kind and a.i == b.i end
+
+-- An Ace or 2, or both opposite-colour foundations already hold the card below it.
+local function safeFoundationMove(c, foundations)
+    if c.rank <= 2 then return true end
+    local safe = 0
+    for i = 1, 4 do
+        local t = top(foundations[i])
+        if t and isRed(t) ~= isRed(c) and t.rank >= c.rank - 1 then safe = safe + 1 end
     end
-    for k, m in ipairs(moves) do m.order = rank(m) * 1000 + k end
-    table.sort(moves, function(a, b) return a.order < b.order end)
-    return moves
+    return safe == 2
+end
+
+-- Every move the app scores, as { cards, from, to, score }.
+local function scoredMoves(self)
+    local s, out = self.state, {}
+    local function add(cards, from, to, score)
+        out[#out + 1] = { cards = cards, from = from, to = to, score = score }
+    end
+    local cells, cols = {}, {}
+    for i = 1, 4 do cells[i] = { kind = "cell", i = i } end
+    for i = 1, 8 do cols[i] = { kind = "tableau", i = i } end
+    -- Up to the foundations, from free cells then columns (one target per card).
+    for _, list in ipairs({ cells, cols }) do
+        for _, from in ipairs(list) do
+            local c = top(self:pile(from))
+            if c then
+                for i = 1, 4 do
+                    local to = { kind = "foundation", i = i }
+                    if self:isValidMove({ c }, to) then
+                        add({ c }, from, to, safeFoundationMove(c, s.foundations) and 1000 or 200)
+                        break
+                    end
+                end
+            end
+        end
+    end
+    -- Column to column: for each target, the longest run from the bottom that can go and
+    -- makes progress. Freeing a column scores most.
+    for _, from in ipairs(cols) do
+        local pile = self:pile(from)
+        if #pile > 0 then
+            local longest = 1
+            for k = #pile, 2, -1 do
+                if pile[k].rank == pile[k - 1].rank - 1 and isRed(pile[k]) ~= isRed(pile[k - 1]) then
+                    longest = longest + 1
+                else
+                    break
+                end
+            end
+            for _, to in ipairs(cols) do
+                if to.i ~= from.i then
+                    for len = longest, 1, -1 do
+                        local run = self:pickUp(from, #pile - len + 1)
+                        if run and self:isValidMove(run, to) and progressive(self, run, from, to) then
+                            add(run, from, to, len == #pile and 700 or 400 + len * 20)
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- Free cell down to a column.
+    for _, from in ipairs(cells) do
+        local c = top(self:pile(from))
+        if c then
+            for _, to in ipairs(cols) do
+                if self:isValidMove({ c }, to) then add({ c }, from, to, 500) end
+            end
+        end
+    end
+    -- A column's bottom card into the first empty free cell (last resort).
+    for _, from in ipairs(cols) do
+        local c = top(self:pile(from))
+        if c then
+            for _, to in ipairs(cells) do
+                if #self:pile(to) == 0 then add({ c }, from, to, 100) break end
+            end
+        end
+    end
+    return out
+end
+
+-- Move m played on a copy, for looking one move ahead: the best score that follows.
+local function lookAhead(self, m)
+    local real = self.state
+    self.state = B.copyState(real)
+    local src = self:pile(m.from)
+    for _ = 1, #m.cards do table.remove(src) end
+    local dst = self:pile(m.to)
+    for _, c in ipairs(m.cards) do dst[#dst + 1] = c end
+    local best
+    for _, n in ipairs(scoredMoves(self)) do
+        if not best or n.score > best then best = n.score end
+    end
+    self.state = real
+    return best
+end
+
+function Game:hints()
+    local moves = scoredMoves(self)
+    for _, m in ipairs(moves) do
+        local best = lookAhead(self, m)
+        if best then m.score = m.score + math.floor(best * 0.8) end
+    end
+    local last, kept = self.lastMove, {}
+    for _, m in ipairs(moves) do
+        if not (last and sameRef(m.from, last.to) and sameRef(m.to, last.from)) then kept[#kept + 1] = m end
+    end
+    if #kept == 0 then kept = moves end
+    for k, m in ipairs(kept) do m.order = k end
+    table.sort(kept, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return a.order < b.order
+    end)
+    return kept
 end
 
 ---------------------------------------------------------------------------
@@ -468,7 +579,9 @@ function B.load(t, random)
     g.random = random or math.random
     g.undo = {}
     g.state = B.copyState(t.state)
-    g.state.timerOn = false
+    -- A running clock carries on after /reload, as it does after a tab switch (review 3,
+    -- #16), unless No Stress Mode is on now.
+    g.state.timerOn = t.state.timerOn == true and not g.state.won and not noStress()
     g.initial = B.copyState(t.initial)
     g.movedThisDeal = t.moved and true or false
     g.untimed = t.untimed and true or false

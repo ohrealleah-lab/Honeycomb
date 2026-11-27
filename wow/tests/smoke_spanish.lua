@@ -33,7 +33,10 @@ for _, locale in ipairs({ "esES", "esMX" }) do
     -- Every line is translated (a few stay English on purpose, as in the app).
     local englishOnPurpose = { title = true, ruleExplanationAscensionFmt = true, ruleExplanationDescensionFmt = true,
                                cardBackSoliBee = true,    -- a name: "SoliBee" in both
-                               cardBackVulpera = true, cardBackMoogle = true }   -- the Mac's names, kept (Leah)
+                               cardBackVulpera = true, cardBackMoogle = true,   -- the Mac's names, kept (Leah)
+                               -- Creature names Spanish WoW spells the same (feature 14)
+                               cardBackHogger = true, cardBackRaptor = true, cardBackKodo = true,
+                               cardBackInfernal = true, cardBackOnyxia = true, cardBackRagnaros = true }
     -- Lines the app's Spanish spells the same as English ("Normal", "Auto", "%d★"...):
     -- fine as long as the generated file really sets them.
     local generated = io.open("Honeycomb/Locale/esES.lua"):read("*a")
@@ -84,4 +87,5 @@ for _, locale in ipairs({ "esES", "esMX" }) do
 end
 
 print(("Spanish tests passed (%d checks)"):format(checks))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("SPANISH SMOKE TEST PASSED")

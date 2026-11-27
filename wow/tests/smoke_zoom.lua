@@ -172,4 +172,5 @@ do
 end
 
 print("Zoom tests passed (" .. checks .. " checks)")
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("ZOOM SMOKE TEST PASSED")

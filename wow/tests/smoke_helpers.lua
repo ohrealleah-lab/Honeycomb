@@ -465,32 +465,35 @@ do
     UI.applySettings()
 end
 
--- Card Back: Rainbow Bee first for everyone; SoliBee in Options; OK switches every card
--- (hands, board, the drag ghost, and cards made later), Cancel doesn't.
+-- Card Back: Rainbow Bee first for everyone; the others in Options' dropdown (with a
+-- preview card); OK switches every card (hands, board, the drag ghost, and cards made
+-- later), Cancel doesn't.
 do
     P = ns.OptionsPanel._test
     local CV = ns.CardView
-    local function back(key)
-        for _, b in ipairs(P.backButtons) do if b.key == key then return b end end
-    end
+    local pick = ns.OptionsPanel.pickBack
     local hand = T.playerCards[1]
     check(Profile.settings().cardBack == "rainbow", "Rainbow Bee by default")
     check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "cards show Rainbow Bee")
-    check(#P.backButtons == 4, "four card backs to choose from")
     local order = {}
-    for k, b in ipairs(P.backButtons) do order[k] = b.key end
-    check(table.concat(order, ",") == "rainbow,solibee,vulpera,moogle",
-          "in order: Rainbow Bee, SoliBee, Vulpera, Moogle (feature 13)")
+    for k, b in ipairs(CV.BACKS) do order[k] = b.key end
+    check(#CV.BACKS == 21, "21 backs: 4 pictures and 17 creatures (feature 14; the Wisp removed)")
+    check(table.concat(order, ",", 1, 5) == "rainbow,solibee,vulpera,moogle,creature:murloc",
+          "one list: the picture backs first, then the creatures (feature 14)")
     ns.OptionsPanel.open()
-    check(back("rainbow").selected:IsShown() and not back("solibee").selected:IsShown(), "Rainbow Bee is chosen")
-    check(P.backName() == ns.L.cardBackRainbow, "the chosen back's name shows under the row")
-    back("solibee"):GetScript("OnClick")()
-    check(back("solibee").selected:IsShown() and not back("rainbow").selected:IsShown(), "SoliBee picked")
-    check(P.backName() == ns.L.cardBackSoliBee, "the name follows the pick")
+    check(P.pendingBack() == "rainbow" and P.backDropdown().shownText == ns.L.cardBackRainbow,
+          "the dropdown shows the chosen back")
+    local pic, creature = P.backPreview()
+    check(pic:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga" and not creature:IsShown(),
+          "the preview card shows Rainbow Bee")
+    pick("solibee")
+    check(P.backDropdown().shownText == ns.L.cardBackSoliBee and pic:GetTexture() == CV.MEDIA .. "card_back.tga",
+          "picking SoliBee updates the dropdown and preview")
     P.cancel:GetScript("OnClick")()
     check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "Cancel keeps Rainbow Bee")
     ns.OptionsPanel.open()
-    back("solibee"):GetScript("OnClick")()
+    check(P.pendingBack() == "rainbow", "opening Options again shows the saved back")
+    pick("solibee")
     P.ok:GetScript("OnClick")()
     local soli = CV.MEDIA .. "card_back.tga"
     check(Profile.settings().cardBack == "solibee", "SoliBee saved")
@@ -500,14 +503,21 @@ do
     -- Vulpera and Moogle (feature 13): picked, saved and shown like the others.
     for _, key in ipairs({ "vulpera", "moogle" }) do
         ns.OptionsPanel.open()
-        back(key):GetScript("OnClick")()
-        check(P.backName() == ns.L[key == "vulpera" and "cardBackVulpera" or "cardBackMoogle"], key .. ": its name shows")
+        pick(key)
+        check(P.backDropdown().shownText == ns.L[key == "vulpera" and "cardBackVulpera" or "cardBackMoogle"], key .. ": its name shows")
         P.ok:GetScript("OnClick")()
         local file = CV.MEDIA .. "card_back_" .. key .. ".tga"
         check(Profile.settings().cardBack == key, key .. " saved")
         check(hand.back:GetTexture() == file and T.cells[5].card.back:GetTexture() == file, key .. ": every card shows it")
         local f = io.open("Honeycomb/Media/card_back_" .. key .. ".tga", "rb")
         check(f, key .. ": its picture exists")
+        if f then f:close() end
+    end
+    -- Every back has a name in English, and every picture exists.
+    for _, bk in ipairs(CV.BACKS) do
+        check(type(ns.L[bk.label]) == "string" and ns.L[bk.label] ~= "", bk.key .. ": has a name")
+        local f = io.open("Honeycomb/Media/" .. CV.backFile(bk.key):match("[^\\]+$"), "rb")
+        check(f, bk.key .. ": its picture exists")
         if f then f:close() end
     end
     -- An unknown saved back falls back to Rainbow Bee.
@@ -615,4 +625,5 @@ do
 end
 
 print(("Helpers tests passed (%d checks)"):format(checks))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("HELPERS SMOKE TEST PASSED")

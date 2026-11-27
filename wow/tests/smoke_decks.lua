@@ -298,4 +298,5 @@ check(W.acceptPopup("HONEYCOMB_START_OVER"), "Start Over confirm")
 check(Profile.ownedCount() == 5, "Start Over from the window")
 
 print(("Decks tests passed (%d checks)"):format(checks))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("DECKS SMOKE TEST PASSED")

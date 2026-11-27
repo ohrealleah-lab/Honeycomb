@@ -5,8 +5,9 @@
 A World of Warcraft addon of the **Honeycomb Card Suite**: **Honeycomb, the card battle game**,
 **Solitaire (Klondike)** and **Beecell (Freecell, 1 deck only)**, in one window switched with
 tabs (`UI/Games.lua`; `roadmap.MD` 7–9). Solitaire and Beecell follow the Mac's
-`shared/ViewModels/GameViewModel.swift` and `shared/Beecell/` the same way Honeycomb does. **Spider, Video Poker, Blackjack and
-Beekeeper are out of scope for WoW** (Leah, 2026-11-25): don't plan or build them.
+`shared/ViewModels/GameViewModel.swift` and `shared/Beecell/` the same way Honeycomb does. **Video Poker and
+Blackjack are planned for 1.0**, to be started later (Leah, 2026-11-27; `roadmap.MD` 15).
+**Spider and Beekeeper are out of scope for WoW** (Leah, 2026-11-25): don't plan or build them.
 It runs on **WoW: Forever** (Interface 16001) and **Retail** (12.x) from one
 `Honeycomb_Mainline.toc`. Solo play, no real stakes (Solitaire's Vegas scoring is points only).
 Written in Lua 5.1 and lives in the monorepo's `wow/` folder next to `mac/`, `windows/`,
@@ -49,6 +50,11 @@ It is a **port of Mac Honeycomb**, not a separate fork:
   its bankroll "each launch" means each login or `/reload`.
 - **Spanish** follows WoW's own language setting (esES/esMX). WoW-only lines are hand-written
   in `Locale/esES_wow.lua` for review and are **not** added to the shared xlsx.
+
+## Testing
+
+- **Forever is Leah's focus** (2026-11-27). She tests in game on Forever; Retail testing comes
+  later. Mark things "tested in game by Leah on Forever" until Retail is checked too.
 
 ## WoW limits to remember
 

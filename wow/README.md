@@ -1,15 +1,16 @@
-# Honeycomb for World of Warcraft
+# Honeycomb Card Suite for World of Warcraft
 
-Honeycomb's card game as a WoW addon for **WoW: Forever** and **Retail**. Decisions and
-research: [docs/wow-triple-triad-feasibility.md](../docs/wow-triple-triad-feasibility.md).
-Stages: [PLAN.md](PLAN.md). Mac is the source of truth for rules and behavior.
+Honeycomb's card games as one WoW addon for **WoW: Forever** and **Retail**: the
+**Honeycomb** card battle game, **Solitaire** (Klondike) and **Beecell** (FreeCell, 1 deck),
+switched with tabs. Decisions and research:
+[docs/wow-triple-triad-feasibility.md](../docs/wow-triple-triad-feasibility.md). First-release
+stages: [PLAN.md](PLAN.md); everything after: [roadmap.MD](roadmap.MD). Mac is the source of
+truth for rules and behavior.
 
-**Status: stages 2-6.** The full Honeycomb game: all four opponents and all 13 rules
-(roulette, or picked/banned on the Rules screen), click or drag to play, the deal,
-capture flips and sounds, banners from the app's catalog, Hint, Undo, Quit Match,
-stealing a card after a win, Rematch, Manage Decks with the Deck Builder, Options and
-Stats. It hides and pauses in combat, pops up when a flight starts, and speaks Spanish
-when WoW is set to Spanish. All seven stages are built; in-game testing is next.
+**Status: 0.8.0 beta, getting ready for the first public upload.** All three games, every
+roadmap feature up to 14 and all code-review fixes are built and tested in game on Forever
+(Retail testing comes later). CurseForge text: [CURSEFORGE.md](CURSEFORGE.md).
+Version 1.0 will add Video Poker and Blackjack (not started).
 
 ## Layout
 

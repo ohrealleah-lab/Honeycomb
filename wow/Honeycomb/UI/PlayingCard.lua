@@ -114,6 +114,7 @@ function PlayingCard.setCard(b, card)
     b:Show()
     local up = card.up
     b.back:SetShown(not up)
+    ns.CreatureBack.update(b)   -- feature 14's test (b.covered: partly hidden under others)
     b.face:SetShown(up)
     for _, t in ipairs(b.pips) do t:Hide() end
     b.ace:Hide()

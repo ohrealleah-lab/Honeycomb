@@ -200,4 +200,5 @@ assert(HoneycombFrame:IsShown(), "addon menu should open the window")
 
 print(("Played 30 matches against Honey Bee: %d wins, %d losses, %d ties (random moves)")
     :format(results.win or 0, results.loss or 0, results.tie or 0))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("GAME SMOKE TEST PASSED")

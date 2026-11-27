@@ -345,4 +345,5 @@ end
 
 print(("Rules tests passed (%d checks; %d Swarm to the Death restarts in logic tests; Sudden Death banner seen in window: %s)")
     :format(checks, suddenDeaths, tostring(sawSuddenDeathBanner)))
+W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("RULES SMOKE TEST PASSED")

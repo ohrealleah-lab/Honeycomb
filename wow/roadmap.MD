@@ -292,7 +292,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   backs. Leah knows Moogles are a Square Enix character and accepts the risk. Don't re-raise
   it. If Square Enix or CurseForge ever asks, the fallback is to remove the Moogle back.
 
-### 14. Creature card backs (WoW-only)
+### 14. Creature card backs (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
 - **Idea (Leah, 2026-11-26):** card backs that show a **WoW creature's 3D model** on the cream
   card, using WoW's own model frames (like the Dressing Room and Pet Journal). It's
   Blizzard's art inside Blizzard's game, so no rights question.
@@ -304,6 +304,38 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Step 1, a test first:** show one creature back in game on Forever and Retail. Check
   how it looks small, that the model and dropdown APIs work on Forever, and that about 10
   moving backs on screen at once don't slow the game.
+  - **Built 2026-11-27, tested on Forever by Leah:** `UI/CreatureBack.lua` and the hidden
+    command `/hcb creaturetest [number | off]`. It shows a WoW creature model (display 31,
+    a Murloc, per the Warcraft Wiki's example; any display number can be tried) on every
+    back you can fully see, and says in chat which needed tools this client has (models,
+    the classic dropdown, the new dropdown, the new menus). This session only; Options
+    unchanged. Tests in `tests/smoke_leftovers.lua`.
+  - **Decided (Leah, 2026-11-27):** test first, with the Murloc; the creature stands on the
+    cream card like the other backs; **only backs you can fully see** get a creature
+    (Honeycomb's hand and board cards, Solitaire's stock). Partly covered cards
+    (Solitaire's face-down columns) keep the plain back.
+  - **Tried on Forever by Leah (2026-11-27):** all four tools exist (creature models, the
+    classic dropdown, the new WowStyle1 dropdown, MenuUtil). The Murloc (display 31)
+    "looks good". Fix asked for: the back picture showed behind the creature; now a plain
+    cream card (the face picture) covers it under the model. Retail and speed still to check.
+- **Step 2, built 2026-11-27, tested in game by Leah on Forever (Retail later).** Leah's choices: **all 18** creatures
+  from the list below; Claude looks up the model numbers and Leah checks them in game (the
+  dropdown's preview card is the check); **one plain list**, picture backs first, then the
+  creatures; **WoW's Spanish names**, hand-written in `esES_wow.lua` for review (Hogger,
+  Raptor, Kodo, Infernal, Onyxia, Ragnaros are the same in Spanish).
+  - `CardView.CREATURES` holds each creature's model number, read from Wowhead's Classic
+    NPC pages (so Forever has them): Murloc 31 (the one Leah saw), Hogger 384, Kobold
+    Vermin 10913, Moonkin 5927, Gnarlpine Ursa (furbolg) 6798, Windfury Harpy 10877,
+    Bloodfen Raptor 2571, Barrens Kodo 1453, Imp 4449, Voidwalker 1132,
+    Infernal 169, Crimson Whelp 505, Onyxia 8570, Ragnaros 11121, Aerie Gryphon 1149,
+    Panda Cub 10990; the last entry is Honey Bee 82001 on Retail and Hive'Zora Wasp 11088
+    ("Silithid Wasp") on Forever.
+  - **Wisp removed (Leah, 2026-11-27):** display 10045 didn't work in game. 17 creatures now.
+  - Options > Card Back is now **one dropdown** (WoW's newer dropdown; the classic one or a
+    step-through button on clients without it) with a **preview card** beside it that
+    shows the picture or the moving creature before OK. It replaced the row of little cards.
+  - Under a creature, the card's picture is Rainbow Bee: that's what shows for a flip and on
+    partly covered cards. The step 1 test command (`/hcb creaturetest`) was removed.
 - **Step 2, the list:** 10 to 20 iconic creatures, chosen to exist on both Forever (the
   classic world) and Retail. Display IDs to be looked up for each flavor in the test.
   Suggested list, for Leah to trim:
@@ -425,8 +457,8 @@ Fixed 2026-11-26, tested in game by Leah** (each has a test in `make test`):
   - **#11 (Leah: match the Mac):** recycling doesn't run the stuck check; "no moves left"
     shows on the next draw or move after recycling past where it was first seen.
 - #7 fixed with feature 11 (2026-11-26): `create()` split into helpers.
-- **The rest, approved by Leah ("fix all", 2026-11-27). Fixed 2026-11-27, not tested in game
-  yet** (tests in `tests/smoke_leftovers.lua`):
+- **The rest, approved by Leah ("fix all", 2026-11-27). Fixed 2026-11-27, tested in game
+  by Leah on Forever** (tests in `tests/smoke_leftovers.lua`):
   - **#14:** switching tabs closes Options (like Cancel) and the Statistics boxes.
   - **#15:** Honeycomb's idle minute only counts while Honeycomb is on screen; coming back
     on your turn starts a fresh minute.
@@ -445,7 +477,7 @@ Fixed 2026-11-26, tested in game by Leah** (each has a test in `make test`):
     bankroll through Undo, Restart and `/reload`, and tests for each fix above.
 - That finishes review 3: #1–#9 and #11 were fixed earlier.
 
-Found in game by Leah (2026-11-27, video `draggy.mov`), **built, not tested in game yet**:
+Found in game by Leah (2026-11-27, video `draggy.mov`), **built, tested in game by Leah on Forever**:
 - **Dragged cards trail the mouse a little: tried a fix, dropped (Leah, 2026-11-27).** WoW
   draws a dragged card once per frame while the Mac draws the pointer at once, so the stack
   trails on quick moves. Drawing the stack up to two frames ahead of the pointer (from its

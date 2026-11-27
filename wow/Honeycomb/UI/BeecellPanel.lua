@@ -235,7 +235,9 @@ end
 
 local function onDragStart(w)
     if not w.ref or game.state.won then return end
-    if bannerSwallows() then return end
+    -- A drag closes a banner and carries on (a plain click only closes it, like the
+    -- app; WoW-only, Leah 2026-11-27).
+    if banners then banners.clickDismiss() end
     local moving = game:pickUp(w.ref, w.index)
     if not moving then return end
     -- The ghosts take the window's zoom (feature 11), so they match the cards on screen;
@@ -615,6 +617,7 @@ ns.Games.register({
         if g then game = g end
     end,
     showStats = function() BP.showStats() end,
+    hideStats = function() if statsBox then statsBox:Hide() end end,
     applySettings = function() BP.applySettings() end,
 })
 
@@ -627,4 +630,5 @@ BP._test = {
     onDragStart = onDragStart, onDragStop = onDragStop,
     selected = function() return selected end,
     banners = function() return banners end,
+    statsBox = function() return statsBox end,
 }

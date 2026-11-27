@@ -1,8 +1,7 @@
 -- The Honeycomb window: a standard WoW frame with the app's felt inside (Felt Green, or
--- the Background chosen in Options), the
--- rules bar on top, your hand on the left (2-2-1, like the app), the 3x3 board in the
--- middle and the opponent's hand on the right. Play a card by clicking it then a cell,
--- or by dragging it onto the board.
+-- the Background chosen in Options), the rules bar on top, your hand on the left (2-2-1,
+-- like the app), the 3x3 board in the middle and the opponent's hand on the right. Play
+-- a card by clicking it then a cell, or by dragging it onto the board.
 --
 -- This file runs the match's pacing the way HoneycombViewModel.swift does: the deal,
 -- Nectar Exchange's trade, the opponent's 2.5 s pause, Capped Brood reveals and Swarm
@@ -335,12 +334,9 @@ function UI.hint()
     end
 end
 
--- Your turn begins: get a hint ready and start the idle nudge's minute.
-local function onPlayerTurnStart(m)
-    m.stable = m:snapshot()   -- where a /reload or logout picks the match back up
-    turnToken = turnToken + 1
-    clearHint()
-    if UI.hintsAvailable() then searchHint(m) end
+-- The idle nudge: a banner after a full minute of your turn with no move. Starting again
+-- cancels the minute already counting.
+local function startIdleMinute(m)
     idleToken = idleToken + 1
     local mine = idleToken
     later(m, IDLE_DELAY, function()
@@ -348,6 +344,15 @@ local function onPlayerTurnStart(m)
             Banner.enqueue(Catalog.fire("idle_action_no_action_taken_for_one_minute"))
         end
     end)
+end
+
+-- Your turn begins: get a hint ready and start the idle nudge's minute.
+local function onPlayerTurnStart(m)
+    m.stable = m:snapshot()   -- where a /reload or logout picks the match back up
+    turnToken = turnToken + 1
+    clearHint()
+    if UI.hintsAvailable() then searchHint(m) end
+    startIdleMinute(m)
 end
 
 -- Undo puts back the position before your last move (your move and the opponent's
@@ -1209,7 +1214,7 @@ end
 -- The after-match box, over the board.
 local function createPostGame(boardArea)
     postGame = CreateFrame("Frame", nil, content)
-    postGame:SetSize(BOARD_W + 150, 190)
+    postGame:SetSize(BOARD_W + 150, POST_GAME_H)
     postGame:SetPoint("CENTER", boardArea, "CENTER")
     postGame:SetFrameLevel(content:GetFrameLevel() + 45)
     postGame:EnableMouse(true)
@@ -1352,10 +1357,15 @@ local function create()
             UI.refresh()
         end
         Banner.pause()
+        idleToken = idleToken + 1   -- the idle minute only counts while Honeycomb is on screen
     end)
     content:SetScript("OnShow", function()
         Banner.resume()
         UI.loadingBanner()
+        -- Back on screen on your turn: a fresh minute, so the nudge doesn't greet you
+        -- (review 3, #15; like Solitaire and Beecell's idle banner).
+        local m = match()
+        if m and m.state == "playing" and m:isPlayerTurn() and not busy then startIdleMinute(m) end
     end)
     createGames()
 

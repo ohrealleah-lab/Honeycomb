@@ -72,11 +72,22 @@ end
 
 -- A WoW-style tab: Retail's PanelTabButtonTemplate, Forever's (classic)
 -- CharacterFrameTabButtonTemplate, or a plain button if neither exists.
+-- A template is only tried if WoW says it exists (when it can say), since a client that
+-- just warns about an unknown template would make a blank, invisible tab (review 3, #10).
+local function templateExists(t)
+    local X = C_XMLUtil
+    if not (X and X.GetTemplateInfo) then return true end   -- can't ask: try it
+    local ok, info = pcall(X.GetTemplateInfo, t)
+    return ok and info ~= nil
+end
+
 local function makeTab(frame, i)
     local name = "HoneycombFrameTab" .. i
     for _, template in ipairs({ "PanelTabButtonTemplate", "CharacterFrameTabButtonTemplate" }) do
-        local ok, tab = pcall(CreateFrame, "Button", name, frame, template)
-        if ok and tab then return tab end
+        if templateExists(template) then
+            local ok, tab = pcall(CreateFrame, "Button", name, frame, template)
+            if ok and tab then return tab end
+        end
     end
     local tab = CreateFrame("Button", name, frame, "UIPanelButtonTemplate")
     tab:SetSize(110, 24)
@@ -111,6 +122,13 @@ end
 function Games.select(key)
     local g = Games.byKey[key] or Games.list[1]
     if not g then return end
+    -- Moving to another game closes Options and the Statistics boxes on the shared stage,
+    -- so one game's boxes never sit over another, and Options' OK can't drop the changes
+    -- of a game that's no longer on screen (review 3, #14).
+    if Games.current and Games.current ~= g.key then
+        if ns.OptionsPanel and ns.OptionsPanel.close then ns.OptionsPanel.close() end
+        for _, other in ipairs(Games.list) do if other.hideStats then other.hideStats() end end
+    end
     for i, other in ipairs(Games.list) do
         if other ~= g and other.panel then other.panel:Hide() end
         if other == g then tabSelected(i) end

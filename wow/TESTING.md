@@ -315,6 +315,54 @@ gold title, like the You Win! box. Nothing pops up at the top of the screen any 
    line sit clear of Draw Mode below them.
 9. (Optional) With WoW in Spanish, the names stay "Vulpera" and "Moogle".
 
+## F12. Code review leftovers (2026-11-27)
+
+1. **Tab switch closes boxes.** On Solitaire, open Options, then click the Beecell tab:
+   Options closes. Open Beecell's Statistics (Options > View Stats), click the Solitaire
+   tab: the Statistics box closes too.
+2. **Idle banner waits on return.** Start a Honeycomb match and, on your turn, wait about
+   40 seconds. Click the Solitaire tab, wait about 40 seconds, then go back to Honeycomb.
+   No "no move for a minute" banner straight away; it comes about a minute after you came
+   back.
+3. **Clock after `/reload`.** In Solitaire, make a move so the clock runs, then `/reload`
+   and `/honeycomb`. The clock keeps counting without you moving. Same in Beecell.
+4. **+10 popup.** In Solitaire (Honey Mode on), send a card up that has a face-down card
+   under it. The popup says **+10** (before it said +15). The score still goes up 15.
+5. **Autocomplete.** Play a Solitaire deal until the box offers autocomplete. Its title says
+   **"Victory is guaranteed!"**. Press Autocomplete Game, then press Undo while cards are
+   still flying up: every card comes back down at once, not just one.
+6. **Hints.** In both games, press Hint a few times during a deal. The first hint should
+   be a sensible move (for example turning over a hidden card rather than a risky move
+   up). Make a move, then press Hint: it never suggests moving that card straight back.
+7. **Tabs** still show under the window with their names on both Forever and Retail.
+
+## F13. A drag goes through a banner (2026-11-27)
+
+1. In **Beecell**, press Hint twice (or wait for any banner). While the banner shows, drag
+   a card: the banner closes and the card comes with you in the same drag.
+2. A plain click while a banner shows still only closes the banner.
+3. Same in **Solitaire**.
+4. Dragging feels like before (no wobble).
+
+## F14. Creature card backs (feature 14, 2026-11-27)
+
+Do this on **both Forever and Retail**.
+1. `/reload`, then open Options. Under **Card Back:** there's now a **dropdown** with a
+   **preview card** beside it (the row of little cards is gone).
+2. Open the dropdown: Rainbow Bee, SoliBee, Vulpera, Moogle, then the 17 creatures (Murloc
+   through Panda Cub, and Bee on Retail or Silithid Wasp on Forever). A long list scrolls.
+3. **Check every creature:** pick each one and look at the preview card. Note any that show
+   **nothing**, the **wrong creature**, or look **too small / cut off**. Send me the list
+   for each client and I'll swap their numbers.
+4. Pick one, press **OK**: every face-down card you can fully see (Honeycomb hands and
+   board, Solitaire's stock) shows it on a plain cream card. Cancel instead keeps your old
+   back.
+5. Turning a card over shows Rainbow Bee for the split second of the flip, then the face.
+   Solitaire's face-down column cards show Rainbow Bee strips.
+6. Pick a picture back again (e.g. Rainbow Bee) and OK: all creatures go away.
+7. (Optional) With WoW in Spanish, the creature names are WoW's Spanish ones (Múrloc,
+   Lechúcico, Diablillo...). Please check them.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

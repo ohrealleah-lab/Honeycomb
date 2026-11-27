@@ -44,9 +44,42 @@ CardView.BACKS = {
     { key = "vulpera", label = "cardBackVulpera", file = "card_back_vulpera.tga" },
     { key = "moogle", label = "cardBackMoogle", file = "card_back_moogle.tga" },
 }
+-- Creature backs (roadmap feature 14, WoW-only): a WoW creature's moving 3D model on the
+-- cream card (UI/CreatureBack.lua), from the roadmap's list in its order (Leah: all 18,
+-- then the Wisp removed: it didn't show in game, 2026-11-27).
+-- `display` is the model number from Wowhead (Classic data, so Forever has it too); the
+-- bee is a Retail bee there and a silithid wasp on Forever, which has no bees. The Murloc
+-- is display 31, the one Leah saw and liked in the step 1 test.
+local RETAIL = GetBuildInfo ~= nil and (select(4, GetBuildInfo()) or 0) >= 100000
+CardView.CREATURES = {
+    { key = "murloc", label = "cardBackMurloc", display = 31 },
+    { key = "hogger", label = "cardBackHogger", display = 384 },
+    { key = "kobold", label = "cardBackKobold", display = 10913 },
+    { key = "moonkin", label = "cardBackMoonkin", display = 5927 },
+    { key = "furbolg", label = "cardBackFurbolg", display = 6798 },
+    { key = "harpy", label = "cardBackHarpy", display = 10877 },
+    { key = "raptor", label = "cardBackRaptor", display = 2571 },
+    { key = "kodo", label = "cardBackKodo", display = 1453 },
+    { key = "imp", label = "cardBackImp", display = 4449 },
+    { key = "voidwalker", label = "cardBackVoidwalker", display = 1132 },
+    { key = "infernal", label = "cardBackInfernal", display = 169 },
+    { key = "whelp", label = "cardBackWhelp", display = 505 },
+    { key = "onyxia", label = "cardBackOnyxia", display = 8570 },
+    { key = "ragnaros", label = "cardBackRagnaros", display = 11121 },
+    { key = "gryphon", label = "cardBackGryphon", display = 1149 },
+    { key = "panda", label = "cardBackPanda", display = 10990 },
+    RETAIL and { key = "bee", label = "cardBackBee", display = 82001 }
+           or { key = "bee", label = "cardBackWasp", display = 11088 },
+}
+-- A creature back's key is "creature:<key>". Its picture (shown for the split second of a
+-- flip and on partly covered cards) is Rainbow Bee, as in the step 1 test Leah approved.
+for _, c in ipairs(CardView.CREATURES) do
+    CardView.BACKS[#CardView.BACKS + 1] = { key = "creature:" .. c.key, label = c.label,
+        file = "card_back_rainbow.tga", display = c.display }
+end
 CardView.DEFAULT_BACK = "rainbow"
-local backFiles = {}
-for _, bk in ipairs(CardView.BACKS) do backFiles[bk.key] = bk.file end
+local backFiles, backDisplay = {}, {}
+for _, bk in ipairs(CardView.BACKS) do backFiles[bk.key], backDisplay[bk.key] = bk.file, bk.display end
 local currentBack = CardView.DEFAULT_BACK
 local allBacks = setmetatable({}, { __mode = "k" })   -- every card's back texture
 
@@ -55,10 +88,14 @@ function CardView.validBack(key) return backFiles[key] and key or CardView.DEFAU
 
 function CardView.backFile(key) return MEDIA .. backFiles[CardView.validBack(key)] end
 
+-- The creature model number of back `key`, or nil for a picture back.
+function CardView.backDisplay(key) return backDisplay[CardView.validBack(key)] end
+
 -- Shows card back `key` on every card, now and for cards made later.
 function CardView.setBack(key)
     currentBack = CardView.validBack(key)
     for t in pairs(allBacks) do t:SetTexture(CardView.backFile(currentBack)) end
+    ns.CreatureBack.setDisplay(backDisplay[currentBack])
 end
 
 function CardView.currentBack() return currentBack end
@@ -195,6 +232,7 @@ local function endFlipLook(b)
     b.body:SetWidth(b.w)
     for _, d in ipairs(b.details) do d:SetAlpha(1) end
     b.flipping = false
+    ns.CreatureBack.update(b)   -- a creature back comes back after the flip (feature 14)
 end
 
 -- Turns the card over like the app (HoneycombFlipTiming): over 0.4 s the card narrows to
@@ -206,6 +244,7 @@ function CardView.flip(b, atMidpoint)
     b.flipToken = (b.flipToken or 0) + 1
     local token = b.flipToken
     b.flipping = true
+    ns.CreatureBack.update(b)   -- the plain back shows for the flip: models can't squash
     for _, d in ipairs(b.details) do d:SetAlpha(0) end
     local t = 0
     b.body:SetScript("OnUpdate", function(body, elapsed)
@@ -254,10 +293,12 @@ function CardView.setCard(b, data, owner, faceDown, mod)
         for _, s in ipairs(b.stars) do s:Hide() end
         for dir = 1, 4 do b.nums[dir]:Hide() end
         b.modText:Hide()
+        ns.CreatureBack.update(b)
         return
     end
     b.face:Show()
     b.back:Hide()
+    ns.CreatureBack.update(b)
     local color
     if owner == CardView.NATURAL then color = naturalColor(data.suit)
     elseif owner == Board.OPPONENT then color = OPPONENT_COLOR

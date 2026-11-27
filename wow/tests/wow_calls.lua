@@ -1,0 +1,38 @@
+-- WoW methods the addon uses that tests/fakewow.lua only pretends to have (they do
+-- nothing in the tests). All are standard widget methods on both Forever and Retail.
+-- A call not on this list stops the tests (W.checkCalls, review 2 #9): check that it
+-- exists on both clients (and whether the fake should model it), then add it here.
+return {
+    ClearFocus = true,
+    EnableKeyboard = true,
+    EnableMouseWheel = true,
+    RegisterForClicks = true,
+    RegisterForDrag = true,
+    SetAllPoints = true,
+    SetAutoFocus = true,
+    SetClampedToScreen = true,
+    SetDisplayInfo = true,       -- PlayerModel (feature 14 test)
+    SetDuration = true,
+    SetFontObject = true,
+    SetFrameStrata = true,
+    SetHighlightTexture = true,
+    SetID = true,
+    SetJustifyH = true,
+    SetKeepModelOnHide = true,   -- PlayerModel, only if the client has it
+    SetMaxLetters = true,
+    SetMovable = true,
+    SetNormalTexture = true,
+    SetOrder = true,
+    SetPropagateKeyboardInput = true,
+    SetPushedTexture = true,
+    SetSmoothing = true,
+    SetStartDelay = true,
+    SetTexCoord = true,
+    SetTextColor = true,
+    SetToplevel = true,
+    SetUserPlaced = true,
+    SetVertexColor = true,
+    SetWordWrap = true,
+    StartMoving = true,
+    StopMovingOrSizing = true,
+}

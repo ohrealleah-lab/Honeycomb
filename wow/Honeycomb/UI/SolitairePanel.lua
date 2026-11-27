@@ -75,9 +75,10 @@ function SP.refresh()
     -- Cards are drawn first and only the ones not drawn are hidden afterwards, so a card on
     -- screen (the one being dragged included) is never hidden and shown again: in WoW that
     -- could end a drag (review 3, #6).
-    local function show(c, x, y, level)
+    local function show(c, x, y, level, covered)
         local w = cards[c.id]
         drawn[c.id] = true
+        w.covered = covered or false   -- partly under another card: no creature back
         w:SetCard(c)
         place(w, x, y, level)
         w:SetAlpha(lifted[c.id] and 0 or 1)
@@ -115,7 +116,7 @@ function SP.refresh()
         local down, up = fanSteps(col)
         local y = TAB_Y
         for k, c in ipairs(col) do
-            local w = show(c, cardX(i), y, 3 + k)
+            local w = show(c, cardX(i), y, 3 + k, k < #col)
             w.ref, w.index = { kind = "tableau", i = i }, k
             y = y - (c.up and up or down)
         end
@@ -272,6 +273,20 @@ local function bannerSwallows()
     return banners and banners.clickDismiss()
 end
 
+-- What the popup shows for a move, like the app's updatePointPopup: the move's own points
+-- on the moved card, which win over a card turned over underneath (one popup at a time);
+-- a turned-over card's +5 only when the move itself scored nothing. So a move up that
+-- also turns a card over shows +10, not +15 (review 3, #13). Points as K scores them.
+local function popupFor(fromKind, toKind, moved, revealed)
+    local vegas = game:vegas()
+    if toKind == "foundation" and fromKind ~= "foundation" then return vegas and 500 or 10, moved end
+    if fromKind == "foundation" and toKind == "tableau" then return vegas and -500 or -15, moved end
+    if vegas then return nil end
+    if fromKind == "waste" and toKind == "tableau" then return 5, moved end
+    if revealed then return 5, revealed end
+    return nil
+end
+
 local function tryMove(fromRef, index, toRef)
     local moving = game:pickUp(fromRef, index)
     if not moving or sameRef(fromRef, toRef) then return false end
@@ -279,8 +294,7 @@ local function tryMove(fromRef, index, toRef)
     if not delta then return false end
     ns.Sound.play("snap")
     afterChange()
-    local scored = (toRef.kind ~= "tableau" or fromRef.kind ~= "tableau") and moving[#moving] or revealed
-    pointPopup(delta, scored or moving[#moving])
+    pointPopup(popupFor(fromRef.kind, toRef.kind, moving[#moving], revealed))
     return true
 end
 
@@ -319,11 +333,12 @@ local function onCardDoubleClick(w)
     local pile = game:pile(w.ref)
     if w.index ~= #pile then return end
     local card = pile[#pile]
+    local fromKind = w.ref.kind   -- read now: the refresh moves the card's ref to the foundation
     local delta = game:toFoundation(w.ref)
     if delta then
         ns.Sound.play("snap")
         afterChange()
-        pointPopup(delta, card)
+        pointPopup(popupFor(fromKind, "foundation", card))
     end
 end
 
@@ -365,7 +380,9 @@ end
 
 local function onDragStart(w)
     if not w.ref or w.ref.kind == "stock" or game.state.won then return end
-    if bannerSwallows() then return end
+    -- A drag closes a banner and carries on (a plain click only closes it, like the
+    -- app; WoW-only, Leah 2026-11-27).
+    if banners then banners.clickDismiss() end
     local moving = game:pickUp(w.ref, w.index)
     if not moving then return end
     -- The ghosts take the window's zoom (feature 11), so they match the cards on screen;
@@ -416,7 +433,7 @@ function SP.newGame()
 end
 
 function SP.deal()
-    SP.autoRunning = false
+    SP.autoRunning, game.autoRunning = false, false
     game:deal(true)
     ns.Sound.play("shuffle")
     dismissed = {}
@@ -429,7 +446,7 @@ end
 
 function SP.undo()
     if game:undoMove() then
-        SP.autoRunning = false
+        SP.autoRunning, game.autoRunning = false, false
         afterChange()
     end
 end
@@ -470,6 +487,7 @@ end
 -- Autocomplete: every remaining card goes up, one at a time.
 function SP.autocomplete()
     if not game.autocomplete or SP.autoRunning then return end
+    game:beginAutocomplete()
     SP.autoRunning = true
     boxes.auto:Hide()
     local function step()
@@ -481,7 +499,7 @@ function SP.autocomplete()
             SP.refresh()
             C_Timer.After(0.12, step)
         else
-            SP.autoRunning = false
+            SP.autoRunning, game.autoRunning = false, false
             afterChange()
         end
     end
@@ -594,7 +612,7 @@ function SP.create(stage)
     local rg = boxButton(boxes.stuck, L.restartGame, function() SP.restart() end)
     rg:SetPoint("BOTTOMLEFT", boxes.stuck, "BOTTOM", 4, 16)
     closeButton(boxes.stuck, "stuck")
-    boxes.auto = makeBox(L.autocompleteGame, 130)
+    boxes.auto = makeBox(L.victoryGuaranteed, 130)   -- the app's title (review 3, #13)
     boxes.auto.lines:SetText(L.autocompleteBodyKlondike)
     boxButton(boxes.auto, L.autocompleteGame, SP.autocomplete):SetPoint("BOTTOM", 0, 16)
     closeButton(boxes.auto, "auto")
@@ -607,7 +625,7 @@ function SP.create(stage)
     ns.Confirm.register("HONEYCOMB_SOLITAIRE_RESTART", {
         parent = panel, title = L.restartConfirmTitle, accept = L.restartGame, cancel = L.cancel,
         onAccept = function()
-            SP.autoRunning = false
+            SP.autoRunning, game.autoRunning = false, false
             game:restart()
             dismissed = {}
             afterChange()
@@ -829,6 +847,7 @@ ns.Games.register({
     end,
     options = SP.options,
     showStats = function() SP.showStats() end,
+    hideStats = function() if statsBox then statsBox:Hide() end end,
     applySettings = function() SP.applySettings() end,
 })
 
@@ -843,4 +862,6 @@ SP._test = {
     onDragStart = onDragStart, onDragStop = onDragStop,
     selected = function() return selected end,
     banners = function() return banners end,
+    popup = function() return popup end,
+    statsBox = function() return statsBox end,
 }

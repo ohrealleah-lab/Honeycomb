@@ -113,6 +113,7 @@ function Game:deal(countAsNew)
         st.gamesPlayed = st.gamesPlayed + 1
     end
     self.undo = {}
+    self.lastMove = nil
 
     local deck = {}
     for _, suit in ipairs({ "H", "D", "S", "C" }) do
@@ -158,6 +159,7 @@ function Game:restart()
     if not self.initial then return end
     self:stopTimer()
     self.undo = {}
+    self.lastMove = nil
     if self.state.won then
         -- Replaying a won deal is a new game: counts as played; in Vegas a fresh buy-in.
         self.movedThisDeal = false
@@ -242,6 +244,7 @@ end
 
 local function pushUndo(self)
     self.movedThisDeal = true
+    self.lastMove = nil   -- a draw or recycle clears it; move() sets it after this
     local u = self.undo
     u[#u + 1] = K.copyState(self.state)
     if #u > 200 then table.remove(u, 1) end
@@ -324,7 +327,7 @@ end
 function Game:move(cards, from, to)
     if self.state.won or not self:isValidMove(cards, to) then return nil end
     local s = self.state
-    pushUndo(self)
+    if not self.autoRunning then pushUndo(self) end   -- autocomplete saved one for its run
     self:startTimer()
     local src = self:pile(from)
     for _ = 1, #cards do table.remove(src) end
@@ -343,6 +346,7 @@ function Game:move(cards, from, to)
     end
     local dst = self:pile(to)
     for _, c in ipairs(cards) do dst[#dst + 1] = c end
+    self.lastMove = { from = from, to = to }   -- Hint won't suggest moving it straight back
     local delta = scoreMove(self, from.kind, to.kind, revealed ~= nil)
     s.moves = s.moves + 1
     self:checkWin()
@@ -372,6 +376,7 @@ function Game:undoMove()
     if self.state.won then return false end
     local prev = table.remove(self.undo)
     if not prev then return false end
+    self.lastMove = nil
     local s = self.state
     local seconds, timerOn, before = s.seconds, s.timerOn, s.score
     self.state = prev
@@ -438,6 +443,13 @@ function Game:checkAutocomplete()
     end
     for i = 1, 4 do n = n + #s.foundations[i] end
     self.autocomplete = #s.stock == 0 and #s.waste == 0 and n == 52 and not s.won
+end
+
+-- Autocomplete starts: one undo for the whole run, like the app (review 3, #13), so Undo
+-- takes all of it back. Its moves save none of their own while autoRunning is set.
+function Game:beginAutocomplete()
+    pushUndo(self)
+    self.autoRunning = true
 end
 
 -- The next card autocomplete sends to a foundation: waste first, then tableau tops.
@@ -579,22 +591,128 @@ function Game:checkStuck()
 end
 
 ---------------------------------------------------------------------------
--- Hints: progressive moves first (foundation moves, then the rest), else the stock
+-- Hints, scored like the app's evaluateImmediateMoves/collectHints (review 3, #12): each
+-- move gets points, plus 80% of the best move it opens up (one move ahead), best first;
+-- never the move that undoes your last one (unless it's the only move).
 ---------------------------------------------------------------------------
-function Game:hints()
-    local moves = self:progressiveMoves()
-    table.sort(moves, function(a, b)
-        local fa, fb = a.to.kind == "foundation", b.to.kind == "foundation"
-        if fa ~= fb then return fa end
-        return false
-    end)
-    local s = self.state
-    if #s.stock > 0 or self:canRecycle() then
-        if self:playableStockCard() or self:playableWasteCard() then
-            moves[#moves + 1] = { stock = true }
+-- A move up that can't strand a card: an Ace or 2, or both opposite-colour foundations
+-- already hold the card below it (the app's isSafeFoundationMove).
+function Game:isSafeFoundationMove(c)
+    if c.rank <= 2 then return true end
+    local safe = 0
+    for _, f in ipairs(self.state.foundations) do
+        local t = top(f)
+        if t and isRed(t) ~= isRed(c) and t.rank >= c.rank - 1 then safe = safe + 1 end
+    end
+    return safe == 2
+end
+
+local function sameRef(a, b) return a.kind == b.kind and a.i == b.i end
+
+-- Every move the app scores, as { cards, from, to, score } (or { stock = true, score }).
+local function scoredMoves(self)
+    local s, out = self.state, {}
+    local function add(cards, from, to, score)
+        out[#out + 1] = { cards = cards, from = from, to = to, score = score }
+    end
+    -- Up to the foundations (one target per card: any of them shows the same move).
+    local sources = {}
+    if #s.waste > 0 then sources[#sources + 1] = { kind = "waste" } end
+    for i = 1, 7 do sources[#sources + 1] = { kind = "tableau", i = i } end
+    for _, from in ipairs(sources) do
+        local c = top(self:pile(from))
+        if c and c.up then
+            for i = 1, 4 do
+                local to = { kind = "foundation", i = i }
+                if self:isValidMove({ c }, to) then
+                    add({ c }, from, to, self:isSafeFoundationMove(c) and 1000 or 200)
+                    break
+                end
+            end
         end
     end
-    return moves
+    -- Waste onto the tableau.
+    local w = top(s.waste)
+    if w then
+        for i = 1, 7 do
+            local to = { kind = "tableau", i = i }
+            if self:isValidMove({ w }, to) then add({ w }, { kind = "waste" }, to, 300) end
+        end
+    end
+    -- Tableau to tableau: every run start in the face-up part, progressive moves only.
+    for i = 1, 7 do
+        local col, first = s.tableau[i], nil
+        for k = 1, #col do if col[k].up then first = k break end end
+        if first then
+            for k = first, #col do
+                local run = self:pickUp({ kind = "tableau", i = i }, k)
+                local from = { kind = "tableau", i = i }
+                for j = 1, 7 do
+                    local to = { kind = "tableau", i = j }
+                    if j ~= i and run and self:isValidMove(run, to) and self:isProgressive(run, from, to) then
+                        local empties = k == 1
+                        local vacate = empties and 250 or 0
+                        if k == first and first > 1 then
+                            add(run, from, to, 500 + (first - 1) * 150 + vacate)   -- turns a card over
+                        elseif #s.tableau[j] > 0 then
+                            add(run, from, to, 150 + vacate)
+                        else
+                            add(run, from, to, empties and 50 or 150)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    -- The stock, only when drawing on (or recycling) can reach a playable card.
+    if #s.stock > 0 and self:playableStockCard() then
+        out[#out + 1] = { stock = true, score = 50 }
+    elseif self:canRecycle() and self:playableWasteCard() then
+        out[#out + 1] = { stock = true, score = 20 }
+    end
+    return out
+end
+
+-- Board move m played on a copy, for looking one move ahead.
+local function lookAhead(self, m)
+    local real = self.state
+    self.state = K.copyState(real)
+    local src = self:pile(m.from)
+    for _ = 1, #m.cards do table.remove(src) end
+    local t = top(src)
+    if m.from.kind == "tableau" and t and not t.up then t.up = true end
+    local dst = self:pile(m.to)
+    for _, c in ipairs(m.cards) do dst[#dst + 1] = c end
+    local best
+    for _, n in ipairs(scoredMoves(self)) do
+        if not best or n.score > best then best = n.score end
+    end
+    self.state = real
+    return best
+end
+
+function Game:hints()
+    local moves = scoredMoves(self)
+    for _, m in ipairs(moves) do
+        if not m.stock then
+            local best = lookAhead(self, m)
+            if best then m.score = m.score + math.floor(best * 0.8) end
+        end
+    end
+    -- Not straight back: drop the move that reverses your last one, unless it's all there is.
+    local last, kept = self.lastMove, {}
+    for _, m in ipairs(moves) do
+        local back = last and not m.stock and sameRef(m.from, last.to) and sameRef(m.to, last.from)
+        if not back then kept[#kept + 1] = m end
+    end
+    if #kept == 0 then kept = moves end
+    -- Best first; equal scores keep the app's order (a stable sort).
+    for k, m in ipairs(kept) do m.order = k end
+    table.sort(kept, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return a.order < b.order
+    end)
+    return kept
 end
 
 ---------------------------------------------------------------------------
@@ -651,7 +769,9 @@ function K.load(t, random)
     g.random = random or math.random
     g.undo = {}
     g.state = K.copyState(t.state)
-    g.state.timerOn = false
+    -- A running clock carries on after /reload, as it does after a tab switch (review 3,
+    -- #16), unless No Stress Mode is on now.
+    g.state.timerOn = t.state.timerOn == true and not g.state.won and not noStress()
     g.initial = K.copyState(t.initial)
     g.movedThisDeal = t.moved and true or false
     g.untimed = t.untimed and true or false
