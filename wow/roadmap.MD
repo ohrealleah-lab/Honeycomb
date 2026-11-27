@@ -266,7 +266,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - Their text comes from the app's catalog (already in `Data/Banners.lua`), so Spanish comes
   for free.
 
-### 13. More card backs: Vulpera and Moogle (✅ built 2026-11-26, not tested in game yet)
+### 13. More card backs: Vulpera and Moogle (✅ done 2026-11-26, tested in game by Leah)
 - **Built as:** `card_back_vulpera.tga` and `card_back_moogle.tga` (`make textures`), on the
   cream card with the thin outline, trimmed to fill most of the card like Rainbow Bee.
   Vulpera comes from the Mac's own file, `mac/images/backgrounds/priest.png` (the Mac's
@@ -279,6 +279,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   - **The Moogle is cream all over:** its white turns into the card's cream, as on the Mac
     (where it matches the white card). Only the black lines are kept.
   - **Spanish keeps the names "Vulpera" and "Moogle"**, like the Mac (not "Moguri").
+  - **The Moogle's thin lines are fine** at card size (Leah, 2026-11-27): no thicker version.
 - **Decided (Leah, 2026-11-26):** add the Mac's **Vulpera** and **Moogle** backs to the
   card-back chooser in Options, next to Rainbow Bee and SoliBee.
 - Pictures: `windows/src/SoliBee.Desktop/Assets/vulpera.png` and
