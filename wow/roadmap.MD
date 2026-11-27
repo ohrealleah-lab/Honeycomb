@@ -343,6 +343,37 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Step 2, the lists:** a chosen list for each flavor; a picture missing on one flavor is
   just left out of that flavor's dropdown.
 
+### 17. Options redesign: a Themes page and a Settings page, plus new settings
+- **Idea (Leah, 2026-11-27):** Options is getting crowded, so split it into a **Themes** page
+  and a **Settings** page. Inspired by another WoW solitaire addon's settings (Leah's
+  screenshot). Items marked *decided* were Claude's proposals, approved by Leah (2026-11-27).
+- **Themes page:** Background (swatches, colour picker, and feature 16's backgrounds),
+  Felt Vignette, Card Back (feature 14's dropdown with a preview card), Card Font (new, below).
+- **Settings page:** today's options (Sound, No Stress Mode, Honey Mode, Hide Hint Button,
+  Manually Dismiss Banners, Hide the Bee, Reset Size, View Stats), each game's own options
+  (Solitaire's Draw 1/3 and Vegas), and the new groups below.
+- *Decided:* the two pages as **tabs at the top of one Options window**, so OK and Cancel
+  still cover everything.
+- **New: Card Font** (Themes page). A dropdown of fonts for the card numbers, such as WoW's
+  own Friz Quadrata, Morpheus, Skurri and Arial Narrow. *Decided:* the default stays the
+  bold font from feature 10.
+- **New: Auto-Open** (Settings page). A main switch, with:
+  - **On Flight:** today's behaviour (always on), made into a choice.
+  - **At Campfire:** opens when you sit by a campfire (the "Cozy Fire" warmth).
+  - **In Sleeping Bag:** opens when you use a sleeping bag.
+  - *Decided:* it opens the **last game you played**.
+- **New: Auto-Close** (Settings page). A main switch, with:
+  - **After Flight Ends**, **Leaving Campfire**, **Leaving Sleeping Bag**.
+  - **Entering Combat:** today's behaviour (always hides, and the computer stops
+    thinking), made into a choice. *Decided:* on by default; if turned off, the game stays
+    open in combat.
+- **New: Show Minimap Button** (Settings page). This changes the first-release decision of
+  "no minimap button". *Decided:* **off by default**, so nothing changes for anyone
+  unless they want it; `/honeycomb` and the addon menu still work.
+- **To check in a test:** how campfires and sleeping bags can be detected on Forever and
+  Retail (usually by the warmth or rest effect they give), and whether Forever has the same
+  dropdown and minimap tools.
+
 ### Out of scope (Leah, 2026-11-25)
 Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.
 
