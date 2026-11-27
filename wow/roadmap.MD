@@ -331,6 +331,11 @@ layout but look thinner and flatter. Four changes, all following the Mac:
     Panda Cub 10990; the last entry is Honey Bee 82001 on Retail and Hive'Zora Wasp 11088
     ("Silithid Wasp") on Forever.
   - **Wisp removed (Leah, 2026-11-27):** display 10045 didn't work in game. 17 creatures now.
+  - **To add: Prairie Dog (Leah, 2026-11-27).** The little critters of Mulgore and the
+    Barrens, so they exist on both Forever and Retail. Not built yet. Same steps as the
+    others: Claude looks up the model number from Wowhead's Classic NPC page, Leah checks it
+    in the dropdown's preview card, and WoW's own Spanish name goes in `esES_wow.lua` for
+    review. That makes 18 creatures.
   - Options > Card Back is now **one dropdown** (WoW's newer dropdown; the classic one or a
     step-through button on clients without it) with a **preview card** beside it that
     shows the picture or the moving creature before OK. It replaced the row of little cards.
