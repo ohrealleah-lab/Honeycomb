@@ -352,8 +352,10 @@ do
     choose("creature:murloc")
     check(CB.displayId == 31 and CV.backDisplay("creature:murloc") == 31, "creature: the Murloc is display 31")
     check(shown(hc) and CB._test.model(hc).shownId == 31, "creature: a face-down Honeycomb card shows it")
-    check(hc.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga",
-          "creature: under it (flips, covered cards) the picture is Rainbow Bee")
+    check(hc.back:GetTexture() == CV.MEDIA .. "card_window.tga" and hc.backFill:IsShown(),
+          "creature: under it (flips, covered cards) is the empty window (Leah's pick D)")
+    local v = hc.backFill._vertex
+    check(v and v[1] == 0.13 and v[2] == 0.16 and v[3] == 0.23, "creature: the window is nearly black")
     hc:Flip(function() hc:SetCard(hc.data, ns.Board.OPPONENT, false) end)
     check(not shown(hc), "creature: the picture back shows during a flip")
     W.advance(0.5)
@@ -378,6 +380,11 @@ do
     -- Another creature, then back to a picture.
     choose("creature:hogger")
     check(CB._test.model(hc).shownId == 384, "creature: choosing Hogger shows Hogger")
+    check(CB._test.model(hc).camera == 1, "creature: Hogger keeps WoW's own framing")
+    choose("creature:whelp")
+    check(CB._test.model(hc).shownId == 505 and CB._test.model(hc).camera == 1.5,
+          "creature: the whelp's camera is pulled back so its wings fit the window")
+    choose("creature:hogger")
     -- The preview card in Options follows the dropdown, before OK.
     ns.OptionsPanel.open()
     local OP = ns.OptionsPanel._test
@@ -394,6 +401,49 @@ do
     local last = CV.CREATURES[#CV.CREATURES]
     check(last.key == "bee" and last.display == 11088 and last.label == "cardBackWasp",
           "creature: Forever gets the silithid wasp")
+end
+
+---------------------------------------------------------------------------
+-- Feature 16: WoW's own pictures as card backs (an emblem on the cream card)
+---------------------------------------------------------------------------
+do
+    local CV = ns.CardView
+    local function choose(key)
+        Profile.settings().cardBack = key
+        UI.applySettings()
+    end
+    local hc = CV.create(UIParent, 72, 102)
+    hc:SetCard({ stats = { 5, 5, 5, 5 }, stars = 1, suit = "H" }, ns.Board.OPPONENT, true)
+    check(not hc.emblem:IsShown(), "WoW picture: none on a picture back")
+    choose("wow:alliance")
+    check(hc.back:GetTexture() == CV.MEDIA .. "card_window.tga" and hc.backFill:IsShown(),
+          "WoW picture: on the cream edge with a coloured window (Leah's pick D)")
+    check(hc.emblem:IsShown() and hc.emblem:GetTexture() == "Interface\\Icons\\INV_BannerPVP_02",
+          "WoW picture: the Alliance crest in the middle")
+    hc:Flip(function() end)
+    check(hc.emblem:IsShown(), "WoW picture: stays through a flip (a picture can squash)")
+    W.advance(0.5)
+    hc:SetCard(hc.data, ns.Board.OPPONENT, false)
+    check(not hc.emblem:IsShown(), "WoW picture: hidden face up")
+    hc:SetCard(hc.data, ns.Board.OPPONENT, true)
+    choose("wow:classMAGE")
+    check(hc.emblem:IsShown() and hc.emblem:GetTexture() == "Interface\\TargetingFrame\\UI-Classes-Circles",
+          "WoW picture: a class crest from WoW's class circles")
+    check(hc.backFill._vertex[1] == 0.25 and hc.backFill._vertex[3] == 0.92, "WoW picture: the Mage window is Mage blue")
+    local pc = ns.PlayingCard.create(UIParent, 66, 93)
+    pc.covered = true
+    pc:SetCard({ id = 2, suit = "S", rank = 5, up = false })
+    check(pc.emblem:IsShown(), "WoW picture: on playing cards too")
+    -- Options' preview card shows it before OK.
+    ns.OptionsPanel.open()
+    local _, _, emblem = ns.OptionsPanel._test.backPreview()
+    ns.OptionsPanel.pickBack("wow:horde")
+    check(emblem:IsShown() and emblem:GetTexture() == "Interface\\Icons\\INV_BannerPVP_01", "WoW picture: the preview shows the Horde crest")
+    ns.OptionsPanel.pickBack("creature:murloc")
+    check(not emblem:IsShown(), "WoW picture: a creature hides the preview's emblem")
+    ns.OptionsPanel._test.cancel:GetScript("OnClick")()
+    choose("rainbow")
+    check(not hc.emblem:IsShown() and not pc.emblem:IsShown(), "WoW picture: back to Rainbow Bee, no emblems")
 end
 
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)

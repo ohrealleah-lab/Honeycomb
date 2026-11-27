@@ -9,37 +9,43 @@
 -- can't squash. Step 1 (an in-game test, /hcb creaturetest) showed it works and looks good.
 local _, ns = ...
 
-local CreatureBack = { displayId = nil, INSET = 3 }
+local CreatureBack = { displayId = nil, INSET_PART = 0.09 }   -- the model's inset, of the card's width
 ns.CreatureBack = CreatureBack
 
 local models = setmetatable({}, { __mode = "k" })   -- card widget -> its creature frame
 local cards = setmetatable({}, { __mode = "k" })    -- every card that has asked
 
--- A creature frame: a plain cream card (the face picture, cream with the thin outline) over
--- the card's back picture, with the moving model on it. Mouse clicks go through to the card.
+-- A creature frame over the card's back (the cream edge and the navy window, Leah's pick
+-- "D"), with the moving model inside the window. Mouse clicks go through to the card.
 function CreatureBack.makeFrame(parent)
     local h = CreateFrame("Frame", nil, parent)
     h:SetAllPoints(parent)
     h:SetFrameLevel(parent:GetFrameLevel() + 1)   -- over the card's back picture
     h:EnableMouse(false)
-    local plate = h:CreateTexture(nil, "BACKGROUND")
-    plate:SetTexture(ns.CardView.MEDIA .. "card_face.tga")
-    plate:SetTexCoord(0, 1, 0, 362 / 512)
-    plate:SetAllPoints()
     local ok, m = pcall(CreateFrame, "PlayerModel", nil, h)
     if not ok or not m then return nil end
-    m:SetPoint("TOPLEFT", CreatureBack.INSET, -CreatureBack.INSET)
-    m:SetPoint("BOTTOMRIGHT", -CreatureBack.INSET, CreatureBack.INSET)
+    local inset = math.floor((parent:GetWidth() or 72) * CreatureBack.INSET_PART + 0.5)   -- inside the window
+    m:SetPoint("TOPLEFT", inset, -inset)
+    m:SetPoint("BOTTOMRIGHT", -inset, inset)
     m:EnableMouse(false)
     if m.SetKeepModelOnHide then m:SetKeepModelOnHide(true) end
+    -- A model that finishes loading may reset the camera: set it again then.
+    if m.HasScript and m:HasScript("OnModelLoaded") then
+        m:SetScript("OnModelLoaded", function(self)
+            if self.SetCamDistanceScale then self:SetCamDistanceScale(h.camera or 1) end
+        end)
+    end
     h.model = m
-    -- Shows creature `display` (a model number), or hides the frame for nil.
-    function h:ShowCreature(display)
+    -- Shows creature `display` (a model number) with the camera `camera` times further back
+    -- than WoW's own framing (wide creatures fit the window), or hides the frame for nil.
+    function h:ShowCreature(display, camera)
         if not display then self:Hide() return end
         if self.shownId ~= display then
             self.model:SetDisplayInfo(display)
             self.shownId = display
         end
+        if self.model.SetCamDistanceScale then self.model:SetCamDistanceScale(camera or 1) end
+        self.camera = camera or 1
         self:Show()
     end
     h:Hide()
@@ -50,6 +56,10 @@ end
 -- back, the whole card can be seen, and it isn't mid-flip.
 function CreatureBack.update(card)
     cards[card] = true
+    -- A WoW picture back's emblem (feature 16) and a coloured window show whenever the back does.
+    local backShown = card.back and card.back:IsShown() or false
+    if card.emblem then card.emblem:SetShown(card.emblem.hasPicture and backShown or false) end
+    if card.backFill then card.backFill:SetShown(card.backFill.hasWindow and backShown or false) end
     local want = CreatureBack.displayId and card.back and card.back:IsShown()
         and not card.covered and not card.flipping
     local h = models[card]
@@ -57,12 +67,13 @@ function CreatureBack.update(card)
         h = CreatureBack.makeFrame(card.body or card)
         models[card] = h
     end
-    if h then h:ShowCreature(want and CreatureBack.displayId or nil) end
+    if h then h:ShowCreature(want and CreatureBack.displayId or nil, CreatureBack.camera) end
 end
 
--- The chosen back's creature (a model number), or nil for a picture back.
-function CreatureBack.setDisplay(display)
-    CreatureBack.displayId = display
+-- The chosen back's creature (a model number), or nil for a picture back. Every card is
+-- refreshed, which also shows or hides WoW picture emblems for the new back.
+function CreatureBack.setDisplay(display, camera)
+    CreatureBack.displayId, CreatureBack.camera = display, camera or 1
     for card in pairs(cards) do CreatureBack.update(card) end
 end
 

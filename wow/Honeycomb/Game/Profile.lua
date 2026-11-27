@@ -67,7 +67,23 @@ function Profile.load()
                        hideHintButton = false, hideBee = false,
                        felt = "feltGreen",   -- the background (UI/Felt.lua); customFelt = {r, g, b}
                        feltVignette = true,   -- on by default, like the app (current players too)
-                       cardBack = "rainbow" } -- Rainbow Bee first for everyone; SoliBee in Options
+                       cardBack = "rainbow",  -- Rainbow Bee first for everyone; SoliBee in Options
+                       -- Feature 17 (Leah, 2026-11-27). Today's behaviour stays the default:
+                       -- open on a flight, hide in combat; the new triggers start off.
+                       cardFont = "friz",     -- UI/CardFont.lua: Friz Quadrata (Leah, 2026-11-27)
+                       feltPicture = "talentWARRIOR",   -- Warrior: Arms over the colour (Leah, 2026-11-27)
+                       autoOpen = true, autoOpenFlight = true, autoOpenCampfire = false,
+                       autoOpenSleepingBag = false,
+                       autoClose = true, autoCloseFlight = false, autoCloseCampfire = false,
+                       autoCloseSleepingBag = false, autoCloseCombat = true,
+                       minimapButton = false }  -- off by default (Leah)
+    -- Card Font and Picture came out the same day their defaults changed (Leah, 2026-11-27);
+    -- anyone who saved Options before that gets the new defaults once.
+    if not st.lookDefaults2 then
+        st.cardFont, st.feltPicture, st.lookDefaults2 = nil, nil, true
+    end
+    -- Transparent moved from the colour swatches to the Picture list (Leah, 2026-11-27).
+    if st.felt == "transparent" then st.felt, st.feltPicture = "feltGreen", "transparent" end
     for k, v in pairs(defaults) do if st[k] == nil then st[k] = v end end
 end
 

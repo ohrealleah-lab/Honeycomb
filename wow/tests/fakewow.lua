@@ -57,6 +57,14 @@ function Widget.IsVisible(o) return o._shown and (not o._parent or not o._parent
 function Widget.SetShown(o, v) if v then o:Show() else o:Hide() end end
 function Widget.SetScript(o, name, fn) o._scripts[name] = fn end
 function Widget.GetScript(o, name) return o._scripts[name] end
+-- Like WoW, a hooked script runs after the one already set.
+function Widget.HookScript(o, name, fn)
+    local before = o._scripts[name]
+    o._scripts[name] = function(...)
+        if before then before(...) end
+        fn(...)
+    end
+end
 function Widget.RegisterEvent(o, e) o._events[e] = true end
 function Widget.RegisterUnitEvent(o, e) o._events[e] = true end
 function Widget.UnregisterEvent(o, e) o._events[e] = nil end
@@ -125,6 +133,7 @@ function Widget.SetOwner(o) o._lines = {} end
 function Widget.GetFrameLevel(o) return o._level or 1 end
 function Widget.SetFrameLevel(o, l) o._level = l end
 function Widget.SetColorTexture(o, r, g, b, a) o._color = { r, g, b, a or 1 } end
+function Widget.SetVertexColor(o, r, g, b, a) o._vertex = { r, g, b, a or 1 } end
 function Widget.SetTexture(o, file) o._texture = file end
 function Widget.GetTexture(o) return o._texture end
 function Widget.SetFont(o, font, size, flags) o._font = { font, size, flags } end

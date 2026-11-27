@@ -352,7 +352,19 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - The first public upload is **0.8.0 beta** (Honeycomb, Solitaire and Beecell); 1.0 comes
   with these two games.
 
-### 16. WoW's own pictures as card backs and backgrounds (WoW-only)
+### 16. WoW's own pictures as card backs and backgrounds (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
+- **Decided (Leah, 2026-11-27):** no separate test: pictures go straight into the dropdowns
+  and Leah checks them with the preview card. **Card backs:** Darkmoon Faire cards, class
+  crests, Alliance and Horde crests (not spell/item icons). **Backgrounds:** repeating
+  tiles and class backdrops (not loading screens). **Feature 17's Themes page comes first**,
+  so the backgrounds get a proper dropdown there; the card backs go in today's dropdown now.
+- **Card backs built (2026-11-27):** `CardView.WOW_PICTURES`, 11 backs after our own four
+  pictures and before the creatures: 9 class crests (WoW's class-circle sheet,
+  `UI-Classes-Circles`, the classic classes), and the Alliance and Horde battle standard
+  icons (`INV_BannerPVP_02` / `_01`). Each is an emblem, 72% of the card's width, in the
+  middle of the plain cream card; it shows through flips. WoW's Spanish names, hand-written.
+- **Darkmoon Faire cards dropped (Leah, 2026-11-27):** they were tried (8 card icons) and
+  looked bad on a card (small, square icons). Don't re-add them.
 - **Idea (Leah, 2026-11-27):** use pictures already inside WoW. The addon only **points to**
   them (by path or file id), so nothing is copied, the download doesn't grow, and it's
   Blizzard's art inside Blizzard's game (no rights question).
@@ -375,7 +387,61 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Step 2, the lists:** a chosen list for each flavor; a picture missing on one flavor is
   just left out of that flavor's dropdown.
 
-### 17. Options redesign: a Themes page and a Settings page, plus new settings
+### 17. Options redesign: a Look page and a Settings page, plus new settings (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
+- **Decided (Leah, 2026-11-27):** **no Mac-style themes on WoW** (no saved theme bundles):
+  the goal is a tidier Options page. The tabs are **Look** and **Settings** (Spanish:
+  Aspecto / Ajustes). **Everything below is built at once.**
+  - **Card Font in all three games:** with a WoW font picked, Solitaire and Beecell corners
+    switch from pictures to text in that font; the default keeps today's pictures.
+  - **Sleeping bags:** Forever has them; detect by the bag's rest effect.
+  - **Backgrounds (feature 16):** the colour swatches stay; under them a **Picture:**
+    dropdown (None, then WoW's tiles and class backdrops) with a preview. A picture covers
+    the colour; None goes back to it. The vignette works on both.
+  - **Minimap button:** left-click opens or closes Honeycomb, drag moves it around the
+    minimap's edge (place remembered), hover shows "Honeycomb". The addon's bee icon.
+- **Built (2026-11-27), tested in game by Leah on Forever** (tests in `tests/smoke_options.lua`):
+  - `UI/OptionsPanel.lua` rewritten with **Look** and **Settings** tabs (gold underline on the
+    chosen one; reopens on the tab used last). Look: Background swatches and colour name,
+    **Picture** dropdown with a small preview, Felt Vignette, **Hide the Bee** (moved here
+    from Settings: it's a look), Card Back dropdown and preview card, **Card Font** dropdown
+    with a sample. Settings: Sound, No Stress, Honey Mode, Hide Hint, Manually Dismiss,
+    Show Minimap Button, View Stats, Reset Size, the game's own options (left), Auto-Open
+    and Auto-Close (right). `UI/Dropdown.lua` is the shared dropdown.
+  - **Card Font** (`UI/CardFont.lua`): Honeycomb Bold, Friz Quadrata (the default since
+    2026-11-27), Morpheus, Arial Narrow (WoW's own font files). Skurri was tried and removed
+    (Leah, 2026-11-27).
+  - **Pictures** (`Felt.PICTURES`): Marble and Rock tiles (`FrameGeneral`), Parchment
+    (`QuestFrame\QuestBG`, stretched), and one talent backdrop per class (the classic
+    four-piece talent art, scaled to cover the table keeping its shape). No wood tile:
+    none known for sure on Forever.
+  - **Auto-Open / Auto-Close** (`Honeycomb.lua`): the campfire is its Cozy Fire warmth
+    (spells 7353, 7358); the sleeping bag is casting Cozy Sleeping Bag's Unroll Bag (spell
+    429961), and walking away counts as leaving it. New triggers start off; flights still
+    open it and combat still hides it by default.
+  - **Minimap button** (`UI/MinimapButton.lua`), off by default; shown from login when on.
+- **Changes asked for by Leah (2026-11-27), built, tested in game by Leah on Forever:**
+  - **Crest and creature backs: a coloured window (her pick "D" from a mock-up).** The cream
+    card keeps its edge, with a thin gold line and a window inside, light in the middle and
+    dark at the edges: the class colour for a class crest, Alliance blue, Horde red, and
+    nearly black behind creatures (navy at first; Leah wanted it darker). Two pictures (`card_window.tga`, `card_window_fill.tga`, made by
+    `make textures`); WoW tints the window. Creature backs show the empty dark window for
+    flips and partly covered cards (no more Rainbow Bee underneath).
+  - **Defaults: Card Font Friz Quadrata, background picture Warrior: Arms.** Anyone who saved
+    Options before gets them once (they came out the same day).
+  - **Transparent moved from the colour swatches to the Picture list** (None, Transparent,
+    then the pictures). An old saved Transparent swatch becomes the Transparent picture.
+  - **The Pride swatch is now "Pink"** (Spanish "Rosa"); same colour, same saved key.
+  - **Wide creatures fit the window:** WoW draws a whole model even past its frame, so the
+    whelp's wings poked over the cream edge. The camera is pulled back for the wide ones
+    (`camera` in `CardView.CREATURES`: Whelp, Onyxia, Gryphon 1.5x; Harpy 1.3x; Raptor,
+    Kodo, Ragnaros 1.2x), set again when a model finishes loading.
+  - **J/Q/K in the Card Font:** with any font but Honeycomb Bold, Solitaire and Beecell's
+    Jacks, Queens and Kings show that font's own capital letter in the middle instead of the
+    script pictures. Suits stay our own pictures: WoW's fonts lack the suit symbols (our
+    notes already found they lack the heart; Friz Quadrata, Morpheus and Skurri are
+    letter-only fonts).
+    **Arial Narrow keeps the script J/Q/K pictures** (Leah, 2026-11-27); its corners are still
+    text in Arial Narrow.
 - **Idea (Leah, 2026-11-27):** Options is getting crowded, so split it into a **Themes** page
   and a **Settings** page. Inspired by another WoW solitaire addon's settings (Leah's
   screenshot). Items marked *decided* were Claude's proposals, approved by Leah (2026-11-27).
@@ -388,7 +454,8 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   still cover everything.
 - **New: Card Font** (Themes page). A dropdown of fonts for the card numbers, such as WoW's
   own Friz Quadrata, Morpheus, Skurri and Arial Narrow. *Decided:* the default stays the
-  bold font from feature 10.
+  bold font from feature 10. (Changed the same day: Friz Quadrata is the default and Skurri
+  was removed; see above.)
 - **New: Auto-Open** (Settings page). A main switch, with:
   - **On Flight:** today's behaviour (always on), made into a choice.
   - **At Campfire:** opens when you sit by a campfire (the "Cozy Fire" warmth).

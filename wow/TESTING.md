@@ -363,6 +363,64 @@ Do this on **both Forever and Retail**.
 7. (Optional) With WoW in Spanish, the creature names are WoW's Spanish ones (Múrloc,
    Lechúcico, Diablillo...). Please check them.
 
+## F15. WoW pictures as card backs (feature 16, 2026-11-27)
+
+1. `/reload`, open Options, open the **Card Back** dropdown. After Rainbow Bee, SoliBee,
+   Vulpera and Moogle come 11 new ones: 9 **class crests** (Warrior to Druid) and
+   **Alliance** and **Horde**; then the creatures. (The Darkmoon cards were dropped.)
+2. Pick each new one and look at the preview card: a WoW picture in the middle of the
+   cream card. Note any that show **nothing**, look **blurry**, or are **cut off / badly
+   placed** (the faction crests are the likeliest to need a nudge).
+3. Pick one, press OK: every face-down card shows it (in Solitaire too, including the
+   partly covered column cards). It stays on through a card flip.
+4. (Optional) In Spanish: "Emblema de Mago", "Alianza"... please check.
+
+## F16. Options in two tabs, Card Font, Pictures, Auto-Open/Close, minimap (feature 17, 2026-11-27)
+
+1. `/reload`, open Options. Two tabs at the top: **Look** and **Settings**. Nothing overlaps
+   or runs off the edge on either tab (in English, and Spanish if you check it).
+2. **Look tab:** Background swatches, then **Picture:** (a dropdown with a small preview),
+   Felt Vignette, Hide the Bee on the left; Card Back (dropdown + card) and **Card Font:**
+   (dropdown + "A 7 10 K" sample) on the right.
+3. **Pictures:** pick each one (Marble, Rock, Parchment, the nine class backdrops) and OK.
+   Note any that show nothing, look stretched or blurry. None goes back to your colour.
+4. **Card Font:** pick Morpheus, OK. Honeycomb's card numbers change; in Solitaire and
+   Beecell the corners become text in that font (both corners upright: WoW can't turn
+   text). Try each font (Honeycomb Bold, Friz Quadrata, Morpheus, Arial Narrow).
+5. **Settings tab:** your checkboxes, Show Minimap Button, View Stats and Reset Size on the
+   left (Solitaire's Draw Mode and Vegas below them when Solitaire is on screen); Auto-Open
+   and Auto-Close on the right. Unticking a main switch greys its choices.
+6. **Auto-Open / Auto-Close:** tick At Campfire and Leaving Campfire, make a campfire (Basic
+   Campfire) and stand by it: the game opens; walk away: it closes. Tick In Sleeping Bag
+   and Leaving Sleeping Bag, unroll your sleeping bag: it opens; walk off: it closes. Tick
+   After Flight Ends and take a flight: it opens on take-off, closes on landing. Untick
+   Entering Combat and fight something: the game stays open.
+7. **Minimap button:** tick Show Minimap Button, OK: a bee button on the minimap's edge.
+   Click it to open and close; drag it round the edge; `/reload` keeps its place. Untick
+   to hide it.
+
+## F17. Coloured windows, new defaults, Transparent and Pink (2026-11-27)
+
+1. `/reload`. The table shows **Warrior: Arms** and card numbers are in **Friz Quadrata**
+   (Solitaire corners as text), without touching Options.
+2. Options > Look > Card Back: pick a **class crest**. The preview (and, after OK, every back)
+   shows the cream edge, a thin gold line and a window in the **class colour** with the crest
+   in it. Try Alliance (blue) and Horde (red).
+3. Pick a **creature**: it stands in a **nearly black** window. When a card flips, the empty dark
+   window shows for a moment; Solitaire's face-down column strips show it too.
+4. Swatches: six now (Felt Green, Crimson, Royal Blue, Charcoal, Desert, **Pink**) plus Custom.
+   Hover the pink one: "Pink".
+5. **Wide creatures:** pick the Dragon Whelp, Onyxia, the Gryphon, the Harpy, the Raptor, the
+   Kodo and Ragnaros in turn. Each fits inside its window, wings and tails included. If one
+   is now too small or still pokes out, tell me which.
+6. **J/Q/K letters:** with Friz Quadrata (or any font but Honeycomb Bold), Solitaire and
+   Beecell's Jacks, Queens and Kings show that font's own big capital J, Q, K in the middle
+   instead of the script letters. **Arial Narrow** keeps the script letters (its corners are
+   still Arial Narrow). Honeycomb Bold brings the picture corners back too. Skurri is gone
+   from the Card Font list.
+7. Picture list: **None, Transparent**, then the pictures. Transparent shows a checkerboard
+   preview; after OK the world shows behind the cards and Felt Vignette greys out.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

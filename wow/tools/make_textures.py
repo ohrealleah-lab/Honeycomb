@@ -154,6 +154,39 @@ def card_back_moogle():
     return fitted_back(src)
 
 
+# The coloured window on creature and crest backs (Leah's pick "D", 2026-11-27): the cream
+# card keeps its edge, with a window inside framed by a thin gold line. Two pictures, so WoW
+# can tint the window any colour (class colours, Alliance blue, Horde red, creature navy).
+WINDOW_INSET, WINDOW_RADIUS, GOLD = 15, 10, (176, 140, 60, 255)
+
+
+def card_window_frame():
+    """The cream card with its outline and a gold-lined hole where the window shows through."""
+    outer = rounded_mask(CARD_W, CARD_H, RADIUS)
+    inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
+    gold = rounded_mask(CARD_W, CARD_H, WINDOW_RADIUS + 2, inset=WINDOW_INSET - 2)
+    hole = rounded_mask(CARD_W, CARD_H, WINDOW_RADIUS, inset=WINDOW_INSET)
+    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    img.paste(Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255)), (0, 0), outer)
+    img.paste(Image.new("RGBA", (CARD_W, CARD_H), CREAM), (0, 0), inner)
+    img.paste(Image.new("RGBA", (CARD_W, CARD_H), GOLD), (0, 0), gold)
+    clear = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    img.paste(clear, (0, 0), hole)
+    return on_tall_texture(img)
+
+
+def card_window_fill():
+    """The window: light in the middle, dark at the edges, in greys so WoW can tint it."""
+    w, h = CARD_W, CARD_H
+    glow = Image.new("L", (w, h), 30)
+    ImageDraw.Draw(glow).ellipse((w * 0.12, h * 0.16, w * 0.88, h * 0.84), fill=200)
+    glow = glow.filter(ImageFilter.GaussianBlur(w * 0.16))
+    rgb = Image.merge("RGB", (glow, glow, glow))
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    img.paste(rgb.convert("RGBA"), (0, 0), rounded_mask(w, h, WINDOW_RADIUS + 2, inset=WINDOW_INSET - 2))
+    return on_tall_texture(img)
+
+
 def watermark():
     """The whole SoliBee picture, fitted into 512 x 512, for faint window backgrounds
     (the app shows it at 15% behind Manage Decks and Stats; Hide the Bee turns it off).
@@ -390,6 +423,8 @@ def main():
     save(card_back_rainbow(), "card_back_rainbow.tga")
     save(card_back_vulpera(), "card_back_vulpera.tga")
     save(card_back_moogle(), "card_back_moogle.tga")
+    save(card_window_frame(), "card_window.tga")
+    save(card_window_fill(), "card_window_fill.tga")
     save(watermark(), "solibee_watermark.tga")
     save(board_bee(), "board_bee.tga")
     for letter in SUITS:

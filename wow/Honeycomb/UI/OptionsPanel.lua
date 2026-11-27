@@ -1,35 +1,99 @@
--- The Options screen (the app's HoneycombOptionsView): Sound Effects, No Stress Mode,
--- Honey Mode, Hide Hint Button, Manually Dismiss Banners, Hide the Bee, Background, Felt
--- Vignette, Card Back, View Stats and Reset Size. OK saves; Cancel throws the changes
--- away. No Stress Mode takes effect from the next match (the app locks it for the match
--- in progress).
+-- The Options screen (the app's HoneycombOptionsView), in two tabs (roadmap feature 17,
+-- Leah 2026-11-27: a tidier page, no Mac-style themes):
+--   Look:     Background (swatches, colour picker) and its Picture, Felt Vignette, Hide the
+--             Bee, Card Back (dropdown and preview card) and Card Font.
+--   Settings: Sound Effects, No Stress Mode, Honey Mode, Hide Hint Button, Manually Dismiss
+--             Banners, Show Minimap Button, View Stats, Reset Size, the game's own options
+--             (Solitaire's Draw Mode and Vegas), and Auto-Open / Auto-Close.
+-- OK saves both tabs; Cancel throws the changes away. No Stress Mode takes effect from the
+-- next match (the app locks it for the match in progress).
 local _, ns = ...
 local L, Profile, Felt = ns.L, ns.Profile, ns.Felt
 local OptionsPanel = {}
 ns.OptionsPanel = OptionsPanel
 
-local ITEMS = {
+local SETTINGS_ITEMS = {
     { key = "sound", label = "soundEffects" },
     { key = "noStressMode", label = "noStressMode", tip = "noStressModeTooltip" },
     { key = "honeyMode", label = "honeyMode", tip = "honeyModeTooltip" },
     { key = "hideHintButton", label = "hideHintButton" },
     { key = "manuallyDismissBanners", label = "manuallyDismissBanners" },
-    { key = "hideBee", label = "hideBee" },
+}
+-- Auto-Open and Auto-Close: a main switch each, with its choices under it.
+local AUTO_GROUPS = {
+    { key = "autoOpen", label = "autoOpen", items = {
+        { key = "autoOpenFlight", label = "autoOpenFlight" },
+        { key = "autoOpenCampfire", label = "autoOpenCampfire" },
+        { key = "autoOpenSleepingBag", label = "autoOpenSleepingBag" } } },
+    { key = "autoClose", label = "autoClose", items = {
+        { key = "autoCloseFlight", label = "autoCloseFlight" },
+        { key = "autoCloseCampfire", label = "autoCloseCampfire" },
+        { key = "autoCloseSleepingBag", label = "autoCloseSleepingBag" },
+        { key = "autoCloseCombat", label = "autoCloseCombat" } } },
 }
 
-local panel, boxes
+local panel, lookPage, settingsPage, tabs
+local boxes = {}            -- every check box, saved by its key on OK
+local autoGroups = {}       -- { main = box, subs = { box, ... } }
 OptionsPanel.onApply = nil     -- the main window applies the settings
 OptionsPanel.onViewStats = nil
 
+-- A check box with its label; `small` for the choices under a main switch. `x` is a
+-- distance from the left edge, or { anchor = "TOP", x = n } for the right column.
+local function checkBox(parent, key, label, x, y, small, tip)
+    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    local size = small and 22 or 26
+    cb:SetSize(size, size)
+    if type(x) == "table" then
+        cb:SetPoint("TOPLEFT", parent, x.anchor, x.x, y)
+    else
+        cb:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    end
+    local text = parent:CreateFontString(nil, "OVERLAY", small and "GameFontHighlightSmall" or "GameFontHighlight")
+    text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
+    text:SetText(L[label])
+    cb.text = text
+    if tip then
+        cb:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L[label], 1, 0.8, 0)
+            GameTooltip:AddLine(L[tip], 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    cb.key = key
+    boxes[#boxes + 1] = cb
+    return cb
+end
+
+local function setUsable(cb, usable)
+    cb:SetEnabled(usable)
+    if usable then cb.text:SetTextColor(1, 1, 1) else cb.text:SetTextColor(0.5, 0.5, 0.5) end
+end
+
 ---------------------------------------------------------------------------
--- Background: a row of swatches (Leah's choice over a dropdown, which differs between
--- Forever and Retail). The choice waits for OK like the other options; the Options
--- screen covers the board, so the felt changes when Options closes.
+-- Look tab: Background (swatches, Leah's choice over a dropdown) and its Picture
 ---------------------------------------------------------------------------
 local swatches, feltName
-local vignetteBox, vignetteText
-local pendingFelt, pendingCustom
+local vignetteBox
+local pendingFelt, pendingCustom, pendingPicture
+local pictureDropdown, picturePreview, pictureSet, pictureColor
 local SWATCH = 22
+local PIC_W, PIC_H = 72, 52
+
+local pictureChecker = {}
+
+local function refreshPicture()
+    local c = Felt.color(pendingFelt, pendingCustom)
+    -- The preview: the picture, a checkerboard for Transparent, or the chosen colour.
+    local shown = Felt.drawPicture(pictureSet, pendingPicture, PIC_W, PIC_H)
+    local clear = Felt.isClear(pendingPicture)
+    for _, t in ipairs(pictureChecker) do t:SetShown(clear) end
+    pictureColor:SetShown(not shown and not clear)
+    pictureColor:SetColorTexture(c[1], c[2], c[3])
+    pictureDropdown:Refresh()
+end
 
 local function refreshSwatches()
     for _, sw in ipairs(swatches) do
@@ -39,11 +103,10 @@ local function refreshSwatches()
         end
     end
     feltName:SetText(L[Felt.get(pendingFelt).label])
-    -- Felt Vignette greys out while Transparent is picked (Leah's choice): there's no felt
-    -- to darken. It keeps its tick for when a colour is picked again.
-    local usable = pendingFelt ~= "transparent"
-    vignetteBox:SetEnabled(usable)
-    if usable then vignetteText:SetTextColor(1, 1, 1) else vignetteText:SetTextColor(0.5, 0.5, 0.5) end
+    -- Felt Vignette greys out while Transparent is picked (Leah's choice): there's nothing to
+    -- darken. It keeps its tick for later.
+    setUsable(vignetteBox, not Felt.isClear(pendingPicture))
+    refreshPicture()
 end
 
 -- WoW's own colour picker for Custom. Retail has SetupColorPickerAndShow; older clients
@@ -78,15 +141,14 @@ local function openColorPicker()
     OptionsPanel.pickerChanged = changed   -- so closing Options knows the picker is still ours
 end
 
-local function createSwatches(y)
-    local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("TOPLEFT", 30, y)
+local function createSwatches(page)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", 30, -56)
     label:SetText(L.backgroundLabel)
-
     swatches = {}
     local prev
     for k, f in ipairs(Felt.LIST) do
-        local sw = CreateFrame("Button", nil, panel)
+        local sw = CreateFrame("Button", nil, page)
         sw:SetSize(SWATCH, SWATCH)
         if prev then sw:SetPoint("LEFT", prev, "RIGHT", 5, 0)
         else sw:SetPoint("LEFT", label, "RIGHT", 12, 0) end
@@ -98,22 +160,10 @@ local function createSwatches(y)
         local edge = sw:CreateTexture(nil, "BORDER")
         edge:SetAllPoints()
         edge:SetColorTexture(0, 0, 0)
-        if f.key == "transparent" then
-            -- A grey checkerboard, the usual sign for "see-through".
-            local half = (SWATCH - 2) / 2
-            for q = 0, 3 do
-                local t = sw:CreateTexture(nil, "ARTWORK")
-                t:SetSize(half, half)
-                t:SetPoint("TOPLEFT", 1 + (q % 2) * half, -1 - math.floor(q / 2) * half)
-                local v = (q == 0 or q == 3) and 0.85 or 0.55
-                t:SetColorTexture(v, v, v)
-            end
-        else
-            sw.fill = sw:CreateTexture(nil, "ARTWORK")
-            sw.fill:SetPoint("TOPLEFT", 1, -1)
-            sw.fill:SetPoint("BOTTOMRIGHT", -1, 1)
-            if f.color then sw.fill:SetColorTexture(f.color[1], f.color[2], f.color[3]) end
-        end
+        sw.fill = sw:CreateTexture(nil, "ARTWORK")
+        sw.fill:SetPoint("TOPLEFT", 1, -1)
+        sw.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+        if f.color then sw.fill:SetColorTexture(f.color[1], f.color[2], f.color[3]) end
         if f.key == "custom" then
             local plus = sw:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             plus:SetPoint("CENTER", 0, 1)
@@ -134,44 +184,72 @@ local function createSwatches(y)
         swatches[k] = sw
         prev = sw
     end
-
-    -- The chosen colour's name on its own line under the swatches, so it never runs into
-    -- the game options on the right (Leah, 2026-11-26).
-    feltName = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    -- The chosen colour's name on its own line under the swatches (Leah, 2026-11-26).
+    feltName = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     feltName:SetPoint("TOPLEFT", swatches[1], "BOTTOMLEFT", 0, -6)
 end
 
----------------------------------------------------------------------------
--- Card Back: one dropdown with every back (the picture backs, then the creatures of
--- roadmap feature 14, in one plain list: Leah, 2026-11-27) and a preview card of the
--- chosen one beside it. It replaced the row of little cards. Waits for OK like the other
--- options. WoW's newer dropdown (WowStyle1DropdownTemplate + MenuUtil) is used where the
--- client has it (Forever does, per Leah's test); else the classic UIDropDownMenu; else a
--- plain button that steps through the backs.
----------------------------------------------------------------------------
-local backDropdown, backPreview, previewPic, previewCreature, pendingBack
-local PREVIEW_W, PREVIEW_H = 64, 90
-
-local function backLabel(key)
-    for _, bk in ipairs(ns.CardView.BACKS) do
-        if bk.key == key then return L[bk.label] end
-    end
-    return ""
+-- Picks background picture `key` in Options (saved on OK).
+function OptionsPanel.pickPicture(key)
+    pendingPicture = Felt.picture(key).key
+    refreshSwatches()
 end
+
+local function createPictureChooser(page)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", 30, -108)
+    label:SetText(L.pictureLabel)
+    pictureDropdown = ns.Dropdown.new({
+        parent = page, name = "HoneycombPictureDropdown", width = 170,
+        items = function()
+            local out = {}
+            for _, p in ipairs(Felt.PICTURES) do out[#out + 1] = { key = p.key, text = L[p.label] } end
+            return out
+        end,
+        selected = function() return pendingPicture end,
+        pick = OptionsPanel.pickPicture,
+    })
+    pictureDropdown:PlaceUnder(label)
+    picturePreview = CreateFrame("Frame", nil, page)
+    picturePreview:SetSize(PIC_W, PIC_H)
+    picturePreview:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 184, -4)
+    local edge = picturePreview:CreateTexture(nil, "BACKGROUND", nil, -8)
+    edge:SetPoint("TOPLEFT", -1, 1)
+    edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    edge:SetColorTexture(0.6, 0.6, 0.6)
+    pictureColor = picturePreview:CreateTexture(nil, "BACKGROUND", nil, -7)
+    pictureColor:SetAllPoints()
+    -- A grey checkerboard, the usual sign for "see-through" (Transparent).
+    local cols, rows = 6, 4
+    for q = 0, cols * rows - 1 do
+        local t = picturePreview:CreateTexture(nil, "BACKGROUND", nil, -6)
+        local x, y = q % cols, math.floor(q / cols)
+        t:SetSize(PIC_W / cols, PIC_H / rows)
+        t:SetPoint("TOPLEFT", x * PIC_W / cols, -y * PIC_H / rows)
+        local v = ((x + y) % 2 == 0) and 0.85 or 0.55
+        t:SetColorTexture(v, v, v)
+        t:Hide()
+        pictureChecker[#pictureChecker + 1] = t
+    end
+    pictureSet = Felt.pictureTextures(picturePreview, "ARTWORK", 0)
+end
+
+---------------------------------------------------------------------------
+-- Look tab: Card Back (one dropdown with every back: our pictures, WoW's own pictures from
+-- feature 16, then the creatures of feature 14; Leah, 2026-11-27) and a preview card
+---------------------------------------------------------------------------
+local backDropdown, previewPic, previewFill, previewEmblem, previewCreature, pendingBack
+local PREVIEW_W, PREVIEW_H = 64, 90
 
 local function refreshBacks()
     local CardView = ns.CardView
     previewPic:SetTexture(CardView.backFile(pendingBack))
-    if previewCreature then previewCreature:ShowCreature(CardView.backDisplay(pendingBack)) end
-    local text = backLabel(pendingBack)
-    backDropdown.shownText = text
-    if backDropdown.kind == "menu" then
-        backDropdown:GenerateMenu()   -- shows the chosen back's name
-    elseif backDropdown.kind == "classic" then
-        UIDropDownMenu_SetText(backDropdown, text)
-    else
-        backDropdown:SetText(text)
+    previewFill:SetShown(CardView.applyFill(previewFill, pendingBack))   -- the coloured window
+    previewEmblem:SetShown(CardView.applyEmblem(previewEmblem, pendingBack))   -- a WoW picture (feature 16)
+    if previewCreature then
+        previewCreature:ShowCreature(CardView.backDisplay(pendingBack), CardView.backCamera(pendingBack))
     end
+    backDropdown:Refresh()
 end
 
 -- Picks back `key` in Options (saved on OK).
@@ -180,87 +258,189 @@ function OptionsPanel.pickBack(key)
     refreshBacks()
 end
 
-local function templateExists(t)
-    local X = C_XMLUtil
-    if not (X and X.GetTemplateInfo) then return true end   -- can't ask: try it
-    local ok, info = pcall(X.GetTemplateInfo, t)
-    return ok and info ~= nil
-end
-
--- WoW's newer dropdown, if this client has it (a long list scrolls).
-local function menuDropdown()
-    if not (MenuUtil and templateExists("WowStyle1DropdownTemplate")) then return nil end
-    local ok, d = pcall(CreateFrame, "DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
-    if not (ok and d and d.SetupMenu and d.GenerateMenu) then return nil end
-    d.kind = "menu"
-    d:SetWidth(160)
-    d:SetupMenu(function(_, root)
-        if root.SetScrollMode then root:SetScrollMode(320) end
-        for _, bk in ipairs(ns.CardView.BACKS) do
-            root:CreateRadio(L[bk.label],
-                function() return pendingBack == bk.key end,
-                function() OptionsPanel.pickBack(bk.key) end)
-        end
-    end)
-    return d
-end
-
--- The classic dropdown (older clients).
-local function classicDropdown()
-    if not (UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo and UIDropDownMenu_AddButton
-            and UIDropDownMenu_SetText and templateExists("UIDropDownMenuTemplate")) then return nil end
-    local ok, d = pcall(CreateFrame, "Frame", "HoneycombCardBackDropdown", panel, "UIDropDownMenuTemplate")
-    if not (ok and d) then return nil end
-    d.kind = "classic"
-    if UIDropDownMenu_SetWidth then UIDropDownMenu_SetWidth(d, 140) end
-    UIDropDownMenu_Initialize(d, function(_, level)
-        for _, bk in ipairs(ns.CardView.BACKS) do
-            local info = UIDropDownMenu_CreateInfo()
-            info.text = L[bk.label]
-            info.checked = pendingBack == bk.key
-            info.func = function() OptionsPanel.pickBack(bk.key) end
-            UIDropDownMenu_AddButton(info, level)
-        end
-    end)
-    return d
-end
-
--- Last resort: a button that steps to the next back.
-local function stepButton()
-    local d = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    d.kind = "button"
-    d:SetSize(160, 24)
-    d:SetScript("OnClick", function()
-        local backs = ns.CardView.BACKS
-        for k, bk in ipairs(backs) do
-            if bk.key == pendingBack then
-                OptionsPanel.pickBack(backs[k % #backs + 1].key)
-                return
-            end
-        end
-        OptionsPanel.pickBack(backs[1].key)
-    end)
-    return d
-end
-
-local function createBackChooser()
-    local CardView = ns.CardView
-    local label = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("TOPLEFT", panel, "TOP", 40, -48)
+local function createBackChooser(page)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", page, "TOP", 40, -56)
     label:SetText(L.cardBackLabel)
-    backDropdown = menuDropdown() or classicDropdown() or stepButton()
-    -- The classic dropdown has wide empty edges of its own; pull it left to line up.
-    backDropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", backDropdown.kind == "classic" and -16 or 0, -8)
-    -- The preview card: the back's picture, or a creature on its cream card.
-    backPreview = CreateFrame("Frame", nil, panel)
-    backPreview:SetSize(PREVIEW_W, PREVIEW_H)
-    backPreview:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 172, -6)
-    previewPic = backPreview:CreateTexture(nil, "ARTWORK")
+    backDropdown = ns.Dropdown.new({
+        parent = page, name = "HoneycombCardBackDropdown", width = 160,
+        items = function()
+            local out = {}
+            for _, bk in ipairs(ns.CardView.BACKS) do out[#out + 1] = { key = bk.key, text = L[bk.label] } end
+            return out
+        end,
+        selected = function() return pendingBack end,
+        pick = OptionsPanel.pickBack,
+    })
+    backDropdown:PlaceUnder(label)
+    -- The preview card: the back's picture, a WoW picture, or a creature on its cream card.
+    local preview = CreateFrame("Frame", nil, page)
+    preview:SetSize(PREVIEW_W, PREVIEW_H)
+    preview:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 172, -6)
+    previewFill = preview:CreateTexture(nil, "ARTWORK", nil, -1)
+    previewFill:SetTexture(ns.CardView.MEDIA .. "card_window_fill.tga")
+    previewFill:SetTexCoord(0, 1, 0, 362 / 512)
+    previewFill:SetAllPoints()
+    previewPic = preview:CreateTexture(nil, "ARTWORK")
     previewPic:SetTexCoord(0, 1, 0, 362 / 512)
     previewPic:SetAllPoints()
-    previewCreature = ns.CreatureBack.makeFrame(backPreview)
-    pendingBack = CardView.validBack(Profile.settings().cardBack)
-    refreshBacks()
+    previewEmblem = preview:CreateTexture(nil, "ARTWORK", nil, 1)
+    previewEmblem:SetSize(PREVIEW_W * 0.72, PREVIEW_W * 0.72)
+    previewEmblem:SetPoint("CENTER")
+    previewCreature = ns.CreatureBack.makeFrame(preview)
+end
+
+---------------------------------------------------------------------------
+-- Look tab: Card Font (feature 17), with a sample in the chosen font
+---------------------------------------------------------------------------
+local fontDropdown, fontSample, pendingFont
+
+-- Picks card font `key` in Options (saved on OK).
+function OptionsPanel.pickFont(key)
+    pendingFont = ns.CardFont.valid(key)
+    fontSample:SetFont(ns.CardFont.file(pendingFont), 20, "")
+    fontSample:SetText("A 7 10 K")
+    fontDropdown:Refresh()
+end
+
+local function createFontChooser(page)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", page, "TOP", 40, -176)
+    label:SetText(L.cardFontLabel)
+    fontDropdown = ns.Dropdown.new({
+        parent = page, name = "HoneycombCardFontDropdown", width = 160,
+        items = function()
+            local out = {}
+            for _, f in ipairs(ns.CardFont.LIST) do out[#out + 1] = { key = f.key, text = L[f.label] } end
+            return out
+        end,
+        selected = function() return pendingFont end,
+        pick = OptionsPanel.pickFont,
+    })
+    fontDropdown:PlaceUnder(label)
+    fontSample = page:CreateFontString(nil, "OVERLAY")
+    -- Under the dropdown, lined up with its text, so it's easy to see (Leah, 2026-11-27).
+    fontSample:SetPoint("TOPLEFT", fontDropdown, "BOTTOMLEFT", fontDropdown.kind == "classic" and 20 or 4, -10)
+    fontSample:SetTextColor(1, 0.97, 0.9)
+end
+
+local function createLookPage()
+    lookPage = CreateFrame("Frame", nil, panel)
+    lookPage:SetAllPoints()
+    createSwatches(lookPage)
+    createPictureChooser(lookPage)
+    vignetteBox = checkBox(lookPage, "feltVignette", "feltVignetteToggle", 24, -184)
+    checkBox(lookPage, "hideBee", "hideBee", 24, -216)
+    createBackChooser(lookPage)
+    createFontChooser(lookPage)
+end
+
+---------------------------------------------------------------------------
+-- Settings tab
+---------------------------------------------------------------------------
+local function refreshAutoGroups()
+    for _, g in ipairs(autoGroups) do
+        local on = g.main:GetChecked()
+        for _, cb in ipairs(g.subs) do setUsable(cb, on) end
+    end
+end
+
+local function createSettingsPage()
+    settingsPage = CreateFrame("Frame", nil, panel)
+    settingsPage:SetAllPoints()
+    local page = settingsPage
+    for k, item in ipairs(SETTINGS_ITEMS) do
+        checkBox(page, item.key, item.label, 24, -52 - (k - 1) * 30, false, item.tip)
+    end
+    checkBox(page, "minimapButton", "showMinimapButton", 24, -52 - #SETTINGS_ITEMS * 30)
+
+    local stats = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    stats:SetSize(120, 24)
+    stats:SetPoint("TOPLEFT", 24, -248)
+    stats:SetText(L.viewStats)
+    stats:SetScript("OnClick", function()
+        if OptionsPanel.onViewStats then OptionsPanel.onViewStats() end
+    end)
+    -- Reset Size (feature 11): normal size, back in the middle, right away (doesn't wait
+    -- for OK; Leah's choice).
+    local resetSize = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    resetSize:SetSize(140, 24)
+    resetSize:SetPoint("LEFT", stats, "RIGHT", 8, 0)
+    resetSize:SetText(L.resetSize)
+    resetSize:SetScript("OnClick", function() ns.Zoom.reset() end)
+    OptionsPanel.statsButton, OptionsPanel.resetSizeButton = stats, resetSize
+
+    -- Auto-Open and Auto-Close, in the right column; a main switch greys its choices.
+    local y = -52
+    for _, group in ipairs(AUTO_GROUPS) do
+        local g = { subs = {} }
+        g.main = checkBox(page, group.key, group.label, { anchor = "TOP", x = 40 }, y)
+        g.main:HookScript("OnClick", refreshAutoGroups)
+        y = y - 26
+        for _, item in ipairs(group.items) do
+            g.subs[#g.subs + 1] = checkBox(page, item.key, item.label, { anchor = "TOP", x = 64 }, y, true)
+            y = y - 24
+        end
+        y = y - 10
+        autoGroups[#autoGroups + 1] = g
+    end
+end
+
+---------------------------------------------------------------------------
+-- Tabs, OK and Cancel
+---------------------------------------------------------------------------
+local currentTab = "look"
+
+local function showTab(key)
+    currentTab = key
+    lookPage:SetShown(key == "look")
+    settingsPage:SetShown(key == "settings")
+    for _, t in ipairs(tabs) do
+        local on = t.key == key
+        t.underline:SetShown(on)
+        if on then t.label:SetTextColor(1, 0.82, 0) else t.label:SetTextColor(0.8, 0.8, 0.8) end
+    end
+end
+OptionsPanel.showTab = showTab
+
+local function createTabs()
+    tabs = {}
+    local prev
+    for _, t in ipairs({ { key = "look", label = "optionsTabLook" }, { key = "settings", label = "optionsTabSettings" } }) do
+        local b = CreateFrame("Button", nil, panel)
+        b:SetSize(110, 24)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 8, 0) else b:SetPoint("TOP", panel, "TOP", -59, -10) end
+        local bg = b:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(1, 1, 1, 0.06)
+        b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        b.label:SetPoint("CENTER")
+        b.label:SetText(L[t.label])
+        b.underline = b:CreateTexture(nil, "ARTWORK")
+        b.underline:SetPoint("BOTTOMLEFT")
+        b.underline:SetPoint("BOTTOMRIGHT")
+        b.underline:SetHeight(2)
+        b.underline:SetColorTexture(1, 0.82, 0)
+        b.key = t.key
+        b:SetScript("OnClick", function() showTab(t.key) end)
+        tabs[#tabs + 1] = b
+        prev = b
+    end
+end
+
+local function save()
+    local s = Profile.settings()
+    for _, cb in ipairs(boxes) do s[cb.key] = cb:GetChecked() and true or false end
+    s.felt = pendingFelt
+    s.customFelt = { pendingCustom[1], pendingCustom[2], pendingCustom[3] }
+    s.feltPicture = pendingPicture
+    s.cardBack = pendingBack
+    s.cardFont = pendingFont
+    panel:Hide()
+    if OptionsPanel.onApply then OptionsPanel.onApply() end
+    -- The current game's own options (Solitaire's draw mode and Vegas scoring).
+    local g = OptionsPanel.currentGame()
+    if g and g.optionsFrame then g.options.commit(g.optionsFrame) end
 end
 
 function OptionsPanel.create(parent)
@@ -276,73 +456,15 @@ function OptionsPanel.create(parent)
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -12)
     title:SetText(L.options)
-
-    boxes = {}
-    for k, item in ipairs(ITEMS) do
-        local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        cb:SetSize(26, 26)
-        cb:SetPoint("TOPLEFT", 24, -44 - (k - 1) * 32)
-        local text = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        text:SetPoint("LEFT", cb, "RIGHT", 6, 0)
-        text:SetText(L[item.label])
-        if item.tip then
-            cb:SetScript("OnEnter", function(self)
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L[item.label], 1, 0.8, 0)
-                GameTooltip:AddLine(L[item.tip], 1, 1, 1, true)
-                GameTooltip:Show()
-            end)
-            cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        end
-        cb.key = item.key
-        boxes[k] = cb
-    end
-
-    createSwatches(-44 - #ITEMS * 32 - 4)
-    createBackChooser()
-
-    -- Felt Vignette, under Background (and the colour's name) like the app's. Saved with the
-    -- other boxes.
-    vignetteBox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    vignetteBox:SetSize(26, 26)
-    vignetteBox:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 52)
-    vignetteText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    vignetteText:SetPoint("LEFT", vignetteBox, "RIGHT", 6, 0)
-    vignetteText:SetText(L.feltVignetteToggle)
-    vignetteBox.key = "feltVignette"
-    boxes[#boxes + 1] = vignetteBox
-
-    local stats = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    stats:SetSize(120, 24)
-    stats:SetPoint("TOPLEFT", 24, -44 - #ITEMS * 32 - 94)
-    stats:SetText(L.viewStats)
-    stats:SetScript("OnClick", function()
-        if OptionsPanel.onViewStats then OptionsPanel.onViewStats() end
-    end)
-    -- Reset Size (feature 11): normal size, back in the middle, right away (doesn't wait
-    -- for OK; Leah's choice).
-    local resetSize = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    resetSize:SetSize(140, 24)
-    resetSize:SetPoint("LEFT", stats, "RIGHT", 8, 0)
-    resetSize:SetText(L.resetSize)
-    resetSize:SetScript("OnClick", function() ns.Zoom.reset() end)
+    createTabs()
+    createLookPage()
+    createSettingsPage()
 
     local ok = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     ok:SetSize(100, 24)
     ok:SetPoint("BOTTOMRIGHT", -16, 12)
     ok:SetText(L.ok)
-    ok:SetScript("OnClick", function()
-        local s = Profile.settings()
-        for _, cb in ipairs(boxes) do s[cb.key] = cb:GetChecked() and true or false end
-        s.felt = pendingFelt
-        s.customFelt = { pendingCustom[1], pendingCustom[2], pendingCustom[3] }
-        s.cardBack = pendingBack
-        panel:Hide()
-        if OptionsPanel.onApply then OptionsPanel.onApply() end
-        -- The current game's own options (Solitaire's draw mode and Vegas scoring).
-        local g = OptionsPanel.currentGame()
-        if g and g.optionsFrame then g.options.commit(g.optionsFrame) end
-    end)
+    ok:SetScript("OnClick", save)
     local cancel = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     cancel:SetSize(100, 24)
     cancel:SetPoint("RIGHT", ok, "LEFT", -8, 0)
@@ -358,15 +480,26 @@ function OptionsPanel.create(parent)
         end
         OptionsPanel.pickerChanged = nil
     end)
-    OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, resetSize = resetSize, swatches = swatches,
-                           vignetteBox = vignetteBox,
+    showTab("look")
+    OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, swatches = swatches,
+                           stats = OptionsPanel.statsButton, resetSize = OptionsPanel.resetSizeButton,
+                           vignetteBox = vignetteBox, tabs = tabs, autoGroups = autoGroups,
                            backDropdown = function() return backDropdown end,
-                           backPreview = function() return previewPic, previewCreature end,
+                           backPreview = function() return previewPic, previewCreature, previewEmblem end,
                            pendingBack = function() return pendingBack end,
+                           fontDropdown = function() return fontDropdown end,
+                           fontSample = function() return fontSample end,
+                           pendingFont = function() return pendingFont end,
+                           pictureDropdown = function() return pictureDropdown end,
+                           picturePreview = function() return pictureSet, pictureColor end,
+                           pendingPicture = function() return pendingPicture end,
+                           currentTab = function() return currentTab end,
+                           lookPage = function() return lookPage end,
+                           settingsPage = function() return settingsPage end,
                            feltName = function() return feltName:GetText() end }
 end
 
--- The game on screen (Games.lua), whose own options section shows in the right column.
+-- The game on screen (Games.lua), whose own options section shows on the Settings tab.
 function OptionsPanel.currentGame()
     local G = ns.Games
     return G and G.byKey[G.currentKey() or ""] or nil
@@ -377,17 +510,25 @@ function OptionsPanel.open()
     for _, g in ipairs(G and G.list or {}) do if g.optionsFrame then g.optionsFrame:Hide() end end
     local g = OptionsPanel.currentGame()
     if g and g.options then
-        g.optionsFrame = g.optionsFrame or g.options.create(panel)
+        if not g.optionsFrame then
+            g.optionsFrame = g.options.create(settingsPage)
+            -- On the Settings tab, under the buttons in the left column.
+            g.optionsFrame:ClearAllPoints()
+            g.optionsFrame:SetPoint("TOPLEFT", settingsPage, "TOPLEFT", 24, -284)
+        end
         g.options.load(g.optionsFrame)
         g.optionsFrame:Show()
     end
     local s = Profile.settings()
     for _, cb in ipairs(boxes) do cb:SetChecked(s[cb.key]) end
+    refreshAutoGroups()
     pendingFelt = Felt.get(s.felt).key
     pendingCustom = Felt.customColor(s.customFelt)
+    pendingPicture = Felt.picture(s.feltPicture).key
     refreshSwatches()
-    pendingBack = ns.CardView.validBack(s.cardBack)
-    refreshBacks()
+    OptionsPanel.pickBack(s.cardBack)
+    OptionsPanel.pickFont(s.cardFont)
+    showTab(currentTab)
     panel:Show()
 end
 

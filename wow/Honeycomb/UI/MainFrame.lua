@@ -49,6 +49,7 @@ UI.TIMING = T
 local frame, content
 local felt                   -- the background colour (Options > Background)
 local vignette               -- Felt Vignette: soft dark edges over the felt
+local feltPictures           -- a WoW picture over the felt (Options > Look > Picture, feature 16)
 local windowBacking = {}     -- the WoW frame's own dark fill, hidden for Transparent felt
 local cells, playerCards, opponentCards = {}, {}, {}
 local ghost, statusText, playerLabel, opponentLabel, mainButton, rulesButton, rulesBar
@@ -989,6 +990,7 @@ local function createBackground()
     UI.stage:SetPoint("BOTTOMRIGHT", -6, 6)
     felt = UI.stage:CreateTexture(nil, "BACKGROUND", nil, -1)
     felt:SetAllPoints()
+    feltPictures = ns.Felt.pictureTextures(UI.stage, "BACKGROUND", -1)
     -- The app's GameWatermarkView for Solitaire and Beecell: the faint bee on the table,
     -- above the felt and under the vignette, like the Mac. Each game sets its size and
     -- place (its `bee` in Games.lua); Honeycomb keeps its own bee behind its board.
@@ -1393,8 +1395,13 @@ end
 local function applyFelt()
     local s = Profile.settings()
     local c = ns.Felt.color(s.felt, s.customFelt)
-    local clear = c == nil
-    if clear then
+    -- A WoW picture covers the colour (feature 16); the stage is the window less its edges.
+    -- Transparent (in the Picture list) shows no felt at all.
+    local picture = ns.Felt.drawPicture(feltPictures, s.feltPicture, CONTENT_W, CONTENT_H)
+    local clear = ns.Felt.isClear(s.feltPicture)
+    if picture then
+        felt:Hide()
+    elseif clear then
         felt:Hide()
     else
         felt:SetColorTexture(c[1], c[2], c[3])
@@ -1420,7 +1427,9 @@ function UI.applySettings()
     end
     UI.updateTableBee()
     if felt then applyFelt() end
+    ns.CardFont.set(s.cardFont)   -- before the games redraw, so playing cards pick it up
     CardView.setBack(s.cardBack)
+    if ns.MinimapButton then ns.MinimapButton.apply() end
     for _, g in ipairs(ns.Games.list) do if g.applySettings then g.applySettings() end end
     if DecksWindow.refresh then DecksWindow.refresh() end
     -- A result box that's due is redrawn: Change Deck follows No Stress Mode as it is now
@@ -1463,6 +1472,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              flyers = flyers,
              boardBee = function() return boardBee end,
              felt = function() return felt end,
+             feltPictures = function() return feltPictures end,
              statusTextWidget = function() return statusText end,
              vignette = function() return vignette end,
              hintButton = function() return hintButton end,

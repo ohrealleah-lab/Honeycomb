@@ -238,9 +238,14 @@ do
     check(bee:IsShown(), "unticking brings the board bee back")
 end
 
--- Background: swatches for the app's felts, Transparent and Custom; OK applies, Cancel
--- doesn't; Transparent clears the felt and the window's dark fill and outlines the text.
+-- Background: swatches for the app's felts, Pink and Custom; OK applies, Cancel doesn't;
+-- Transparent (in the Picture list since 2026-11-27) clears the felt and the window's dark
+-- fill and outlines the text.
 do
+    -- The default Picture (Warrior: Arms) covers the colour; these checks are about the colour.
+    check(Profile.settings().feltPicture == "talentWARRIOR", "Warrior: Arms is the default picture")
+    Profile.settings().feltPicture = "none"
+    UI.applySettings()
     P = ns.OptionsPanel._test
     local felt, status = UI._test.felt(), UI._test.statusTextWidget()
     local function swatch(key)
@@ -249,7 +254,7 @@ do
     local function near(c, r, g, b)
         return math.abs(c[1] - r) < 1e-6 and math.abs(c[2] - g) < 1e-6 and math.abs(c[3] - b) < 1e-6
     end
-    check(#P.swatches == 8, "eight swatches (the app's seven plus Pride)")
+    check(#P.swatches == 7, "seven swatches: the app's five colours, Pink and Custom (Transparent is a picture now)")
     check(Profile.settings().felt == "feltGreen" and near(felt._color, 0, 0.5, 0), "Felt Green to start")
     ns.OptionsPanel.open()
     check(P.feltName() == L.feltGreen and swatch("feltGreen").selected:IsShown(), "Felt Green is chosen")
@@ -268,18 +273,18 @@ do
             check(near(felt._color, f.color[1], f.color[2], f.color[3]) and felt:IsShown(), "felt " .. f.key)
         end
     end
-    -- Pride: Leah's pink, #FF5FE5, a swatch of its own (2026-11-26).
-    local pride = ns.Felt.get("pride")
-    check(pride.key == "pride" and near(pride.color, 1, 95 / 255, 229 / 255) and L.feltPride == "Pride",
-          "Pride is #FF5FE5")
+    -- Pink: Leah's pink, #FF5FE5, a swatch of its own (2026-11-26; named Pride until 2026-11-27).
+    local pink = ns.Felt.get("pride")
+    check(pink.key == "pride" and near(pink.color, 1, 95 / 255, 229 / 255) and L.feltPride == "Pink",
+          "Pink is #FF5FE5")
     ns.OptionsPanel.open()
     swatch("pride"):GetScript("OnClick")()
-    check(P.feltName() == "Pride", "the Pride swatch shows its name")
+    check(P.feltName() == "Pink", "the Pink swatch shows its name")
     P.ok:GetScript("OnClick")()
-    check(Profile.settings().felt == "pride", "Pride is saved")
-    -- Transparent: no felt, no dark window fill, outlined text; back to a colour undoes it.
+    check(Profile.settings().felt == "pride", "Pink is saved")
+    -- Transparent (Picture list): no felt, no dark window fill, outlined text; None undoes it.
     ns.OptionsPanel.open()
-    swatch("transparent"):GetScript("OnClick")()
+    ns.OptionsPanel.pickPicture("transparent")
     P.ok:GetScript("OnClick")()
     check(not felt:IsShown(), "Transparent hides the felt")
     check(not HoneycombFrame.Bg:IsShown() and not HoneycombFrame.Inset:IsShown(), "and the window's dark fill and inner panel")
@@ -287,6 +292,7 @@ do
           and not HoneycombFrameInsetBorderLeft:IsShown(), "and Forever's inner panel picture and lines")
     check(select(3, status:GetFont()) == "OUTLINE", "text is outlined on Transparent")
     ns.OptionsPanel.open()
+    ns.OptionsPanel.pickPicture("none")
     swatch("royalBlue"):GetScript("OnClick")()
     P.ok:GetScript("OnClick")()
     check(felt:IsShown() and HoneycombFrame.Bg:IsShown() and HoneycombFrame.Inset:IsShown(), "fill and inner panel come back")
@@ -451,14 +457,15 @@ do
     check(not v:IsShown() and Profile.settings().feltVignette == false, "OK turns it off")
     ns.OptionsPanel.open()
     box:SetChecked(true)
-    swatch("transparent"):GetScript("OnClick")()
+    ns.OptionsPanel.pickPicture("transparent")
     check(not box:IsEnabled() and box:GetChecked(), "greyed out on Transparent, tick kept")
     P.ok:GetScript("OnClick")()
     check(not v:IsShown() and Profile.settings().feltVignette == true, "no vignette on Transparent")
     ns.OptionsPanel.open()
     check(not box:IsEnabled(), "still greyed when Options reopens on Transparent")
+    ns.OptionsPanel.pickPicture("none")
     swatch("desert"):GetScript("OnClick")()
-    check(box:IsEnabled(), "usable again after picking a colour")
+    check(box:IsEnabled(), "usable again after leaving Transparent")
     P.ok:GetScript("OnClick")()
     check(v:IsShown(), "vignette comes back with a colour")
     Profile.settings().felt = "feltGreen"
@@ -477,9 +484,10 @@ do
     check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "cards show Rainbow Bee")
     local order = {}
     for k, b in ipairs(CV.BACKS) do order[k] = b.key end
-    check(#CV.BACKS == 21, "21 backs: 4 pictures and 17 creatures (feature 14; the Wisp removed)")
-    check(table.concat(order, ",", 1, 5) == "rainbow,solibee,vulpera,moogle,creature:murloc",
-          "one list: the picture backs first, then the creatures (feature 14)")
+    check(#CV.BACKS == 32, "32 backs: 4 pictures, 11 WoW pictures (feature 16) and 17 creatures (feature 14)")
+    check(table.concat(order, ",", 1, 5) == "rainbow,solibee,vulpera,moogle,wow:classWARRIOR"
+          and order[16] == "creature:murloc",
+          "one list: our pictures, then WoW's pictures (feature 16), then the creatures (feature 14)")
     ns.OptionsPanel.open()
     check(P.pendingBack() == "rainbow" and P.backDropdown().shownText == ns.L.cardBackRainbow,
           "the dropdown shows the chosen back")
@@ -528,14 +536,20 @@ do
     UI.applySettings()
 end
 
--- Cards look like the Mac's (feature 10): numbers in the packed bold font, the suit at
--- 40% of the card's width, a shadow under the card, and every picture really exists.
+-- Cards look like the Mac's (feature 10): numbers in the Card Font (Friz Quadrata by default
+-- since 2026-11-27; the packed bold font is "Honeycomb Bold"), the suit at 40% of the card's
+-- width, a shadow under the card, and every picture really exists.
 do
     local CV = ns.CardView
     local c = CV.create(UIParent, 72, 102)
     c:SetCard({ stats = { 7, 8, 5, 10 }, stars = 3, suit = "D" }, ns.Board.PLAYER, false)
-    local font = c.nums[1]:GetFont()
-    check(font == CV.MEDIA .. "Fonts\\Nunito-ExtraBold.ttf", "numbers use the bold font")
+    check(Profile.settings().cardFont == "friz" and c.nums[1]:GetFont() == "Fonts\\FRIZQT__.TTF",
+          "numbers use Friz Quadrata by default")
+    Profile.settings().cardFont = "default"
+    UI.applySettings()
+    check(c.nums[1]:GetFont() == CV.MEDIA .. "Fonts\\Nunito-ExtraBold.ttf", "Honeycomb Bold: the packed bold font")
+    Profile.settings().cardFont = "friz"
+    UI.applySettings()
     check(c.nums[4]:GetText() == "A" and c.nums[1]:IsShown(), "numbers show (A for 10)")
     check(c.shadow and c.shadow:IsShown(), "a shadow under the card")
     c:SetCard(c.data, ns.Board.PLAYER, true)

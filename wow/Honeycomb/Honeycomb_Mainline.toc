@@ -29,6 +29,7 @@ Game\Beecell.lua
 Game\MatchBanners.lua
 Game\AIRunner.lua
 UI\Sound.lua
+UI\CardFont.lua
 UI\CardView.lua
 UI\PlayingCard.lua
 UI\CardGrid.lua
@@ -40,10 +41,12 @@ UI\Zoom.lua
 UI\CreatureBack.lua
 UI\RulesPanel.lua
 UI\DecksWindow.lua
+UI\Dropdown.lua
 UI\OptionsPanel.lua
 UI\StatsWindow.lua
 UI\Games.lua
 UI\SolitairePanel.lua
 UI\BeecellPanel.lua
+UI\MinimapButton.lua
 UI\MainFrame.lua
 Honeycomb.lua

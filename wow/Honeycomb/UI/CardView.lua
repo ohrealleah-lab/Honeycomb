@@ -11,9 +11,8 @@ local MEDIA = "Interface\\AddOns\\Honeycomb\\Media\\"
 CardView.MEDIA = MEDIA
 -- Card pictures fill the top 362 of their 512-tall textures (see make_textures.py).
 local CARD_TEX_BOTTOM = 362 / 512
--- A bold copy of Nunito (free, SIL Open Font License; licence beside it in Media/Fonts),
--- made by make_textures.py: solid numbers like the app's bold ones. WoW's fonts have no bold.
-local FONT = MEDIA .. "Fonts\\Nunito-ExtraBold.ttf"
+-- The card numbers use the Card Font (UI/CardFont.lua): by default a bold copy of Nunito
+-- (free, SIL Open Font License; licence beside it in Media/Fonts), made by make_textures.py.
 local FLIP_HALF = 0.2          -- HoneycombFlipTiming: 0.4 s flip, content swaps at 0.2 s
 CardView.FLIP_TIME = 2 * FLIP_HALF
 
@@ -49,7 +48,9 @@ CardView.BACKS = {
 -- then the Wisp removed: it didn't show in game, 2026-11-27).
 -- `display` is the model number from Wowhead (Classic data, so Forever has it too); the
 -- bee is a Retail bee there and a silithid wasp on Forever, which has no bees. The Murloc
--- is display 31, the one Leah saw and liked in the step 1 test.
+-- is display 31, the one Leah saw and liked in the step 1 test. `camera` pulls the camera
+-- back on wide creatures (wings, long bodies) so they fit inside the card's window: WoW
+-- draws a whole model even past its frame (Leah, 2026-11-27).
 local RETAIL = GetBuildInfo ~= nil and (select(4, GetBuildInfo()) or 0) >= 100000
 CardView.CREATURES = {
     { key = "murloc", label = "cardBackMurloc", display = 31 },
@@ -57,31 +58,85 @@ CardView.CREATURES = {
     { key = "kobold", label = "cardBackKobold", display = 10913 },
     { key = "moonkin", label = "cardBackMoonkin", display = 5927 },
     { key = "furbolg", label = "cardBackFurbolg", display = 6798 },
-    { key = "harpy", label = "cardBackHarpy", display = 10877 },
-    { key = "raptor", label = "cardBackRaptor", display = 2571 },
-    { key = "kodo", label = "cardBackKodo", display = 1453 },
+    { key = "harpy", label = "cardBackHarpy", display = 10877, camera = 1.3 },
+    { key = "raptor", label = "cardBackRaptor", display = 2571, camera = 1.2 },
+    { key = "kodo", label = "cardBackKodo", display = 1453, camera = 1.2 },
     { key = "imp", label = "cardBackImp", display = 4449 },
     { key = "voidwalker", label = "cardBackVoidwalker", display = 1132 },
     { key = "infernal", label = "cardBackInfernal", display = 169 },
-    { key = "whelp", label = "cardBackWhelp", display = 505 },
-    { key = "onyxia", label = "cardBackOnyxia", display = 8570 },
-    { key = "ragnaros", label = "cardBackRagnaros", display = 11121 },
-    { key = "gryphon", label = "cardBackGryphon", display = 1149 },
+    { key = "whelp", label = "cardBackWhelp", display = 505, camera = 1.5 },
+    { key = "onyxia", label = "cardBackOnyxia", display = 8570, camera = 1.5 },
+    { key = "ragnaros", label = "cardBackRagnaros", display = 11121, camera = 1.2 },
+    { key = "gryphon", label = "cardBackGryphon", display = 1149, camera = 1.5 },
     { key = "panda", label = "cardBackPanda", display = 10990 },
     RETAIL and { key = "bee", label = "cardBackBee", display = 82001 }
            or { key = "bee", label = "cardBackWasp", display = 11088 },
 }
--- A creature back's key is "creature:<key>". Its picture (shown for the split second of a
--- flip and on partly covered cards) is Rainbow Bee, as in the step 1 test Leah approved.
+-- WoW's own pictures as card backs (roadmap feature 16, WoW-only; Leah's picks, 2026-11-27):
+-- class crests, and the Alliance and Horde crests. (Darkmoon Faire cards were tried and
+-- dropped: their small icons looked bad on a card, Leah 2026-11-27.) The addon only
+-- points at pictures already inside WoW (nothing is copied), drawn as an emblem in the middle
+-- of the plain cream card. Names from Wowhead Classic (so Forever has them); Leah checks each
+-- with Options' preview card. `coords` trims an icon's own border, or picks one class out
+-- of WoW's sheet of class circles.
+local ICON, TRIM = "Interface\\Icons\\", { 0.07, 0.93, 0.07, 0.93 }
+local CLASS_SHEET = "Interface\\TargetingFrame\\UI-Classes-Circles"
+-- WoW's own positions on that sheet (its CLASS_ICON_TCOORDS), for a client without them.
+local CLASS_COORDS = {
+    WARRIOR = { 0, 0.25, 0, 0.25 }, MAGE = { 0.25, 0.49609375, 0, 0.25 },
+    ROGUE = { 0.49609375, 0.7421875, 0, 0.25 }, DRUID = { 0.7421875, 0.98828125, 0, 0.25 },
+    HUNTER = { 0, 0.25, 0.25, 0.5 }, SHAMAN = { 0.25, 0.49609375, 0.25, 0.5 },
+    PRIEST = { 0.49609375, 0.7421875, 0.25, 0.5 }, WARLOCK = { 0.7421875, 0.98828125, 0.25, 0.5 },
+    PALADIN = { 0, 0.25, 0.5, 0.75 },
+}
+-- WoW's class colours (its RAID_CLASS_COLORS), for a client without them.
+local CLASS_COLORS = {
+    WARRIOR = { 0.78, 0.61, 0.43 }, PALADIN = { 0.96, 0.55, 0.73 }, HUNTER = { 0.67, 0.83, 0.45 },
+    ROGUE = { 1.0, 0.96, 0.41 }, PRIEST = { 1.0, 1.0, 1.0 }, SHAMAN = { 0.0, 0.44, 0.87 },
+    MAGE = { 0.25, 0.78, 0.92 }, WARLOCK = { 0.53, 0.53, 0.93 }, DRUID = { 1.0, 0.49, 0.04 },
+}
+local function classColor(class)
+    local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if c and c.r then return { c.r, c.g, c.b } end
+    return CLASS_COLORS[class]
+end
+CardView.WOW_PICTURES = {}
+for _, class in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
+    local coords = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]) or CLASS_COORDS[class]
+    CardView.WOW_PICTURES[#CardView.WOW_PICTURES + 1] = { key = "class" .. class,
+        label = "cardBackClass" .. class, tex = CLASS_SHEET, coords = coords, window = classColor(class) }
+end
+CardView.WOW_PICTURES[#CardView.WOW_PICTURES + 1] = { key = "alliance", label = "cardBackAlliance",
+    tex = ICON .. "INV_BannerPVP_02", window = { 0.15, 0.35, 0.85 } }
+CardView.WOW_PICTURES[#CardView.WOW_PICTURES + 1] = { key = "horde", label = "cardBackHorde",
+    tex = ICON .. "INV_BannerPVP_01", window = { 0.8, 0.12, 0.1 } }
+-- Crest and creature backs share one look (Leah's pick "D", 2026-11-27): the cream card's
+-- edge, a thin gold line, and a coloured window inside, light in the middle and dark at
+-- the edges: the class colour for a class crest, Alliance blue, Horde red, and a very dark
+-- blue behind creatures. The window picture is grey so WoW tints it (card_window_fill.tga under
+-- card_window.tga, made by make_textures.py).
+CardView.CREATURE_WINDOW = { 0.13, 0.16, 0.23 }   -- nearly black, a hint of blue (Leah: darker, 2026-11-27)
+for _, p in ipairs(CardView.WOW_PICTURES) do
+    CardView.BACKS[#CardView.BACKS + 1] = { key = "wow:" .. p.key, label = p.label, file = "card_window.tga",
+        emblem = { tex = p.tex, coords = p.coords or TRIM }, window = p.window }
+end
+
+-- A creature back's key is "creature:<key>". With no creature showing (the split second of a
+-- flip, partly covered cards) it's the empty navy window.
 for _, c in ipairs(CardView.CREATURES) do
     CardView.BACKS[#CardView.BACKS + 1] = { key = "creature:" .. c.key, label = c.label,
-        file = "card_back_rainbow.tga", display = c.display }
+        file = "card_window.tga", display = c.display, camera = c.camera, window = CardView.CREATURE_WINDOW }
 end
 CardView.DEFAULT_BACK = "rainbow"
-local backFiles, backDisplay = {}, {}
-for _, bk in ipairs(CardView.BACKS) do backFiles[bk.key], backDisplay[bk.key] = bk.file, bk.display end
+local backFiles, backDisplay, backEmblem, backWindow, backCamera = {}, {}, {}, {}, {}
+for _, bk in ipairs(CardView.BACKS) do
+    backFiles[bk.key], backDisplay[bk.key], backEmblem[bk.key] = bk.file, bk.display, bk.emblem
+    backWindow[bk.key], backCamera[bk.key] = bk.window, bk.camera
+end
 local currentBack = CardView.DEFAULT_BACK
-local allBacks = setmetatable({}, { __mode = "k" })   -- every card's back texture
+local allBacks = setmetatable({}, { __mode = "k" })     -- every card's back texture
+local allEmblems = setmetatable({}, { __mode = "k" })   -- every card's emblem texture (WoW pictures)
+local allFills = setmetatable({}, { __mode = "k" })     -- every card's coloured window texture
 
 -- A saved card back key, or the default if it's missing or unknown.
 function CardView.validBack(key) return backFiles[key] and key or CardView.DEFAULT_BACK end
@@ -91,11 +146,60 @@ function CardView.backFile(key) return MEDIA .. backFiles[CardView.validBack(key
 -- The creature model number of back `key`, or nil for a picture back.
 function CardView.backDisplay(key) return backDisplay[CardView.validBack(key)] end
 
+-- How far back the camera is for back `key`'s creature (1 = WoW's own framing).
+function CardView.backCamera(key) return backCamera[CardView.validBack(key)] or 1 end
+
+-- Puts back `key`'s WoW picture (if it has one) on emblem texture `t`; returns whether it has.
+function CardView.applyEmblem(t, key)
+    local e = backEmblem[CardView.validBack(key)]
+    if e then
+        t:SetTexture(e.tex)
+        t:SetTexCoord(e.coords[1], e.coords[2], e.coords[3], e.coords[4])
+    end
+    t.hasPicture = e ~= nil
+    return e ~= nil
+end
+
+-- Puts back `key`'s coloured window (if it has one) on texture `t`; returns whether it has.
+function CardView.applyFill(t, key)
+    local c = backWindow[CardView.validBack(key)]
+    if c then t:SetVertexColor(c[1], c[2], c[3]) end
+    t.hasWindow = c ~= nil
+    return c ~= nil
+end
+
+-- A card's coloured window, under its back picture (the cream edge with the window's hole).
+-- It shows whenever the back shows and the back has a window (CreatureBack.update).
+function CardView.makeFill(body, sublevel)
+    local t = body:CreateTexture(nil, "ARTWORK", nil, sublevel)
+    t:SetTexture(MEDIA .. "card_window_fill.tga")
+    t:SetTexCoord(0, 1, 0, CARD_TEX_BOTTOM)
+    t:SetAllPoints()
+    t:Hide()
+    allFills[t] = true
+    CardView.applyFill(t, currentBack)
+    return t
+end
+
+-- A card's emblem: a WoW picture in the middle of the back, 72% of the card's width. It
+-- shows whenever the back shows (CreatureBack.update keeps it in step), flips included.
+function CardView.makeEmblem(body, w, sublevel)
+    local t = body:CreateTexture(nil, "ARTWORK", nil, sublevel)
+    t:SetSize(w * 0.72, w * 0.72)
+    t:SetPoint("CENTER")
+    t:Hide()
+    allEmblems[t] = true
+    CardView.applyEmblem(t, currentBack)
+    return t
+end
+
 -- Shows card back `key` on every card, now and for cards made later.
 function CardView.setBack(key)
     currentBack = CardView.validBack(key)
     for t in pairs(allBacks) do t:SetTexture(CardView.backFile(currentBack)) end
-    ns.CreatureBack.setDisplay(backDisplay[currentBack])
+    for t in pairs(allEmblems) do CardView.applyEmblem(t, currentBack) end
+    for t in pairs(allFills) do CardView.applyFill(t, currentBack) end
+    ns.CreatureBack.setDisplay(backDisplay[currentBack], CardView.backCamera(currentBack))
 end
 
 function CardView.currentBack() return currentBack end
@@ -146,6 +250,8 @@ function CardView.create(parent, w, h)
     b.face = cardTexture(body, "BACKGROUND", "card_face.tga")
     b.back = cardTexture(body, "ARTWORK", backFiles[currentBack], 2)
     allBacks[b.back] = true
+    b.emblem = CardView.makeEmblem(body, w, 3)
+    b.backFill = CardView.makeFill(body, 1)
 
     b.suit = body:CreateTexture(nil, "ARTWORK")
     -- The app's suit: 40% of the card's width. Its pictures are 1:2, with the symbol's
@@ -177,14 +283,14 @@ function CardView.create(parent, w, h)
     for dir = 1, 4 do
         local a = anchors[dir]
         local fs = body:CreateFontString(nil, "OVERLAY")
-        fs:SetFont(FONT, fontSize, "")
+        ns.CardFont.register(fs, fontSize)   -- Options > Look > Card Font (feature 17)
         fs:SetPoint(a[1], body, a[1], a[2], a[3])
         b.nums[dir] = fs
     end
 
     -- Pollination/Smoked Out modifier ("+1"), top right, in the owner's color.
     b.modText = body:CreateFontString(nil, "OVERLAY")
-    b.modText:SetFont(FONT, math.max(9, math.floor(w * 0.19)), "OUTLINE")
+    ns.CardFont.register(b.modText, math.max(9, math.floor(w * 0.19)), "OUTLINE")
     b.modText:SetPoint("TOPRIGHT", body, "TOPRIGHT", -math.floor(w * 0.07), -math.floor(h * 0.05))
     b.modText:Hide()
 

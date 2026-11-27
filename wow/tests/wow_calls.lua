@@ -4,6 +4,7 @@
 -- exists on both clients (and whether the fake should model it), then add it here.
 return {
     ClearFocus = true,
+    HasScript = true,            -- only to check a model has OnModelLoaded (feature 14)
     EnableKeyboard = true,
     EnableMouseWheel = true,
     RegisterForClicks = true,
@@ -11,11 +12,13 @@ return {
     SetAllPoints = true,
     SetAutoFocus = true,
     SetClampedToScreen = true,
+    SetCamDistanceScale = true,  -- PlayerModel camera for wide creatures, only if the client has it
     SetDisplayInfo = true,       -- PlayerModel (feature 14 test)
     SetDuration = true,
     SetFontObject = true,
     SetFrameStrata = true,
     SetHighlightTexture = true,
+    SetHorizTile = true,         -- tiled background pictures (feature 16), only if the client has it
     SetID = true,
     SetJustifyH = true,
     SetKeepModelOnHide = true,   -- PlayerModel, only if the client has it
@@ -31,6 +34,7 @@ return {
     SetTextColor = true,
     SetToplevel = true,
     SetUserPlaced = true,
+    SetVertTile = true,          -- tiled background pictures (feature 16), only if the client has it
     SetVertexColor = true,
     SetWordWrap = true,
     StartMoving = true,
