@@ -60,7 +60,38 @@ function Widget.GetText(o) return o._text end
 function Widget.SetAlpha(o, a) o._alpha = a end
 function Widget.GetAlpha(o) return o._alpha end
 function Widget.SetScale(o, s) o._scale = s end
-function Widget.GetEffectiveScale(o) return o._scale end
+function Widget.GetScale(o) return o._scale end
+-- Like WoW, a frame's effective scale is its own times its parent's.
+function Widget.GetEffectiveScale(o)
+    local p = o._parent
+    return o._scale * (p and p.GetEffectiveScale and p:GetEffectiveScale() or 1)
+end
+-- Only the last anchor is kept. Position is known (GetLeft, GetTop, GetCenter, in the
+-- frame's own units like WoW) for a frame anchored to UIParent's BOTTOMLEFT, or by
+-- "CENTER" alone (the middle of UIParent), which is how the windows are placed.
+function Widget.SetPoint(o, point, rel, relPoint, x, y)
+    o._point = { point = point, rel = rel, relPoint = relPoint, x = x or 0, y = y or 0 }
+end
+function Widget.ClearAllPoints(o) o._point = nil end
+function Widget.GetCenter(o)
+    local p, w, h = o._point, o._width, o._height
+    if not (p and w and h) then return nil end
+    if p.point == "CENTER" and p.rel == nil then
+        return UIParent._width / (2 * o._scale), UIParent._height / (2 * o._scale)
+    end
+    if p.rel ~= UIParent or p.relPoint ~= "BOTTOMLEFT" then return nil end
+    if p.point == "TOPLEFT" then return p.x + w / 2, p.y - h / 2 end
+    if p.point == "CENTER" then return p.x, p.y end
+    return nil
+end
+function Widget.GetLeft(o)
+    local cx = o:GetCenter()
+    return cx and cx - o._width / 2
+end
+function Widget.GetTop(o)
+    local _, cy = o:GetCenter()
+    return cy and cy + o._height / 2
+end
 -- Like WoW, a hidden frame is never under the mouse.
 function Widget.IsMouseOver(o) return o._mouseOver and o:IsVisible() end
 function Widget.CreateTexture(o) return W.make("Texture", o) end
@@ -74,6 +105,8 @@ function Widget.GetStringWidth(o) return #(o._text or "") * 7 end
 function Widget.SetWidth(o, w) o._width = w end
 function Widget.GetWidth(o) return o._width end
 function Widget.SetSize(o, w, h) o._width, o._height = w, h end
+function Widget.SetHeight(o, h) o._height = h end
+function Widget.GetHeight(o) return o._height end
 function Widget.EnableMouse(o, v) o._mouse = v and true or false end
 function Widget.IsMouseEnabled(o) return o._mouse == true end
 function Widget.SetChecked(o, v) o._checked = v and true or false end
@@ -109,6 +142,7 @@ end
 -- Global WoW API used by the addon.
 function W.install()
     UIParent = W.make("Frame")
+    UIParent:SetSize(1024, 768)   -- WoW's usual UI size in its own units
     UISpecialFrames = {}
     GameTooltip = W.make("GameTooltip")
     StaticPopupDialogs = {}

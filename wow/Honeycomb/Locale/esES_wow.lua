@@ -15,7 +15,10 @@ L.pageFmt = "%d-%d de %d"
 L.cardBackLabel = "Reverso de Carta:"
 L.cardBackRainbow = "Abeja Arcoíris"
 L.cardBackSoliBee = "SoliBee"
+L.cardBackVulpera = "Vulpera"   -- like the Mac, the names aren't translated (Leah, 2026-11-26)
+L.cardBackMoogle = "Moogle"
 L.feltPride = "Orgullo"
+L.resetSize = "Restablecer Tamaño"
 -- WoW keeps the same card pool on Start Over (no new set of cards), so these say so.
 L.startOverBody = "¿Quieres empezar de cero? Empezar de nuevo borra tus mazos guardados y tu banco de cartas, y te da un nuevo mazo inicial."
 L.startOverAlertBody = "Empezar de nuevo borra todos los mazos guardados y el progreso del banco de cartas. Esta acción no se puede deshacer."

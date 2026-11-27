@@ -272,6 +272,49 @@ gold title, like the You Win! box. Nothing pops up at the top of the screen any 
    under the swatches, and never runs into Draw Mode on the right. The eighth swatch (+)
    stays clear of Draw Mode too. Felt Vignette and View Stats sit just below the name.
 
+## F10. Window zoom (feature 11, 2026-11-26)
+
+1. `/reload`, then `/honeycomb`. The window opens in the middle at its usual size. A small
+   **grip** (three little diagonal lines) sits in its bottom-right corner.
+2. **Drag the grip out** slowly. The whole window grows (cards, words, buttons, felt), the
+   top-left corner stays put, and a small **percentage** (like "120%") shows by the grip.
+   Let go: the percentage goes away.
+3. **Limits:** keep dragging out. It stops at **150%** (or sooner, if 150% wouldn't fit your
+   screen). Drag back in: it stops at **50%**. Words stay sharp at every size.
+4. **Play a little at a bigger size:** in Honeycomb, drag a card onto the board; in
+   Solitaire and Beecell, drag a card or a stack. The card under your cursor is the same
+   size as the cards on the table, and drops where you let go.
+5. **Side windows:** open Manage Decks, then View Stats (Options > View Stats). Both are
+   zoomed like the main window (Manage Decks is big, so it stops growing when it would go
+   off your screen).
+6. **Remembered:** drag the window somewhere else, then `/reload` and `/honeycomb`. It opens
+   in the same place at the same size.
+7. **Reset Size:** Options > **Reset Size** (next to View Stats). Straight away (no OK
+   needed), the window goes back to normal size in the middle of the screen. Options stays
+   open; press Cancel or OK to close it.
+8. **Combat mid-drag:** start dragging the grip and get into combat (or press Escape). The
+   window hides; when it comes back, nothing is stuck to your mouse.
+9. (Optional) With WoW in Spanish, the button says "Restablecer Tamaño".
+
+## F11. Vulpera and Moogle card backs (feature 13, 2026-11-26)
+
+1. `/reload`, then `/honeycomb` and Options. Under **Card Back:** there are now **four**
+   little cards in one row: Rainbow Bee, SoliBee, Vulpera, Moogle. The chosen one has the
+   gold outline and its name shows on the line underneath.
+2. Hover each one: its name pops up.
+3. Click **Vulpera**: the gold outline moves and the name underneath says "Vulpera".
+   Press **Cancel**: your cards keep their old back.
+4. Open Options again, click **Vulpera**, then **OK**. Every card back (your hand, the
+   opponent's hand, and Solitaire's face-down cards and stock) shows the Vulpera.
+5. Do the same with **Moogle**. The Moogle is black lines on the cream card (no white box
+   around it).
+6. `/reload`: the back you picked is still there.
+7. **Look check:** at normal size, do the Moogle's thin lines read well enough on a small
+   card? (If they're too faint, I can draw them thicker.)
+8. **Nothing clips:** on the **Solitaire** tab, open Options. The four backs and the name
+   line sit clear of Draw Mode below them.
+9. (Optional) With WoW in Spanish, the names stay "Vulpera" and "Moogle".
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

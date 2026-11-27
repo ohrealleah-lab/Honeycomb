@@ -476,11 +476,17 @@ do
     local hand = T.playerCards[1]
     check(Profile.settings().cardBack == "rainbow", "Rainbow Bee by default")
     check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "cards show Rainbow Bee")
-    check(#P.backButtons == 2, "two card backs to choose from")
+    check(#P.backButtons == 4, "four card backs to choose from")
+    local order = {}
+    for k, b in ipairs(P.backButtons) do order[k] = b.key end
+    check(table.concat(order, ",") == "rainbow,solibee,vulpera,moogle",
+          "in order: Rainbow Bee, SoliBee, Vulpera, Moogle (feature 13)")
     ns.OptionsPanel.open()
     check(back("rainbow").selected:IsShown() and not back("solibee").selected:IsShown(), "Rainbow Bee is chosen")
+    check(P.backName() == ns.L.cardBackRainbow, "the chosen back's name shows under the row")
     back("solibee"):GetScript("OnClick")()
     check(back("solibee").selected:IsShown() and not back("rainbow").selected:IsShown(), "SoliBee picked")
+    check(P.backName() == ns.L.cardBackSoliBee, "the name follows the pick")
     P.cancel:GetScript("OnClick")()
     check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "Cancel keeps Rainbow Bee")
     ns.OptionsPanel.open()
@@ -491,6 +497,19 @@ do
     check(hand.back:GetTexture() == soli and T.opponentCards[3].back:GetTexture() == soli
           and T.cells[5].card.back:GetTexture() == soli, "every card shows SoliBee")
     check(CV.create(UIParent, 72, 102).back:GetTexture() == soli, "new cards show SoliBee too")
+    -- Vulpera and Moogle (feature 13): picked, saved and shown like the others.
+    for _, key in ipairs({ "vulpera", "moogle" }) do
+        ns.OptionsPanel.open()
+        back(key):GetScript("OnClick")()
+        check(P.backName() == ns.L[key == "vulpera" and "cardBackVulpera" or "cardBackMoogle"], key .. ": its name shows")
+        P.ok:GetScript("OnClick")()
+        local file = CV.MEDIA .. "card_back_" .. key .. ".tga"
+        check(Profile.settings().cardBack == key, key .. " saved")
+        check(hand.back:GetTexture() == file and T.cells[5].card.back:GetTexture() == file, key .. ": every card shows it")
+        local f = io.open("Honeycomb/Media/card_back_" .. key .. ".tga", "rb")
+        check(f, key .. ": its picture exists")
+        if f then f:close() end
+    end
     -- An unknown saved back falls back to Rainbow Bee.
     Profile.settings().cardBack = "plaid"
     UI.applySettings()

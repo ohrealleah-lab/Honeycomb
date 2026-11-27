@@ -32,7 +32,8 @@ for _, locale in ipairs({ "esES", "esMX" }) do
 
     -- Every line is translated (a few stay English on purpose, as in the app).
     local englishOnPurpose = { title = true, ruleExplanationAscensionFmt = true, ruleExplanationDescensionFmt = true,
-                               cardBackSoliBee = true }   -- a name: "SoliBee" in both
+                               cardBackSoliBee = true,    -- a name: "SoliBee" in both
+                               cardBackVulpera = true, cardBackMoogle = true }   -- the Mac's names, kept (Leah)
     -- Lines the app's Spanish spells the same as English ("Normal", "Auto", "%d★"...):
     -- fine as long as the generated file really sets them.
     local generated = io.open("Honeycomb/Locale/esES.lua"):read("*a")

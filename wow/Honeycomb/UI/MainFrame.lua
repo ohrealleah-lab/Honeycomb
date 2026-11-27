@@ -1089,34 +1089,9 @@ function UI.updateTableBee()
     end
 end
 
-local function create()
-    frame = CreateFrame("Frame", "HoneycombFrame", UIParent, "BasicFrameTemplateWithInset")
-    frame:SetSize(CONTENT_W + 12, CONTENT_H + 32)
-    frame:SetPoint("CENTER")
-    frame:SetFrameStrata("HIGH")
-    frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    frame:Hide()
-    tinsert(UISpecialFrames, "HoneycombFrame")   -- Escape closes it
-
-    local title = frame.TitleText
-    if not title then
-        title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        title:SetPoint("TOP", 0, -5)
-    end
-    title:SetText(L.title)
-
-    createBackground()
-    content = CreateFrame("Frame", nil, UI.stage)   -- Honeycomb's own panel
-    content:SetAllPoints()
-
-    createRulesBar()
-
+-- The labels over each hand and the board, the faint bee behind the board, and the nine
+-- board cells: a dark card-shaped slot that a card sits on.
+local function createBoard()
     local top = -HEADER_H
     playerLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     playerLabel:SetPoint("TOP", content, "TOPLEFT", HAND_LEFT + HAND_W / 2, -38)
@@ -1160,8 +1135,12 @@ local function create()
         cell:SetScript("OnDoubleClick", function() onCellDoubleClick(i) end)
         cells[i] = cell
     end
+    return boardArea
+end
 
-    -- Hands.
+-- Your hand (click or drag a card), the opponent's, the two cards that glide during
+-- Nectar Exchange, and the card that follows the cursor while dragging.
+local function createHands()
     for k = 1, 5 do
         local px, py = slotPoint(PLAYER, k)
         local pc = CardView.create(content, CARD_W, CARD_H)
@@ -1195,8 +1174,10 @@ local function create()
     ghost:EnableMouse(false)
     ghost:Hide()
     ghost:SetScript("OnUpdate", moveGhostToCursor)
+end
 
-    -- Toolbar: Rules, Hint, Undo, Start/Quit/New Match, Manage Decks, Options.
+-- Toolbar: Rules, Hint, Undo, Start/Quit/New Match, Manage Decks, Options.
+local function createToolbar()
     local function toolButton(text, w)
         local b = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
         b:SetSize(w, 26)
@@ -1223,8 +1204,10 @@ local function create()
     optionsButton:SetScript("OnClick", function() OptionsPanel.open() end)
     DecksWindow.onChange = UI.refresh
     DecksWindow.onShownChanged = UI.onDecksShownChanged
+end
 
-    -- The after-match box, over the board.
+-- The after-match box, over the board.
+local function createPostGame(boardArea)
     postGame = CreateFrame("Frame", nil, content)
     postGame:SetSize(BOARD_W + 150, 190)
     postGame:SetPoint("CENTER", boardArea, "CENTER")
@@ -1268,8 +1251,10 @@ local function create()
         postGame:Hide()
     end)
     postGame:Hide()
+end
 
-    -- Steal instructions, over the rules bar, with a Cancel button.
+-- Steal instructions, over the rules bar, with a Cancel button.
+local function createStealStrip()
     stealStrip = CreateFrame("Frame", nil, content)
     stealStrip:SetPoint("TOPLEFT", MARGIN, -2)
     stealStrip:SetPoint("TOPRIGHT", -MARGIN, -2)
@@ -1289,8 +1274,10 @@ local function create()
     ssCancel:SetText(L.cancel)
     ssCancel:SetScript("OnClick", stopStealing)
     stealStrip:Hide()
+end
 
-    -- Questions inside the window (UI/Confirm.lua), not WoW's pop-ups.
+-- Questions inside the window (UI/Confirm.lua), not WoW's pop-ups.
+local function registerQuestions()
     ns.Confirm.register("HONEYCOMB_CONFIRM_STEAL", {
         parent = content, title = L.confirmStealTitle, accept = L.ok, cancel = L.cancel,
         onAccept = function(data)
@@ -1308,6 +1295,41 @@ local function create()
             if m and (m.state == "playing" or m.state == "suddenDeath") then UI.quitMatch() end
         end,
     })
+end
+
+local function create()
+    frame = CreateFrame("Frame", "HoneycombFrame", UIParent, "BasicFrameTemplateWithInset")
+    frame:SetSize(CONTENT_W + 12, CONTENT_H + 32)
+    frame:SetFrameStrata("HIGH")
+    frame:SetToplevel(true)
+    frame:SetClampedToScreen(true)
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:Hide()
+    tinsert(UISpecialFrames, "HoneycombFrame")   -- Escape closes it
+    -- The corner grip, the saved zoom and place, and saving the place after a move.
+    ns.Zoom.attach(frame)
+
+    local title = frame.TitleText
+    if not title then
+        title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        title:SetPoint("TOP", 0, -5)
+    end
+    title:SetText(L.title)
+
+    createBackground()
+    content = CreateFrame("Frame", nil, UI.stage)   -- Honeycomb's own panel
+    content:SetAllPoints()
+
+    createRulesBar()
+    local boardArea = createBoard()
+    createHands()
+    createToolbar()
+    createPostGame(boardArea)
+    createStealStrip()
+    registerQuestions()
 
     Banner.create(content, boardArea, BOARD_W + 120)
     Banner.onChange = UI.updatePostGame

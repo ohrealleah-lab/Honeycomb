@@ -214,7 +214,7 @@ local onDragStop
 local function moveGhost()
     if not dragging then return end
     local x, y = GetCursorPosition()
-    local scale = UIParent:GetEffectiveScale()
+    local scale = ghost[1]:GetEffectiveScale()
     for k, g in ipairs(ghost) do
         if dragging.cards[k] then
             g:ClearAllPoints()
@@ -238,8 +238,11 @@ local function onDragStart(w)
     if bannerSwallows() then return end
     local moving = game:pickUp(w.ref, w.index)
     if not moving then return end
+    -- The ghosts take the window's zoom (feature 11), so they match the cards on screen;
+    -- everything here is in the dragged card's own units.
     local x, y = GetCursorPosition()
-    local scale = UIParent:GetEffectiveScale()
+    local scale = w:GetEffectiveScale()
+    for _, g in ipairs(ghost) do g:SetScale(scale / UIParent:GetEffectiveScale()) end
     dragging = { ref = w.ref, index = w.index, cards = moving,
                  dx = x / scale - (w:GetLeft() or 0), dy = y / scale - (w:GetTop() or 0) }
     selected = nil

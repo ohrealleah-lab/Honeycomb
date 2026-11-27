@@ -40,6 +40,9 @@ end
 CardView.BACKS = {
     { key = "rainbow", label = "cardBackRainbow", file = "card_back_rainbow.tga" },
     { key = "solibee", label = "cardBackSoliBee", file = "card_back.tga" },
+    -- The Mac's Vulpera and Moogle backs (roadmap feature 13).
+    { key = "vulpera", label = "cardBackVulpera", file = "card_back_vulpera.tga" },
+    { key = "moogle", label = "cardBackMoogle", file = "card_back_moogle.tga" },
 }
 CardView.DEFAULT_BACK = "rainbow"
 local backFiles = {}

@@ -17,6 +17,7 @@ test:
 	luajit tests/smoke_review.lua
 	luajit tests/smoke_solitaire.lua
 	luajit tests/smoke_beecell.lua
+	luajit tests/smoke_zoom.lua
 
 # A zip ready to upload to CurseForge/WowUp by hand: dist/Honeycomb-<version>.zip
 # holding the Honeycomb folder (-FS keeps an existing zip in sync). Nothing is uploaded.

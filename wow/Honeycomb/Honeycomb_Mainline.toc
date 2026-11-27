@@ -36,6 +36,7 @@ UI\Banner.lua
 UI\GameBanners.lua
 UI\Confirm.lua
 UI\Felt.lua
+UI\Zoom.lua
 UI\RulesPanel.lua
 UI\DecksWindow.lua
 UI\OptionsPanel.lua

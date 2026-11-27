@@ -141,14 +141,19 @@ local function createSwatches(y)
 end
 
 ---------------------------------------------------------------------------
--- Card Back: the backs as little cards to click, top right (Rainbow Bee, SoliBee). Waits
--- for OK like the other options.
+-- Card Back: the backs as little cards to click, top right (Rainbow Bee, SoliBee, Vulpera,
+-- Moogle), in one row with the chosen back's name on its own line underneath, like
+-- Background's colour name (Leah, 2026-11-26). Waits for OK like the other options.
 ---------------------------------------------------------------------------
-local backButtons, pendingBack
-local THUMB_W, THUMB_H = 54, 76
+local backButtons, pendingBack, backName
+local THUMB_W, THUMB_H = 44, 62
+local THUMB_GAP = 16
 
 local function refreshBacks()
-    for _, bb in ipairs(backButtons) do bb.selected:SetShown(bb.key == pendingBack) end
+    for _, bb in ipairs(backButtons) do
+        bb.selected:SetShown(bb.key == pendingBack)
+        if bb.key == pendingBack then backName:SetText(L[bb.label]) end
+    end
 end
 
 local function createBackChooser()
@@ -160,7 +165,7 @@ local function createBackChooser()
     for k, bk in ipairs(CardView.BACKS) do
         local b = CreateFrame("Button", nil, panel)
         b:SetSize(THUMB_W, THUMB_H)
-        b:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 6 + (k - 1) * (THUMB_W + 30), -12)
+        b:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 6 + (k - 1) * (THUMB_W + THUMB_GAP), -12)
         -- A gold card shape just around it when chosen, then the back itself.
         b.selected = b:CreateTexture(nil, "BACKGROUND")
         b.selected:SetTexture(CardView.MEDIA .. "card_mask.tga")
@@ -172,16 +177,22 @@ local function createBackChooser()
         pic:SetTexture(CardView.backFile(bk.key))
         pic:SetTexCoord(0, 1, 0, 362 / 512)
         pic:SetAllPoints()
-        local name = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        name:SetPoint("TOP", b, "BOTTOM", 0, -6)
-        name:SetText(L[bk.label])
-        b.key = bk.key
+        -- Hovering shows a back's name too, before it's picked.
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(L[bk.label], 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b.key, b.label = bk.key, bk.label
         b:SetScript("OnClick", function()
             pendingBack = bk.key
             refreshBacks()
         end)
         backButtons[k] = b
     end
+    backName = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    backName:SetPoint("TOPLEFT", backButtons[1], "BOTTOMLEFT", 0, -8)
 end
 
 function OptionsPanel.create(parent)
@@ -240,6 +251,13 @@ function OptionsPanel.create(parent)
     stats:SetScript("OnClick", function()
         if OptionsPanel.onViewStats then OptionsPanel.onViewStats() end
     end)
+    -- Reset Size (feature 11): normal size, back in the middle, right away (doesn't wait
+    -- for OK; Leah's choice).
+    local resetSize = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    resetSize:SetSize(140, 24)
+    resetSize:SetPoint("LEFT", stats, "RIGHT", 8, 0)
+    resetSize:SetText(L.resetSize)
+    resetSize:SetScript("OnClick", function() ns.Zoom.reset() end)
 
     local ok = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     ok:SetSize(100, 24)
@@ -272,8 +290,9 @@ function OptionsPanel.create(parent)
         end
         OptionsPanel.pickerChanged = nil
     end)
-    OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, swatches = swatches,
+    OptionsPanel._test = { boxes = boxes, ok = ok, cancel = cancel, stats = stats, resetSize = resetSize, swatches = swatches,
                            vignetteBox = vignetteBox, backButtons = backButtons,
+                           backName = function() return backName:GetText() end,
                            feltName = function() return feltName:GetText() end }
 end
 

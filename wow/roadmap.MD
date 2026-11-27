@@ -197,7 +197,18 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   The heart bee and SoliBee backs sit on the same cream card.
 - The same suits, number font and cream are reused for Solitaire and Beecell (features 8, 9).
 
-### 11. Window resizing (zoom)
+### 11. Window resizing (zoom) (✅ done 2026-11-26, tested in game by Leah)
+- **Built as:** `UI/Zoom.lua`. WoW's own chat-window size grip in the bottom-right corner
+  scales the window (`SetScale`), so the layout never changes. Top-left stays still; a gold
+  "120%" by the grip while dragging; 50% to 150%, lower if 150% wouldn't fit the screen
+  (window plus its tabs). Saved as `HoneycombDB.zoom` and `HoneycombDB.windowPos` (our own
+  save, not WoW's layout cache). Manage Decks and Statistics follow the zoom, each capped to
+  fit the screen and keeping its middle still; Options, Rules and the questions sit inside
+  the window, so they zoom with it. Options' **Reset Size** (WoW-only text; Spanish
+  "Restablecer Tamaño" in `esES_wow.lua`) sits next to View Stats. Dragged Solitaire and
+  Beecell cards now take the zoom too (Honeycomb's already did). Tests: `tests/smoke_zoom.lua`.
+- `create()` was split into helpers first (review 3 #7): it now uses well under 60 outside
+  names.
 - **Decided (Leah, 2026-11-25):** a small **grip in the window's bottom-right corner**. Dragging
   it zooms the whole window: cards, text, buttons and felt grow or shrink together, and the
   layout stays exactly the same (WoW keeps text sharp at any zoom). Not the Mac's true
@@ -208,6 +219,15 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Reset Size** button in Options brings it back to normal.
 - Other Honeycomb windows (Manage Decks, Stats, Rules, Options) should zoom with it so they
   match. Works the same for Solitaire and Beecell later.
+- **Decided (Leah, 2026-11-26):**
+  - **Reset Size works right away** (doesn't wait for OK), and also puts the window back in
+    the middle of the screen.
+  - **The window remembers where you put it**, as well as its size (before, it always opened
+    in the middle).
+  - **A small percentage** (for example "120%") shows by the grip, only while dragging.
+  - **The top-left corner stays still** while dragging; the grip follows the mouse.
+- **First:** split `MainFrame.lua`'s `create()` (review 3 #7: it's at Lua's limit of 60 outside
+  names, and the grip would push it over).
 
 ### 12. Banners in Solitaire and Beecell (✅ done 2026-11-26, tested in game by Leah)
 - **Asked for by Leah (2026-11-26).** Before this, only Honeycomb showed banners.
@@ -246,7 +266,19 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - Their text comes from the app's catalog (already in `Data/Banners.lua`), so Spanish comes
   for free.
 
-### 13. More card backs: Vulpera and Moogle
+### 13. More card backs: Vulpera and Moogle (✅ built 2026-11-26, not tested in game yet)
+- **Built as:** `card_back_vulpera.tga` and `card_back_moogle.tga` (`make textures`), on the
+  cream card with the thin outline, trimmed to fill most of the card like Rainbow Bee.
+  Vulpera comes from the Mac's own file, `mac/images/backgrounds/priest.png` (the Mac's
+  "Vulpera" back uses it; Windows' `vulpera.png` is the same drawing with more space
+  around it). Options shows all four backs in one row, in the order Rainbow Bee, SoliBee,
+  Vulpera, Moogle; hovering one shows its name.
+- **Decided (Leah, 2026-11-26):**
+  - **One row of four smaller cards** (44 wide instead of 54), with the chosen back's name
+    on its own line underneath, like Background's colour name. Nothing else in Options moves.
+  - **The Moogle is cream all over:** its white turns into the card's cream, as on the Mac
+    (where it matches the white card). Only the black lines are kept.
+  - **Spanish keeps the names "Vulpera" and "Moogle"**, like the Mac (not "Moguri").
 - **Decided (Leah, 2026-11-26):** add the Mac's **Vulpera** and **Moogle** backs to the
   card-back chooser in Options, next to Rainbow Bee and SoliBee.
 - Pictures: `windows/src/SoliBee.Desktop/Assets/vulpera.png` and
@@ -258,6 +290,27 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Decided (Leah, 2026-11-26): Moogle ships publicly**, in the CurseForge zip like the other
   backs. Leah knows Moogles are a Square Enix character and accepts the risk. Don't re-raise
   it. If Square Enix or CurseForge ever asks, the fallback is to remove the Moogle back.
+
+### 14. Creature card backs (WoW-only)
+- **Idea (Leah, 2026-11-26):** card backs that show a **WoW creature's 3D model** on the cream
+  card, using WoW's own model frames (like the Dressing Room and Pet Journal). It's
+  Blizzard's art inside Blizzard's game, so no rights question.
+- **Moving:** the creature plays its idle animation (breathing, fidgeting). A plain back shows
+  for the split second of a card flip, since 3D models can't squash, then the creature returns.
+- **Options: a preview and a dropdown (Leah, 2026-11-26)**, to save space. One dropdown
+  lists every card back (the picture backs from features 4 and 13, then the creatures), with
+  a preview card of the chosen back next to it. This replaces the row of little cards from 13.
+- **Step 1, a test first:** show one creature back in game on Forever and Retail. Check
+  how it looks small, that the model and dropdown APIs work on Forever, and that about 10
+  moving backs on screen at once don't slow the game.
+- **Step 2, the list:** 10 to 20 iconic creatures, chosen to exist on both Forever (the
+  classic world) and Retail. Display IDs to be looked up for each flavor in the test.
+  Suggested list, for Leah to trim:
+  Murloc, Hogger, Kobold ("You no take candle!"), Moonkin, Furbolg, Harpy, Raptor, Kodo,
+  Wisp, Imp, Voidwalker, Infernal, Dragon Whelp, Onyxia, Ragnaros, Gryphon, Panda Cub,
+  and a bee for Honeycomb (a Retail bee; a silithid wasp on Forever, which has no bees).
+- **Later extra:** "Use my target": target any creature in the world, press a button, and it
+  becomes your back (same idea for your summoned pet or mount).
 
 ### Out of scope (Leah, 2026-11-25)
 Spider, Video Poker, Blackjack and Beekeeper are **not** coming to WoW. Don't plan or build them.
@@ -279,7 +332,7 @@ overnight, before Solitaire. Fixed overnight, tested in game by Leah:**
 - #5 and #10 are gone with feature 10 (one bold number per side). #3 (upvalues) was handled by
   moving window building into helpers; keep an eye on it. #9 and #11 are left for later.
   (Review 3 found `create()` back at 60 of 60 after these fixes; it's 59 after review 3's
-  fixes. Still needs splitting before feature 11: review 3, #7.)
+  fixes. Split into helpers with feature 11, 2026-11-26.)
 
 From code review 3 (`docs/wow-addon-code-review-3.md`). **Approved by Leah (2026-11-26).
 Fixed 2026-11-26, tested in game by Leah** (each has a test in `make test`):
@@ -309,7 +362,7 @@ Fixed 2026-11-26, tested in game by Leah** (each has a test in `make test`):
     Retail); a test checks no addon file does.
   - **#11 (Leah: match the Mac):** recycling doesn't run the stuck check; "no moves left"
     shows on the next draw or move after recycling past where it was first seen.
-- Not fixed yet: #7 (split `create()` before feature 11), #10, #12–#17.
+- #7 fixed with feature 11 (2026-11-26): `create()` split into helpers. Not fixed yet: #10, #12–#17.
 
 Built 2026-11-26 at Leah's request, **tested in game by Leah**:
 - **Options: the colour name no longer clips into the game options.** Found in game by

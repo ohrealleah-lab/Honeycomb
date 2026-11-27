@@ -5,7 +5,8 @@ The app's own suit and star symbols are Apple SF Symbols, which can't ship outsi
 platforms, so the suits and star are drawn from Noto Sans Symbols 2 (a free font, SIL Open
 Font License, in tools/fonts/; only the pictures ship). The bee art is our own: the SoliBee
 card back and window watermark (mac/images/backgrounds/Solibee.png), the board bee
-(mac/images/backgrounds/hcblack.png) and the Rainbow Bee back (tools/art/rainbow_bee.png).
+(mac/images/backgrounds/hcblack.png), the Rainbow Bee back (tools/art/rainbow_bee.png) and
+the Mac's Vulpera and Moogle backs (mac/images/backgrounds/priest.png, moogle.jpg).
 
 It also makes the card-number font: a bold copy of Nunito (free, SIL Open Font License)
 in Media/Fonts/, with its licence beside it.
@@ -21,6 +22,8 @@ OUT = os.path.join(ROOT, "wow", "Honeycomb", "Media")
 SOLIBEE = os.path.join(ROOT, "mac", "images", "backgrounds", "Solibee.png")
 BOARD_BEE = os.path.join(ROOT, "mac", "images", "backgrounds", "hcblack.png")
 RAINBOW_BEE = os.path.join(ROOT, "wow", "tools", "art", "rainbow_bee.png")
+VULPERA = os.path.join(ROOT, "mac", "images", "backgrounds", "priest.png")   # the Mac's Vulpera back
+MOOGLE = os.path.join(ROOT, "mac", "images", "backgrounds", "moogle.jpg")
 FONTS = os.path.join(ROOT, "wow", "tools", "fonts")
 SYMBOLS_FONT = os.path.join(FONTS, "notosanssymbols2", "NotoSansSymbols2-Regular.ttf")
 NUMBER_FONT = os.path.join(FONTS, "nunito", "Nunito[wght].ttf")
@@ -116,19 +119,39 @@ def card_back():
     return card_with_art(resized.crop((left, top, left + CARD_W, top + CARD_H)))
 
 
+def fitted_back(src, margin=0.08):
+    """A picture with a see-through background, trimmed to its real edges (ignoring the
+    faint near-clear pixels around it) and centred on the cream card so it fills most of it."""
+    box = src.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
+    pic = src.crop(box)
+    scale = min(CARD_W * (1 - 2 * margin) / pic.width, CARD_H * (1 - 2 * margin) / pic.height)
+    pic = pic.resize((round(pic.width * scale), round(pic.height * scale)), Image.LANCZOS)
+    art = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    art.paste(pic, ((CARD_W - pic.width) // 2, (CARD_H - pic.height) // 2), pic)
+    return card_with_art(art)
+
+
 def card_back_rainbow():
     """Rainbow Bee: Leah's rainbow heart bee (tools/art/rainbow_bee.png) drawn like the
     SoliBee back. The empty space around the heart is trimmed so it fills most of the card."""
-    src = Image.open(RAINBOW_BEE).convert("RGBA")
-    # The heart's real edges (ignoring the faint near-clear pixels around it).
-    box = src.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
-    heart = src.crop(box)
-    margin = 0.08
-    scale = min(CARD_W * (1 - 2 * margin) / heart.width, CARD_H * (1 - 2 * margin) / heart.height)
-    heart = heart.resize((round(heart.width * scale), round(heart.height * scale)), Image.LANCZOS)
-    art = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    art.paste(heart, ((CARD_W - heart.width) // 2, (CARD_H - heart.height) // 2), heart)
-    return card_with_art(art)
+    return fitted_back(Image.open(RAINBOW_BEE).convert("RGBA"))
+
+
+def card_back_vulpera():
+    """Vulpera (roadmap feature 13): the Mac's Vulpera back (its priest.png sticker, which
+    already has a see-through background), trimmed to fill most of the cream card."""
+    return fitted_back(Image.open(VULPERA).convert("RGBA"))
+
+
+def card_back_moogle():
+    """Moogle (roadmap feature 13): the Mac's black-on-white line drawing. The white becomes
+    see-through so the Moogle is the card's cream all over, as it matches the Mac's white
+    card (Leah, 2026-11-26): each pixel keeps only its darkness, as black ink."""
+    grey = Image.open(MOOGLE).convert("L")
+    ink = grey.point(lambda v: 255 - v)
+    src = Image.new("RGBA", grey.size, (0, 0, 0, 0))
+    src.putalpha(ink)
+    return fitted_back(src)
 
 
 def watermark():
@@ -365,6 +388,8 @@ def main():
     save(card_ring(18), "card_ring_thick.tga")  # the app's 14pt Hierarchy/Frenzy border
     save(card_back(), "card_back.tga")
     save(card_back_rainbow(), "card_back_rainbow.tga")
+    save(card_back_vulpera(), "card_back_vulpera.tga")
+    save(card_back_moogle(), "card_back_moogle.tga")
     save(watermark(), "solibee_watermark.tga")
     save(board_bee(), "board_bee.tga")
     for letter in SUITS:

@@ -369,6 +369,7 @@ local function create()
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:Hide()
     tinsert(UISpecialFrames, "HoneycombDecksFrame")
+    ns.Zoom.track(frame)   -- follows the main window's zoom (feature 11)
     local title = frame.TitleText
     if not title then
         title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
