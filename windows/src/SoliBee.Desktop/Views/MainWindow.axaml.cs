@@ -1746,17 +1746,29 @@ public partial class MainWindow : Window
             case "Beebits": hive.DebugGrant(0m, 0m, 100m); break;
             case "Skip":    hive.DebugSkip(600m); break;
             case "Wasp":    hive.DebugCallWasp(); break;   // needs The Workbench (3 combs, the starter counted)
-            case "Calm":    hive.DebugFillCalmMeter(); break;   // needs the Smoker
-            case "Seed":    hive.DebugGiveSeed(); break;
-            case "EverySeed": hive.DebugGiveEverySeed(); break;   // every seed not yet given (stage 7)
-            case "Grow":    hive.DebugFinishGrowing(); break;   // finishes every bed
+            case "StoryGloves": hive.DebugShowStory(BeekeeperStories.Gloves); break;   // story cards
+            case "StorySmoker": hive.DebugShowStory(BeekeeperStories.Smoker); break;
+            // Stage 8 (spec 017): was Give a seed, Give every seed and Finish growing.
+            // case "Seed":    hive.DebugGiveSeed(); break;
+            // case "EverySeed": hive.DebugGiveEverySeed(); break;   // every seed not yet given (stage 7)
+            // case "Grow":    hive.DebugFinishGrowing(); break;   // finishes every bed
+            case "Seed":    hive.DebugUnlockNextSeed(); break;    // the next seed joins its roll
+            case "EverySeed": hive.DebugUnlockEverySeed(); break;
+            case "TenSeeds": hive.DebugGiveTenOfEverySeed(); break;
+            case "MeadowPlants": hive.DebugPlantMeadowPrice(); break;   // the meadow's price, planted
+            case "Wood":    hive.DebugGiveWood(100m); break;
+            case "Carpenter": hive.DebugSummonCarpenterBee(); break;
+            case "HotelGift": hive.DebugHotelGift(); break;      // needs the Bee Hotel
             case "Propolis": hive.DebugGivePropolis(50m); break;
             case "Paper":   hive.DebugGivePaper(20m); break;
-            case "Hippies59": hive.DebugHippieTradesTo59(); break;   // one more Hippie trade brings the willow seed
+            case "Hippies199": hive.DebugHippieTradesTo199(); break;   // one more Hippie trade brings the willow seed
             case "Pollen":  hive.DebugGivePollen(10m); break;
             case "BeeBread": hive.DebugGiveBeeBread(10m); break;
             case "Trades":  hive.DebugBearTradesToAlmostAgreement(); break;   // one more sale brings the agreement
             case "Away":    hive.DebugSpendAway(8m * 60m * 60m); break;      // time away, with the welcome-back lines
+            case "Away3Days": hive.DebugSpendAway(3m * 24m * 3600m); break;  // stage 9: crosses three blooms
+            case "StartCalendar": hive.DebugStartCalendar(); break;          // stage 9: for a save with no plant
+            case "NextBloom": hive.DebugNextBloom(); break;                  // stage 9: nothing produced
             case "BeesX10": hive.DebugMultiplyBees(); break;
             case "Honey":   hive.DebugGiveHoney(500m); break;
             case "Bribes":  hive.DebugBribesToAlmostEmissary(); break;   // one more bribe brings the emissary
@@ -1765,6 +1777,10 @@ public partial class MainWindow : Window
             case "Combs5":  hive.DebugAddCombs(5); break;
             case "FillWax": hive.DebugFillWax(); break;          // +wax may still go over the cap
             case "Bees10k": hive.DebugGrant(10_000m, 0m, 0m); break;
+            // Stage 10 (spec 019)
+            case "ClayJars":       hive.DebugGiveClayJars(10m); break;
+            case "PottedHoney":    hive.DebugGivePottedHoney(10m); break;
+            case "BeeswaxCandles": hive.DebugGiveBeeswaxCandles(30m); break;   // not counted as crafted
         }
     }
 

@@ -31,63 +31,70 @@ public class BeekeeperStage4Tests : IDisposable
 
     // Hippies who have already traded `trades` times, with candles for one more trade.
     private static BeekeeperEngine WithHippies(long trades)
-        => Make(new BeekeeperState { HippiesRevealed = true, HippieTrades = trades, BeeswaxCandles = 100m });
+        => Make(new BeekeeperState { HippiesRevealed = true, HippieTrades = trades, BeeswaxCandles = 300m });   // stage 10: beeswax candles (was herbal candles)
 
     // ============================================================ seeds from the Hippies
 
+    // Cut in stage 8 (spec 017): seeds are rolled on every trade, not given once on a set trade (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void TheFifthHippieTrade_GivesASeed_AndOpensTheGarden()
+    // {
+    //     var e = WithHippies(3);
+    //     Assert.False(Has(e.TradeTenCandles().Events, BeekeeperEvents.SeedGiven));   // 4th
+    //     Assert.Empty(e.State.SeedsInHand);
+
+    //     var fifth = e.TradeTenCandles();                                            // 5th
+    //     Assert.True(Has(fifth.Events, BeekeeperEvents.SeedGiven));
+    //     Assert.Equal(new[] { BeekeeperPlants.Wildflowers }, e.State.SeedsInHand);   // a named seed (stage 7)
+    //     Assert.Contains(fifth.Events, ev => ev.Key == BeekeeperEvents.SeedGiven && ev.Text == BeekeeperPlants.Wildflowers);
+    //     Assert.True(e.State.GardenRevealed);
+    // }
+
+    // Cut in stage 8 (spec 017): seeds are rolled on every trade, not given once on a set trade (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void TheFortiethTrade_GivesASecondSeed_AndNoMoreComeAfter()
+    // {
+    //     var e = WithHippies(38);
+    //     e.State.SeedsGivenIds.Add(BeekeeperPlants.Wildflowers);   // the first seed was given earlier
+    //     e.TradeTenCandles();                       // 39th
+    //     Assert.Empty(e.State.SeedsInHand);
+    //     e.TradeTenCandles();                       // 40th
+    //     Assert.Equal(new[] { BeekeeperPlants.Bramble }, e.State.SeedsInHand);
+
+    //     for (int i = 0; i < 5; i++) e.TradeTenCandles();   // up to the 45th: the willow waits for the 200th
+    //     Assert.Single(e.State.SeedsInHand);
+    // }
+
+    // Cut in stage 8 (spec 017): seeds are rolled on every trade, not given once on a set trade (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void AnOldSaveWithManyTrades_GetsItsFirstSeed_OnTheNextTrade()
+    // {
+    //     var e = WithHippies(7);
+    //     Assert.Empty(e.State.SeedsGivenIds);
+    //     e.TradeTenCandles();
+    //     Assert.Equal(new[] { BeekeeperPlants.Wildflowers }, e.State.SeedsInHand);
+    // }
+
+    // Cut in stage 8 (spec 017): seeds are rolled on every trade, not given once on a set trade (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void TradeAll_CountsEveryBundleAsATrade()
+    // {
+    //     var e = WithHippies(4);
+    //     e.State.RepellentCandles = 10m;
+    //     e.TradeAllCandles();
+    //     Assert.Equal(14, e.State.HippieTrades);
+    //     Assert.Single(e.State.SeedsInHand);
+    // }
+
     [Fact]
-    public void TheFifthHippieTrade_GivesASeed_AndOpensTheGarden()
-    {
-        var e = WithHippies(3);
-        Assert.False(Has(e.TradeTenCandles().Events, BeekeeperEvents.SeedGiven));   // 4th
-        Assert.Empty(e.State.SeedsInHand);
-
-        var fifth = e.TradeTenCandles();                                            // 5th
-        Assert.True(Has(fifth.Events, BeekeeperEvents.SeedGiven));
-        Assert.Equal(new[] { BeekeeperPlants.Wildflowers }, e.State.SeedsInHand);   // a named seed (stage 7)
-        Assert.Contains(fifth.Events, ev => ev.Key == BeekeeperEvents.SeedGiven && ev.Text == BeekeeperPlants.Wildflowers);
-        Assert.True(e.State.GardenRevealed);
-    }
-
-    [Fact]
-    public void TheThirtiethTrade_GivesASecondSeed_AndNoMoreComeAfter()
-    {
-        var e = WithHippies(28);
-        e.State.SeedsGivenIds.Add(BeekeeperPlants.Wildflowers);   // the first seed was given earlier
-        e.TradeTenCandles();                       // 29th
-        Assert.Empty(e.State.SeedsInHand);
-        e.TradeTenCandles();                       // 30th
-        Assert.Equal(new[] { BeekeeperPlants.Bramble }, e.State.SeedsInHand);
-
-        for (int i = 0; i < 5; i++) e.TradeTenCandles();   // up to the 35th: the willow waits for the 60th
-        Assert.Single(e.State.SeedsInHand);
-    }
-
-    [Fact]
-    public void AnOldSaveWithManyTrades_GetsItsFirstSeed_OnTheNextTrade()
-    {
-        var e = WithHippies(7);
-        Assert.Empty(e.State.SeedsGivenIds);
-        e.TradeTenCandles();
-        Assert.Equal(new[] { BeekeeperPlants.Wildflowers }, e.State.SeedsInHand);
-    }
-
-    [Fact]
-    public void TradeAll_IsOneTrade_SoOneSeedAtMost()
-    {
-        var e = WithHippies(4);
-        e.State.BeeswaxCandles = 100m;
-        e.TradeAllCandles();
-        Assert.Equal(5, e.State.HippieTrades);
-        Assert.Single(e.State.SeedsInHand);
-    }
-
-    [Fact]
-    public void Sage_IsUnchanged_ThereAreNoSagePlants()
+    public void AHippieTrade_GivesAClayJar_NoBeebits_AndNoHerbs()   // stage 10 (was: Beebits)
     {
         var e = WithHippies(0);
+        decimal jars = e.State.ClayJars;
         e.TradeTenCandles();
-        Assert.Equal(1m, e.State.Sage);
+        Assert.Equal(jars + 1m, e.State.ClayJars);
+        Assert.Equal(0m, e.State.Beebits);
+        Assert.Equal(0m, e.State.Herbs);
     }
 
     // ============================================================ planting and growing
@@ -95,68 +102,73 @@ public class BeekeeperStage4Tests : IDisposable
     private static BeekeeperEngine WithSeed(string plant = BeekeeperPlants.Wildflowers)
         => Make(new BeekeeperState { SeedsInHand = { plant }, SeedsGivenIds = { plant }, GardenRevealed = true });
 
-    [Fact]
-    public void PlantingUsesTheSeed_AndStartsTheTenMinutes()
-    {
-        var e = WithSeed();
-        var r = e.PlantSeed();
-        Assert.True(r.Done);
-        Assert.True(Has(r.Events, BeekeeperEvents.SeedPlanted));
-        Assert.Empty(e.State.SeedsInHand);
-        var bed = Assert.Single(e.State.Beds);
-        Assert.Equal(BeekeeperPlants.Wildflowers, bed.PlantId);
-        Assert.Equal(600m, bed.SecondsLeft);
-        Assert.True(e.IsGrowing);
-    }
+    // Cut in stage 8 (spec 017): plants grow at once; no beds or grow times (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void PlantingUsesTheSeed_AndStartsTheTenMinutes()
+    // {
+    //     var e = WithSeed();
+    //     var r = e.PlantSeed();
+    //     Assert.True(r.Done);
+    //     Assert.True(Has(r.Events, BeekeeperEvents.SeedPlanted));
+    //     Assert.Empty(e.State.SeedsInHand);
+    //     var bed = Assert.Single(e.State.Beds);
+    //     Assert.Equal(BeekeeperPlants.Wildflowers, bed.PlantId);
+    //     Assert.Equal(600m, bed.SecondsLeft);
+    //     Assert.True(e.IsGrowing);
+    // }
 
-    [Fact]
-    public void WithoutASeed_OrWhileOneGrows_PlantingIsRefused()
-    {
-        Assert.False(Make().PlantSeed().Done);
+    // Cut in stage 8 (spec 017): plants grow at once; no beds or grow times (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void WithoutASeed_OrWhileOneGrows_PlantingIsRefused()
+    // {
+    //     Assert.False(Make().PlantSeed().Done);
 
-        // One bed (2026-11-10; two in stage 7): one seed grows at a time, the next waits for the bed.
-        var e = Make(new BeekeeperState { SeedsInHand = { "wildflowers", "bramble", "willow" }, GardenRevealed = true });
-        Assert.True(e.PlantSeed().Done);
-        Assert.False(e.CanPlantSeed);
-        Assert.False(e.PlantSeed().Done);
-        Assert.Equal(new[] { "bramble", "willow" }, e.State.SeedsInHand);
-    }
+    //     // One bed (2026-11-10; two in stage 7): one seed grows at a time, the next waits for the bed.
+    //     var e = Make(new BeekeeperState { SeedsInHand = { "wildflowers", "bramble", "willow" }, GardenRevealed = true });
+    //     Assert.True(e.PlantSeed().Done);
+    //     Assert.False(e.CanPlantSeed);
+    //     Assert.False(e.PlantSeed().Done);
+    //     Assert.Equal(new[] { "bramble", "willow" }, e.State.SeedsInHand);
+    // }
 
-    [Fact]
-    public void ASeedSprouts_AfterTenMinutes_AndLogsIt()
-    {
-        var e = WithSeed();
-        e.PlantSeed();
-        var early = e.Advance(599m);
-        Assert.False(Has(early.Events, BeekeeperEvents.SeedSprouted));
-        Assert.Empty(e.State.Plants);
+    // Cut in stage 8 (spec 017): plants grow at once; no beds or grow times (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void ASeedSprouts_AfterTenMinutes_AndLogsIt()
+    // {
+    //     var e = WithSeed();
+    //     e.PlantSeed();
+    //     var early = e.Advance(599m);
+    //     Assert.False(Has(early.Events, BeekeeperEvents.SeedSprouted));
+    //     Assert.Empty(e.State.Plants);
 
-        var r = e.Advance(1m);
-        Assert.True(Has(r.Events, BeekeeperEvents.SeedSprouted));
-        Assert.Contains(r.Events, ev => ev.Key == BeekeeperEvents.PlantRevealed && ev.Text == BeekeeperPlants.Wildflowers);
-        Assert.Equal(new[] { BeekeeperPlants.Wildflowers }, e.State.Plants);
-        Assert.False(e.IsGrowing);
-    }
+    //     var r = e.Advance(1m);
+    //     Assert.True(Has(r.Events, BeekeeperEvents.SeedSprouted));
+    //     Assert.Contains(r.Events, ev => ev.Key == BeekeeperEvents.PlantRevealed && ev.Text == BeekeeperPlants.Wildflowers);
+    //     Assert.Equal(new[] { BeekeeperPlants.Wildflowers }, e.State.Plants);
+    //     Assert.False(e.IsGrowing);
+    // }
 
-    [Fact]
-    public void TheSecondSeedGrowsTheBramble()
-    {
-        var e = WithSeed(BeekeeperPlants.Bramble);
-        e.State.Plants.Add(BeekeeperPlants.Wildflowers);
-        e.PlantSeed();
-        e.DebugFinishGrowing();
-        Assert.Equal(new[] { BeekeeperPlants.Wildflowers, BeekeeperPlants.Bramble }, e.State.Plants);
-    }
+    // Cut in stage 8 (spec 017): plants grow at once; no beds or grow times (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void TheSecondSeedGrowsTheBramble()
+    // {
+    //     var e = WithSeed(BeekeeperPlants.Bramble);
+    //     e.State.Plants.Add(BeekeeperPlants.Wildflowers);
+    //     e.PlantSeed();
+    //     e.DebugFinishGrowing();
+    //     Assert.Equal(new[] { BeekeeperPlants.Wildflowers, BeekeeperPlants.Bramble }, e.State.Plants);
+    // }
 
-    [Fact]
-    public void ASeedThatFinishedWhileAway_HasSprouted_AndTheRestOfTheTimeCounts()
-    {
-        var e = WithSeed();
-        e.PlantSeed();
-        var away = e.AdvanceAway(15m * 60m);        // 10 to grow, 5 minutes of wildflowers
-        Assert.True(Has(away.Events, BeekeeperEvents.SeedSprouted));
-        Assert.Equal(15m, e.State.Pollen);          // 5 minutes of foraging at 3 a minute (stage 6)
-    }
+    // Cut in stage 8 (spec 017): plants grow at once; no beds or grow times (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void ASeedThatFinishedWhileAway_HasSprouted_AndTheRestOfTheTimeCounts()
+    // {
+    //     var e = WithSeed();
+    //     e.PlantSeed();
+    //     var away = e.AdvanceAway(15m * 60m);        // 10 to grow, 5 minutes of wildflowers
+    //     Assert.True(Has(away.Events, BeekeeperEvents.SeedSprouted));
+    //     Assert.Equal(15m, e.State.Pollen);          // 5 minutes of foraging at 3 a minute (stage 6)
+    // }
 
     // ============================================================ forager bees and pollen
 
@@ -199,21 +211,22 @@ public class BeekeeperStage4Tests : IDisposable
         Assert.Equal(90m, away.State.Pollen);       // 30 minutes at 3 a minute
     }
 
-    [Fact]
-    public void GrowingAcrossTheSprout_GivesTheSameAsLiveSeconds()
-    {
-        var live = WithSeed();
-        live.PlantSeed();
-        for (int i = 0; i < 1500; i++) live.Advance(1m);
+    // Cut in stage 8 (spec 017): plants grow at once; no beds or grow times (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void GrowingAcrossTheSprout_GivesTheSameAsLiveSeconds()
+    // {
+    //     var live = WithSeed();
+    //     live.PlantSeed();
+    //     for (int i = 0; i < 1500; i++) live.Advance(1m);
 
-        var away = WithSeed();
-        away.PlantSeed();
-        away.AdvanceAway(1500m);
+    //     var away = WithSeed();
+    //     away.PlantSeed();
+    //     away.AdvanceAway(1500m);
 
-        Assert.Equal((double)live.State.Pollen, (double)away.State.Pollen, 6);
-        Assert.Equal(45m, away.State.Pollen);       // 15 minutes after the sprout, at 3 a minute
-        Assert.Equal(live.State.Plants, away.State.Plants);
-    }
+    //     Assert.Equal((double)live.State.Pollen, (double)away.State.Pollen, 6);
+    //     Assert.Equal(45m, away.State.Pollen);       // 15 minutes after the sprout, at 3 a minute
+    //     Assert.Equal(live.State.Plants, away.State.Plants);
+    // }
 
     [Fact]
     public void TheFirstPollen_IsLogged_AndOpensBeeBread()
@@ -244,7 +257,7 @@ public class BeekeeperStage4Tests : IDisposable
         e.Advance(100m);
         Assert.Equal(0m, e.State.Honey);
         Assert.Equal(0m, e.State.Bees);
-        Assert.Equal(1m, e.BeesPerCatch);   // the slice is only of free bees
+        Assert.Equal(1m, e.BeesPerCatch);
     }
 
     // Cut in stage 7.5 (spec 016): forager counts are no longer saved.
@@ -311,19 +324,19 @@ public class BeekeeperStage4Tests : IDisposable
     // ============================================================ bee bread
 
     [Fact]
-    public void BeeBread_TakesTenPollenAndTenHoney_Instantly()
+    public void BeeBread_TakesTenPollenAndOneHoney_Instantly()   // Bee, 2026-11-12: honey was 10
     {
-        var e = Make(new BeekeeperState { PollenRevealed = true, Pollen = 25m, Honey = 15m });
+        var e = Make(new BeekeeperState { PollenRevealed = true, Pollen = 25m, Honey = 1m });
         var r = e.MakeBeeBread();
         Assert.True(r.Done);
         Assert.True(Has(r.Events, BeekeeperEvents.BeeBreadMade));
         Assert.Equal(15m, e.State.Pollen);
-        Assert.Equal(5m, e.State.Honey);
+        Assert.Equal(0m, e.State.Honey);
         Assert.Equal(1m, e.State.BeeBread);
 
         // only the first one is announced, and it needs both parts
         Assert.False(e.CanMakeBeeBread);
-        e.State.Honey = 10m;
+        e.State.Honey = 1m;
         Assert.False(Has(e.MakeBeeBread().Events, BeekeeperEvents.BeeBreadMade));
         Assert.Equal(2m, e.State.BeeBread);
     }
@@ -332,13 +345,13 @@ public class BeekeeperStage4Tests : IDisposable
     public void BeeBread_IsRefusedWithoutPollenOrHoney()
     {
         Assert.False(Make(new BeekeeperState { PollenRevealed = true, Pollen = 9m, Honey = 100m }).MakeBeeBread().Done);
-        Assert.False(Make(new BeekeeperState { PollenRevealed = true, Pollen = 10m, Honey = 9m }).MakeBeeBread().Done);
+        Assert.False(Make(new BeekeeperState { PollenRevealed = true, Pollen = 10m, Honey = 0m }).MakeBeeBread().Done);
     }
 
     // ============================================================ the wooden hive
 
     [Fact]
-    public void TheWoodenHive_IsOfferedAfterTheFirstBeeBread_AndCosts200WaxAnd10BeeBread()
+    public void TheWoodenHive_IsOfferedAfterTheFirstBeeBread_AndCosts50WaxAnd10BeeBread()
     {
         var e = Make(new BeekeeperState { Wax = 300m, BeeBread = 10m });
         Assert.False(e.WoodenHiveOffered);          // no bee bread made yet
@@ -347,7 +360,7 @@ public class BeekeeperStage4Tests : IDisposable
         var r = e.MoveToWoodenHive();
         Assert.True(r.Done);
         Assert.True(Has(r.Events, BeekeeperEvents.WoodenHive));
-        Assert.Equal(100m, e.State.Wax);
+        Assert.Equal(250m, e.State.Wax);
         Assert.Equal(0m, e.State.BeeBread);
         Assert.True(e.State.HasWoodenHive);
         Assert.False(e.WoodenHiveOffered);
@@ -356,7 +369,7 @@ public class BeekeeperStage4Tests : IDisposable
     [Fact]
     public void TheWoodenHive_IsRefusedWhenShort_OrAlreadyMoved()
     {
-        Assert.False(Make(new BeekeeperState { BeeBreadRevealed = true, Wax = 199m, BeeBread = 10m }).MoveToWoodenHive().Done);
+        Assert.False(Make(new BeekeeperState { BeeBreadRevealed = true, Wax = 49m, BeeBread = 10m }).MoveToWoodenHive().Done);
         Assert.False(Make(new BeekeeperState { BeeBreadRevealed = true, Wax = 500m, BeeBread = 9m }).MoveToWoodenHive().Done);
         Assert.False(Make(new BeekeeperState { BeeBreadRevealed = true, HasWoodenHive = true, Wax = 500m, BeeBread = 50m }).MoveToWoodenHive().Done);
     }
@@ -430,7 +443,7 @@ public class BeekeeperStage4Tests : IDisposable
     //     var path = Path.Combine(_dir, "v3.json");
     //     File.WriteAllText(path,
     //         "{\"Version\":3,\"Bees\":120,\"Honey\":33,\"Wax\":80,\"Beebits\":9,\"Combs\":3,\"HippieTrades\":6,"
-    //         + "\"Sage\":2,\"Upgrades\":[\"smoker\"],\"HoneyRevealed\":true,\"CalmMeter\":4,"
+    //         + "\"Herbs\":2,\"Upgrades\":[\"smoker\"],\"HoneyRevealed\":true,\"CalmMeter\":4,"
     //         + "\"Log\":[{\"Key\":\"first_bee\",\"Value\":0,\"Value2\":0}]}");
     //
     //     var s = BeekeeperSaveService.Load(path)!;

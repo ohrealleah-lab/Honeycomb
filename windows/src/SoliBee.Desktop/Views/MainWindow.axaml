@@ -96,17 +96,27 @@
                                         <MenuItem Header="+100 Beebits" Click="DebugBeekeeper_Click" Tag="Beebits" />
                                         <MenuItem Header="Skip 10 minutes" Click="DebugBeekeeper_Click" Tag="Skip" />
                                         <MenuItem Header="Call a wasp" Click="DebugBeekeeper_Click" Tag="Wasp" />
-                                        <MenuItem Header="Fill the calm meter" Click="DebugBeekeeper_Click" Tag="Calm" />
-                                        <MenuItem Header="Give a seed" Click="DebugBeekeeper_Click" Tag="Seed" />
-                                        <MenuItem Header="Give every seed" Click="DebugBeekeeper_Click" Tag="EverySeed" />
-                                        <MenuItem Header="Finish growing" Click="DebugBeekeeper_Click" Tag="Grow" />
+                                        <MenuItem Header="Show the gloves card" Click="DebugBeekeeper_Click" Tag="StoryGloves" />
+                                        <MenuItem Header="Show the Smoker card" Click="DebugBeekeeper_Click" Tag="StorySmoker" />
+                                        <!-- Stage 8 (spec 017): seeds join a roll; plants grow at once. Was: Give a seed, Give every seed, Finish growing. -->
+                                        <MenuItem Header="Unlock the next seed" Click="DebugBeekeeper_Click" Tag="Seed" />
+                                        <MenuItem Header="Unlock every seed" Click="DebugBeekeeper_Click" Tag="EverySeed" />
+                                        <!-- <MenuItem Header="Finish growing" Click="DebugBeekeeper_Click" Tag="Grow" /> -->
+                                        <MenuItem Header="+10 of every seed" Click="DebugBeekeeper_Click" Tag="TenSeeds" />
+                                        <MenuItem Header="+50 wildflowers and +50 clover planted" Click="DebugBeekeeper_Click" Tag="MeadowPlants" />
+                                        <MenuItem Header="+100 wood" Click="DebugBeekeeper_Click" Tag="Wood" />
+                                        <MenuItem Header="Summon the carpenter bee" Click="DebugBeekeeper_Click" Tag="Carpenter" />
+                                        <MenuItem Header="Bee hotel gift now" Click="DebugBeekeeper_Click" Tag="HotelGift" />
                                         <MenuItem Header="+50 propolis" Click="DebugBeekeeper_Click" Tag="Propolis" />
                                         <MenuItem Header="+20 paper" Click="DebugBeekeeper_Click" Tag="Paper" />
-                                        <MenuItem Header="Hippie trades to 59" Click="DebugBeekeeper_Click" Tag="Hippies59" />
+                                        <MenuItem Header="Hippie trades to 199" Click="DebugBeekeeper_Click" Tag="Hippies199" />
                                         <MenuItem Header="+10 pollen" Click="DebugBeekeeper_Click" Tag="Pollen" />
                                         <MenuItem Header="+10 bee bread" Click="DebugBeekeeper_Click" Tag="BeeBread" />
                                         <MenuItem Header="Bear trades to almost agreement" Click="DebugBeekeeper_Click" Tag="Trades" />
                                         <MenuItem Header="Spend 8 hours away" Click="DebugBeekeeper_Click" Tag="Away" />
+                                        <MenuItem Header="Spend 3 days away" Click="DebugBeekeeper_Click" Tag="Away3Days" />
+                                        <MenuItem Header="Start the calendar" Click="DebugBeekeeper_Click" Tag="StartCalendar" />
+                                        <MenuItem Header="Next bloom now" Click="DebugBeekeeper_Click" Tag="NextBloom" />
                                         <MenuItem Header="Bees ×10" Click="DebugBeekeeper_Click" Tag="BeesX10" />
                                         <MenuItem Header="+500 honey" Click="DebugBeekeeper_Click" Tag="Honey" />
                                         <MenuItem Header="Bribes to 4" Click="DebugBeekeeper_Click" Tag="Bribes" />
@@ -114,6 +124,10 @@
                                         <MenuItem Header="+5 combs" Click="DebugBeekeeper_Click" Tag="Combs5" />
                                         <MenuItem Header="Fill wax to the cap" Click="DebugBeekeeper_Click" Tag="FillWax" />
                                         <MenuItem Header="+10,000 free bees" Click="DebugBeekeeper_Click" Tag="Bees10k" />
+                                        <!-- Stage 10 (spec 019): the trade loops -->
+                                        <MenuItem Header="+10 clay jars" Click="DebugBeekeeper_Click" Tag="ClayJars" />
+                                        <MenuItem Header="+10 potted honey" Click="DebugBeekeeper_Click" Tag="PottedHoney" />
+                                        <MenuItem Header="+30 beeswax candles" Click="DebugBeekeeper_Click" Tag="BeeswaxCandles" />
                                     </MenuItem>
                                     <Separator />
                                     <MenuItem Header="Banner Catalog">
@@ -506,6 +520,12 @@
         <SolidColorBrush x:Key="ToolbarFillBrush" Color="#26FFFFFF" />
         <SolidColorBrush x:Key="ToolbarHoverFillBrush" Color="#40FFFFFF" />
         <SolidColorBrush x:Key="ToolbarDisabledBrush" Color="#66FFFFFF" />
+        <!-- Avalonia 12's drawn title bar (the strip behind the min/max/close buttons) is
+             filled with the theme's solid white underneath our content, so a faded or
+             Transparent table showed as pale felt-over-white there instead of see-through.
+             Clear it: the window's felt Background already paints that strip, so at full
+             Table Opacity nothing changes. -->
+        <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="Transparent" />
     </Window.Resources>
 
     <Window.Styles>

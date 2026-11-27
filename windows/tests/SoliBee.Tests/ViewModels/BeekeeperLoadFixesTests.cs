@@ -60,15 +60,19 @@ public class BeekeeperLoadFixesTests : IDisposable
     // }
 
     [Fact]
-    public void ASaveWith30BearTrades_GetsTheBetterRateOnLoad_AndNothingIsSoldWhileAway()
+    public void ASaveWith45BearTrades_GetsTheBetterRateOnLoad_AndNothingIsSoldWhileAway()
     {
         var saved = new DateTime(2026, 11, 8, 0, 0, 0, DateTimeKind.Utc);
-        var s = new BeekeeperState { BearName = "B", HoneyRevealed = true, Combs = 5, Honey = 1400m, Trades = 30, BearRevealed = true, SavedAtUtc = saved };
+        var s = new BeekeeperState { BearName = "B", HoneyRevealed = true, Combs = 5, Honey = 1400m, Trades = 45, BearRevealed = true, SavedAtUtc = saved };
         var vm = new BeekeeperViewModel(isHeadless: true, persist: false, initialState: s, clock: () => saved.AddHours(1));
+        vm.State.RepsMet.AddRange(new[] { "bear", "hippies" }); vm.State.RepsEngaged.AddRange(new[] { "bear", "hippies" });   // reps engaged: trades open
         Assert.True(vm.HasTradeAgreement);
         Assert.Equal(0m, vm.State.Beebits);
-        Assert.Equal(8m, vm.HoneyPerBeebitNow);
-        Assert.Equal(8m, vm.TradeOffers.Single(o => o.Id == "bear").GiveAmount);
+        Assert.Equal(5m, vm.BeebitsPerTradeNow);
+        var bear = vm.TradeOffers.Single(o => o.Id == "bear");
+        Assert.Equal(8m, bear.GiveAmount);   // the agreement: 8 honey for 5 Beebits (stage 10; was an herb)
+        Assert.Equal(5m, bear.GetAmount);
+        Assert.Equal("beebits", bear.Get);
     }
 
     [Fact]
@@ -84,8 +88,11 @@ public class BeekeeperLoadFixesTests : IDisposable
         var path = Path.Combine(_dir, "huge.json");
         BeekeeperSaveService.Save(new BeekeeperState { Bees = max }, path, DateTime.UtcNow);
         Assert.NotNull(BeekeeperSaveService.Load(path));
+        // Review fix (2026-11-15): more bees than MaxBees load, and the engine trims them (was: the file was refused).
         BeekeeperSaveService.Save(new BeekeeperState { Bees = max * 10m }, path, DateTime.UtcNow);
-        Assert.Null(BeekeeperSaveService.Load(path));
+        var loaded = BeekeeperSaveService.Load(path);
+        Assert.NotNull(loaded);
+        Assert.Equal(max, new BeekeeperEngine(state: loaded).State.Bees);
     }
 
     [Fact]

@@ -35,7 +35,8 @@ public class BeekeeperQueenViewModelTests : IDisposable
 
     private BeekeeperViewModel Make(Clock clock, BeekeeperState? state = null, bool persist = false)
         => new(isHeadless: true, rng: new NoRandom(), clock: clock.Func, persist: persist,
-               savePath: SavePath, initialState: state, noStressMode: () => true);
+               savePath: SavePath, initialState: state, noStressMode: () => true,
+               config: new BeekeeperConfig { QueenBeesPerMinute = new[] { 0m, 20m } });   // the old rate (Bee, 2026-11-12: now 1 a second)
 
     private static bool Logged(BeekeeperViewModel vm, string key) => vm.Log.Any(e => e.Key == key);
 
@@ -93,17 +94,20 @@ public class BeekeeperQueenViewModelTests : IDisposable
     public void BearTradesToAlmostAgreement_ThenOneSale_BringsTheBetterRate()
     {
         var vm = Make(new Clock(), new BeekeeperState { Bees = 10m, Honey = 50m, HoneyRevealed = true, BearRevealed = true, BearName = "Bruno" });
+        vm.State.RepsMet.AddRange(new[] { "bear", "hippies" }); vm.State.RepsEngaged.AddRange(new[] { "bear", "hippies" });   // reps engaged: trades open
         vm.DebugBearTradesToAlmostAgreement();
-        Assert.Equal(24, vm.Trades);          // stage 7.5: the agreement comes at 25 (was 100)
+        Assert.Equal(39, vm.Trades);          // the agreement comes at 40 (pacing review 2026-11-10; was 25, and 100 before stage 7.5)
         Assert.False(vm.HasTradeAgreement);
         Assert.Equal(10m, vm.TradeOffers.Single(o => o.Id == "bear").GiveAmount);
-        vm.SellTen();                         // paid at the old rate
+        vm.SellTen();                         // at the old rate
         Assert.Equal(40m, vm.Honey);
+        Assert.Equal(5m, vm.Beebits);         // stage 10: 5 Beebits a bundle (was 1 herb)
         Assert.True(vm.HasTradeAgreement);
         Assert.True(Logged(vm, BeekeeperEvents.TradeAgreement));
-        Assert.Equal(8m, vm.TradeOffers.Single(o => o.Id == "bear").GiveAmount);   // every button shows the new bundle
+        Assert.Equal(8m, vm.TradeOffers.Single(o => o.Id == "bear").GiveAmount);   // every button shows the new rate
         vm.SellTen();
         Assert.Equal(32m, vm.Honey);
+        Assert.Equal(10m, vm.Beebits);
     }
 
     // Cut in stage 7.5 (spec 016): the agreement no longer sells honey by itself.

@@ -76,11 +76,32 @@ public class BeekeeperViewModelTests : IDisposable
     [Fact]
     public void AStingShowsAPopup_ButIsNotWrittenToTheLog()
     {
-        var vm = Make(new Clock(), rng: new SeqRandom(0.0));
+        var vm = Make(new Clock(), new BeekeeperState { BeesCaught = 10, FirstStingDone = true }, rng: new SeqRandom(0.0));
         vm.CatchCommand.Execute(null);
         Assert.True(vm.LastCatch!.Stung);
         Assert.Equal(0m, vm.Bees);
         Assert.False(Logged(vm, BeekeeperEvents.Sting));
+    }
+
+    [Fact]
+    public void AfterASting_CatchBeeIsLockedForASecond_ThenWorksAgain()
+    {
+        var clock = new Clock();
+        var vm = Make(clock, new BeekeeperState { BeesCaught = 10, FirstStingDone = true }, rng: new SeqRandom(0.0, 0.99));
+        vm.CatchCommand.Execute(null);
+        Assert.True(vm.IsStingLocked);
+
+        int serial = vm.CatchSerial;
+        vm.Catch();                       // refused: the button is disabled
+        Assert.Equal(serial, vm.CatchSerial);
+
+        clock.Advance(0.5);
+        Assert.True(vm.IsStingLocked);
+        clock.Advance(0.6);
+        Assert.False(vm.IsStingLocked);
+        vm.Catch();
+        Assert.False(vm.LastCatch!.Stung);
+        Assert.Equal(1m, vm.Bees);
     }
 
     // ============================================================ time
@@ -191,23 +212,34 @@ public class BeekeeperViewModelTests : IDisposable
     public void Selling_BuyingAndBuilding_GoThroughTheEngineAndTheLog()
     {
         var clock = new Clock();
-        var vm = Make(clock, new BeekeeperState { Honey = 150m, Wax = 100m, Bees = 25m, BearName = "Bruno" });
+        var vm = Make(clock, new BeekeeperState { Honey = 160m, Wax = 100m, Bees = 255m, BearName = "Bruno" });
 
         vm.SellAllCommand.Execute(null);
-        Assert.Equal(15m, vm.Beebits);
-        Assert.True(vm.ShopRevealed);
-        Assert.True(Logged(vm, BeekeeperEvents.ShopOpened));
-
-        vm.BuyNextToolCommand.Execute(null);
-        Assert.Equal(1, vm.ToolLevel);
-        Assert.Equal(2, vm.BeesPerClick);
+        Assert.Equal(80m, vm.Beebits);                   // stage 10: 16 bundles of 10 honey for 5 Beebits (was 1 herb)
+        Assert.Equal(0m, vm.Herbs);
+        Assert.False(vm.ShopRevealed);                   // Bee, 2026-11-11: the first comb opens the Shop
+        vm.State.HippiesRevealed = true;
+        vm.State.BeeswaxCandles = 8m;
+        decimal jars = vm.State.ClayJars;
+        vm.TradeAllCandlesCommand.Execute(null);
+        Assert.Equal(jars + 2m, vm.State.ClayJars);      // 8 beeswax candles: 2 jars, 2 candles left
+        Assert.Equal(80m, vm.Beebits);                   // the Hippies pay no Beebits
+        Assert.False(vm.ShopRevealed);
 
         vm.BuildCombCommand.Execute(null);
         Assert.Equal(2, vm.Combs);                       // the starter and one bought (stage 7.5)
         Assert.Equal(500m, vm.HoneyStorage);
         Assert.Equal(22m, vm.WaxStorage);
-        Assert.Equal(5m, vm.Bees);                       // 20 bees moved in
+        Assert.Equal(5m, vm.Bees);                       // 250 bees moved in
         Assert.True(Logged(vm, BeekeeperEvents.CombBuilt));
+        Assert.True(vm.ShopRevealed);
+        Assert.True(Logged(vm, BeekeeperEvents.ShopOpened));
+
+        vm.State.ToolLevel = 1;                          // the gloves are found, not bought (story card)
+        vm.BuyNextToolCommand.Execute(null);             // the Net (80 Beebits since Bee, 2026-11-12)
+        Assert.Equal(2, vm.ToolLevel);
+        Assert.Equal(0m, vm.Beebits);
+        Assert.Equal(5, vm.BeesPerClick);
     }
 
     [Fact]
@@ -246,7 +278,7 @@ public class BeekeeperViewModelTests : IDisposable
     [Fact]
     public void NewGame_StillAsks_WithZeroFreeBees_OnceTheFirstBeeWasCaught()
     {
-        var vm = Make(new Clock(), new BeekeeperState { HoneyRevealed = true, Bees = 20m, Wax = 10m, BearName = "Bruno" });
+        var vm = Make(new Clock(), new BeekeeperState { HoneyRevealed = true, Bees = 250m, Wax = 10m, BearName = "Bruno" });
         vm.BuildCombCommand.Execute(null);
         Assert.Equal(0m, vm.Bees);
         Assert.True(vm.NewGameNeedsConfirmation);
@@ -333,20 +365,23 @@ public class BeekeeperViewModelTests : IDisposable
         var vm = Make(new Clock(), new BeekeeperState { BearName = "Bruno" });
         Assert.Empty(vm.TradeOffers);
 
+        vm.State.RepsMet.AddRange(new[] { "bear", "hippies" }); vm.State.RepsEngaged.AddRange(new[] { "bear", "hippies" });   // reps engaged: trades open
         vm.State.BearRevealed = true;
         vm.State.Honey = 25m;
         vm.State.HippiesRevealed = true;
-        vm.State.BeeswaxCandles = 10m;
+        vm.State.BeeswaxCandles = 3m;       // stage 10: enough for one jar (was an herbal candle)
         var offers = vm.TradeOffers;
         Assert.Equal(new[] { "bear", "hippies" }, offers.Select(o => o.Id));
         Assert.Equal("Bruno", offers[0].Name);
         Assert.True(offers.All(o => o.CanTrade));
 
-        offers[0].TradeAll();               // 25 honey -> 2 Beebits, 5 kept
-        Assert.Equal(2m, vm.Beebits);
+        offers[0].TradeAll();               // 25 honey -> 10 Beebits, 5 kept
+        Assert.Equal(10m, vm.Beebits);
         Assert.Equal(5m, vm.Honey);
-        offers[1].TradeOne();               // 10 candles -> 1 sage
-        Assert.Equal(1m, vm.Sage);
+        decimal jars = vm.State.ClayJars;
+        offers[1].TradeOne();               // 3 beeswax candles -> 1 clay jar
+        Assert.Equal(jars + 1m, vm.State.ClayJars);
+        Assert.Equal(10m, vm.Beebits);
         Assert.False(vm.TradeOffers[1].CanTrade);
         Assert.Equal(1, vm.TradeOffers[0].Trades);
     }

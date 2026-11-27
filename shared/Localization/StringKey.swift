@@ -1512,7 +1512,7 @@ public enum StringKey: String, CaseIterable {
     case beekeeperShopTitle = "beekeeper_shop_title"
     /// Story log card title (all caps)
     case beekeeperLogTitle = "beekeeper_log_title"
-    /// Under the bear's buttons; %@ = honey in one bundle right now (10, or 8 under the trade agreement)
+    /// Under the bear's buttons; %@ = honey in one trade (10, or 8 under the agreement), %@ = Beebits
     case beekeeperSellHint = "beekeeper_sell_hint"
     /// Trading card, each buyer's line; %@ = buyer's name, %@ = number of trades
     case beekeeperBearTradesFmt = "beekeeper_bear_trades_fmt"
@@ -1542,6 +1542,8 @@ public enum StringKey: String, CaseIterable {
     case beekeeperWaxCatcherBlurb = "beekeeper_wax_catcher_blurb"
     /// Hive card; %@ = honey made per second
     case beekeeperHoneyPerSecFmt = "beekeeper_honey_per_sec_fmt"
+    /// Honey row hover, under the rate; %@ = percent the free bees add
+    case beekeeperHoneyFreeBeeBonusFmt = "beekeeper_honey_free_bee_bonus_fmt"
     /// Hive card, when honey storage is full
     case beekeeperCombsFull = "beekeeper_combs_full"
     /// Workbench comb row; %@ = honey a second it adds, %@ = honey room, %@ = wax room
@@ -1562,7 +1564,7 @@ public enum StringKey: String, CaseIterable {
     case beekeeperLogFirstWax = "beekeeper_log_first_wax"
     /// Story log
     case beekeeperLogShopOpened = "beekeeper_log_shop_opened"
-    /// Story log
+    /// Story log, the gloves go on
     case beekeeperLogGloves = "beekeeper_log_gloves"
     /// Story log
     case beekeeperLogNet = "beekeeper_log_net"
@@ -1596,21 +1598,21 @@ public enum StringKey: String, CaseIterable {
     case beekeeperHiveWax = "beekeeper_hive_wax"
     /// Hive card row label; Beebits is the game's made-up money, kept as-is
     case beekeeperHiveBeebits = "beekeeper_hive_beebits"
-    /// Hive card row label
+    /// Hive card row label (stage 10: back, for the Hippies)
     case beekeeperHiveBeeswaxCandles = "beekeeper_hive_beeswax_candles"
     /// Hive card row label
     case beekeeperHiveRepellentCandles = "beekeeper_hive_repellent_candles"
-    /// Hive card row label
+    /// Hive card row label: herbs (from the bear)
     case beekeeperHiveSage = "beekeeper_hive_sage"
     /// Card title (all caps)
     case beekeeperWorkbenchTitle = "beekeeper_workbench_title"
-    /// Workbench item name
+    /// Workbench item name (stage 10: back, for the Hippies)
     case beekeeperBeeswaxCandle = "beekeeper_beeswax_candle"
-    /// Workbench item description
+    /// Workbench item description, after its price
     case beekeeperBeeswaxBlurb = "beekeeper_beeswax_blurb"
-    /// Workbench item name
+    /// The Workbench: 10 wax + 1 herb
     case beekeeperRepellentCandle = "beekeeper_repellent_candle"
-    /// Workbench item description; %@ = burn time, e.g. 15:00
+    /// The Workbench, after the herbal candle's price; %@ = how long it burns
     case beekeeperRepellentBlurbFmt = "beekeeper_repellent_blurb_fmt"
     /// Workbench button: craft one
     case beekeeperMake = "beekeeper_make"
@@ -1618,9 +1620,9 @@ public enum StringKey: String, CaseIterable {
     case beekeeperLight = "beekeeper_light"
     /// Price part; %@ = amount
     case beekeeperCostWaxFmt = "beekeeper_cost_wax_fmt"
-    /// Price part; %@ = amount
+    /// Price part; %@ = how many herbs (more than 1)
     case beekeeperCostSageFmt = "beekeeper_cost_sage_fmt"
-    /// Under the Hippies' buttons
+    /// Under the Hippies' buttons; %@ = beeswax candles they take for one clay jar
     case beekeeperHippiesRate = "beekeeper_hippies_rate"
     /// Hippies button
     case beekeeperTradeTen = "beekeeper_trade_ten"
@@ -1658,13 +1660,13 @@ public enum StringKey: String, CaseIterable {
     case beekeeperUpgradeStrongerCandlesBlurb = "beekeeper_upgrade_stronger_candles_blurb"
     /// Story log
     case beekeeperLogWorkbenchOpened = "beekeeper_log_workbench_opened"
-    /// Story log
+    /// [unused since 2026-11-11: the beeswax candle was replaced by the herbal candle] Story log
     case beekeeperLogFirstBeeswaxCandle = "beekeeper_log_first_beeswax_candle"
     /// Story log
     case beekeeperLogHippiesArrive = "beekeeper_log_hippies_arrive"
     /// Story log; %@ = sage received
     case beekeeperLogCandlesTradedFmt = "beekeeper_log_candles_traded_fmt"
-    /// Story log
+    /// Story log, the first herb from the bear opens the herbal candle
     case beekeeperLogRepellentUnlocked = "beekeeper_log_repellent_unlocked"
     /// Story log; %@ = upgrade name
     case beekeeperLogUpgradeBoughtFmt = "beekeeper_log_upgrade_bought_fmt"
@@ -1710,20 +1712,8 @@ public enum StringKey: String, CaseIterable {
     case beekeeperUpgradeMorePracticeBlurb = "beekeeper_upgrade_more_practice_blurb"
     /// Shop upgrade name
     case beekeeperUpgradeSmoker = "beekeeper_upgrade_smoker"
-    /// Shop upgrade description
+    /// Shop upgrade description; %@ = honey boost percent
     case beekeeperUpgradeSmokerBlurb = "beekeeper_upgrade_smoker_blurb"
-    /// Smoker card title (all caps)
-    case beekeeperSmokerTitle = "beekeeper_smoker_title"
-    /// Smoker card; %@ = clicks so far, %@ = clicks needed
-    case beekeeperCalmMeterFmt = "beekeeper_calm_meter_fmt"
-    /// Smoker card while calm; %@ = time left, %@ = honey multiplier
-    case beekeeperCalmNowFmt = "beekeeper_calm_now_fmt"
-    /// Smoker card button
-    case beekeeperPuff = "beekeeper_puff"
-    /// Story log
-    case beekeeperLogSmokerPuffed = "beekeeper_log_smoker_puffed"
-    /// Story log
-    case beekeeperLogCalmEnded = "beekeeper_log_calm_ended"
     /// RuleSection title, Beekeeper
     case helpBeekeeperSmokerTitle = "help_beekeeper_smoker_title"
     /// Catching More & the Smoker RuleSection body
@@ -1810,13 +1800,13 @@ public enum StringKey: String, CaseIterable {
     case helpBeekeeperGardenTitle = "help_beekeeper_garden_title"
     /// The Garden RuleSection body
     case helpBeekeeperGarden = "help_beekeeper_garden"
-    /// Story log; %@ = bear's name, honey given, Beebits got
+    /// Story log; %@ = bear name, %@ = Beebits got, %@ = honey given
     case beekeeperLogTradeBearFmt = "beekeeper_log_trade_bear_fmt"
-    /// Story log; as above, exactly 1 Beebit
+    /// Story log, a sale that paid 1 Beebit; %@ = bear name, %@ = honey given
     case beekeeperLogTradeBearOneFmt = "beekeeper_log_trade_bear_one_fmt"
-    /// Story log; %@ = candles given, sage got
+    /// Story log; %@ = clay jars got, %@ = beeswax candles given
     case beekeeperLogTradeHippiesFmt = "beekeeper_log_trade_hippies_fmt"
-    /// Story log; %@ = how many
+    /// Story log, a batch of beeswax candles; %@ = how many
     case beekeeperLogCraftedBeeswaxFmt = "beekeeper_log_crafted_beeswax_fmt"
     /// Story log; %@ = how many
     case beekeeperLogCraftedRepellentFmt = "beekeeper_log_crafted_repellent_fmt"
@@ -2082,6 +2072,374 @@ public enum StringKey: String, CaseIterable {
     case feltTransparent = "felt_transparent"
     /// Slider label under Background (Mac/Windows only): how see-through the table is
     case tableOpacityLabel = "table_opacity_label"
+    /// Hive card rate hover, second line: the resource is at its cap
+    case beekeeperTimeToFullFull = "beekeeper_time_to_full_full"
+    /// Hive card rate hover, second line; %@ = time until the cap (see the time words below)
+    case beekeeperTimeToFullFmt = "beekeeper_time_to_full_fmt"
+    /// Short time under a minute; %@ = seconds
+    case beekeeperTimeSecFmt = "beekeeper_time_sec_fmt"
+    /// Short time under an hour; %@ = minutes
+    case beekeeperTimeMinFmt = "beekeeper_time_min_fmt"
+    /// Short time, whole hours; %@ = hours
+    case beekeeperTimeHourFmt = "beekeeper_time_hour_fmt"
+    /// Short time under a day; first %@ = hours, second = minutes
+    case beekeeperTimeHourMinFmt = "beekeeper_time_hour_min_fmt"
+    /// Short time, whole days; %@ = days
+    case beekeeperTimeDayFmt = "beekeeper_time_day_fmt"
+    /// Short time, days and hours; first %@ = days, second = hours
+    case beekeeperTimeDayHourFmt = "beekeeper_time_day_hour_fmt"
+    /// Button: talk to a visitor (wasp first visit, Bear, Hippies)
+    case beekeeperEngage = "beekeeper_engage"
+    /// Visitors card title
+    case beekeeperVisitorsTitle = "beekeeper_visitors_title"
+    /// Rep noun used in "A %@ shows up"
+    case beekeeperRepBear = "beekeeper_rep_bear"
+    /// Rep noun used in "A %@ shows up"
+    case beekeeperRepHippies = "beekeeper_rep_hippies"
+    /// Story log; %@ = rep noun
+    case beekeeperLogRepArrivesFmt = "beekeeper_log_rep_arrives_fmt"
+    /// Story log; %@ = rep noun
+    case beekeeperLogRepEngagedFmt = "beekeeper_log_rep_engaged_fmt"
+    /// Story log; %@ = rep noun
+    case beekeeperLogRepLeftFmt = "beekeeper_log_rep_left_fmt"
+    /// Story log; first wasp visit, Engage
+    case beekeeperLogWaspEngaged = "beekeeper_log_wasp_engaged"
+    /// [unused since 2026-11-11 (herbal candles): the Shop's Bee Herbs row; kept so it can come back] Shop: Bee Herbs, bought again and again; lighting one rolls one buff
+    case beekeeperBeeHerbs = "beekeeper_bee_herbs"
+    /// [unused since 2026-11-11 (herbal candles): the Shop's Bee Herbs row; kept so it can come back] Shop, under Bee Herbs; %@ = how many you have, %@ = how long one burns ("5 minutes")
+    case beekeeperBeeHerbsBlurbFmt = "beekeeper_bee_herbs_blurb_fmt"
+    /// [unused since 2026-11-11 (herbal candles): lighting a Bee Herb; kept so it can come back] Shop button: light one Bee Herb
+    case beekeeperLightBeeHerb = "beekeeper_light_bee_herb"
+    /// Shop, under Bee Herbs while one burns; %@ = the buff's name, %@ = time left
+    case beekeeperHerbBurningFmt = "beekeeper_herb_burning_fmt"
+    /// Bee Herb buff: more honey
+    case beekeeperHerbBusyBees = "beekeeper_herb_busy_bees"
+    /// Bee Herb buff: more wax
+    case beekeeperHerbWax = "beekeeper_herb_wax"
+    /// Bee Herb buff: more Beebits from the bear
+    case beekeeperHerbTrades = "beekeeper_herb_trades"
+    /// Bee Herb buff: stray bees fly in
+    case beekeeperHerbWanderers = "beekeeper_herb_wanderers"
+    /// Bee Herb buff: Smoker clicks last longer
+    case beekeeperHerbLingeringSmoke = "beekeeper_herb_lingering_smoke"
+    /// Story log, a herb rolled Busy Bees; %@ = extra honey in percent
+    case beekeeperLogHerbBusyBeesFmt = "beekeeper_log_herb_busy_bees_fmt"
+    /// Story log, a herb rolled Wax Makers; %@ = extra wax in percent
+    case beekeeperLogHerbWaxFmt = "beekeeper_log_herb_wax_fmt"
+    /// Story log, a herb rolled Good Deals; %@ = extra Beebits from the bear in percent
+    case beekeeperLogHerbTradesFmt = "beekeeper_log_herb_trades_fmt"
+    /// Story log, a herb rolled Wanderers
+    case beekeeperLogHerbWanderers = "beekeeper_log_herb_wanderers"
+    /// Story log, a herb rolled Lingering Smoke; %@ = seconds a Smoker click lasts
+    case beekeeperLogHerbLingeringSmokeFmt = "beekeeper_log_herb_lingering_smoke_fmt"
+    /// Story log, a herb rolled nothing (rare)
+    case beekeeperLogHerbDud = "beekeeper_log_herb_dud"
+    /// Story log, a lit herb has burned out
+    case beekeeperLogHerbOut = "beekeeper_log_herb_out"
+    /// Price part when it is exactly 1 herb
+    case beekeeperCostHerbOne = "beekeeper_cost_herb_one"
+    /// Honey hover while the Smoker is on; %@ = extra honey in percent
+    case beekeeperBoostSmokerFmt = "beekeeper_boost_smoker_fmt"
+    /// Honey or wax hover while an herbal candle's buff burns; %@ = percent, %@ = the buff's name
+    case beekeeperBoostHerbFmt = "beekeeper_boost_herb_fmt"
+    /// Honey hover while a bee-boost candle burns; %@ = extra honey in percent
+    case beekeeperBoostBeeBoostFmt = "beekeeper_boost_bee_boost_fmt"
+    /// Honey hover while a herb-propolis candle burns; %@ = extra honey in percent
+    case beekeeperBoostHerbPropolisFmt = "beekeeper_boost_herb_propolis_fmt"
+    /// Under the bear's buttons when a trade pays exactly 1 Beebit; %@ = honey in one trade
+    case beekeeperSellHintOneFmt = "beekeeper_sell_hint_one_fmt"
+    /// Wax hover: the drip that gathers with no bees; %@ = per second
+    case beekeeperSourceOnItsOwnFmt = "beekeeper_source_on_its_own_fmt"
+    /// Wax hover; %@ = per second, %@ = how many free bees
+    case beekeeperSourceFreeBeesFmt = "beekeeper_source_free_bees_fmt"
+    /// Wax hover with exactly 1 free bee; %@ = per second
+    case beekeeperSourceFreeBeeOneFmt = "beekeeper_source_free_bee_one_fmt"
+    /// Honey hover; %@ = per second before boosts, %@ = how many combs
+    case beekeeperSourceCombsFmt = "beekeeper_source_combs_fmt"
+    /// Honey hover with exactly 1 comb; %@ = per second before boosts
+    case beekeeperSourceCombOneFmt = "beekeeper_source_comb_one_fmt"
+    /// Bees hover; %@ = bees per second the queen raises
+    case beekeeperSourceQueenFmt = "beekeeper_source_queen_fmt"
+    /// Bees hover while an herbal candle's buff brings bees; %@ = per second, %@ = the buff's name
+    case beekeeperSourceHerbFmt = "beekeeper_source_herb_fmt"
+    /// Pollen hover; %@ = pollen per second
+    case beekeeperSourceForagingFmt = "beekeeper_source_foraging_fmt"
+    /// Propolis hover; %@ = propolis per second
+    case beekeeperSourceResinFmt = "beekeeper_source_resin_fmt"
+    /// Wax hover with a Wax-Catcher; %@ = extra wax in percent
+    case beekeeperBoostWaxCatcherFmt = "beekeeper_boost_wax_catcher_fmt"
+    /// Honey hover in the wooden hive; %@ = extra honey in percent
+    case beekeeperBoostWoodenHiveFmt = "beekeeper_boost_wooden_hive_fmt"
+    /// Honey hover with guarding; %@ = extra honey in percent
+    case beekeeperBoostGuardingFmt = "beekeeper_boost_guarding_fmt"
+    /// Bees hover with nursing; %@ = how much faster the queen lays, in percent
+    case beekeeperBoostNursingFmt = "beekeeper_boost_nursing_fmt"
+    /// Story card: the gloves are found (after 100 bees caught by hand)
+    case beekeeperStoryGloves = "beekeeper_story_gloves"
+    /// Story card button: leave the gloves (No)
+    case beekeeperStoryNo = "beekeeper_story_no"
+    /// Story log, the 5th No to the gloves: bare hands for good
+    case beekeeperLogGlovesGone = "beekeeper_log_gloves_gone"
+    /// Story card: the old Smoker is found (at 250 bees in the hive)
+    case beekeeperStorySmoker = "beekeeper_story_smoker"
+    /// Story card button: repair the Smoker (free)
+    case beekeeperStoryRepair = "beekeeper_story_repair"
+    /// Story log, the Smoker is repaired
+    case beekeeperLogSmokerRepaired = "beekeeper_log_smoker_repaired"
+    /// Story card: the first sting (after 10 bees caught by hand)
+    case beekeeperStoryOuch = "beekeeper_story_ouch"
+    /// Story card button: read the card
+    case beekeeperStoryOk = "beekeeper_story_ok"
+    /// Card title (all caps); after buying the meadow
+    case beekeeperHiveTitleMeadow = "beekeeper_hive_title_meadow"
+    /// Hive card row label (Garden group)
+    case beekeeperHiveWood = "beekeeper_hive_wood"
+    /// Hover on Wood; %@ = wood per second
+    case beekeeperWoodPerSecFmt = "beekeeper_wood_per_sec_fmt"
+    /// Wood hover; %@ = wood per second
+    case beekeeperSourceCarpenterBeeFmt = "beekeeper_source_carpenter_bee_fmt"
+    /// Honey hover; %@ = honey per second
+    case beekeeperSourceMeadowFmt = "beekeeper_source_meadow_fmt"
+    /// Growth hover; %@ = plant name, %@ = plants after the first, %@ = extra percent
+    case beekeeperBoostPlantFmt = "beekeeper_boost_plant_fmt"
+    /// Price part; %@ = amount
+    case beekeeperCostWoodFmt = "beekeeper_cost_wood_fmt"
+    /// Garden card: seeds of one kind in hand; %@ = the plant's seed name (lower case), %@ = how many
+    case beekeeperGardenSeedsFmt = "beekeeper_garden_seeds_fmt"
+    /// Garden card; %@ = percent each, %@ = what it adds to (lower case), %@ = percent now
+    case beekeeperPlantBonusFmt = "beekeeper_plant_bonus_fmt"
+    /// What a plant's bonus adds to (lower case)
+    case beekeeperBonusHoney = "beekeeper_bonus_honey"
+    /// What a plant's bonus adds to (lower case)
+    case beekeeperBonusWax = "beekeeper_bonus_wax"
+    /// What a plant's bonus adds to (lower case)
+    case beekeeperBonusWood = "beekeeper_bonus_wood"
+    /// What a plant's bonus adds to (lower case)
+    case beekeeperBonusPropolis = "beekeeper_bonus_propolis"
+    /// The Workbench, after a candle's price; %@ = candles one craft makes
+    case beekeeperMakesFmt = "beekeeper_makes_fmt"
+    /// Shop upgrade name
+    case beekeeperUpgradeWoodenFrames = "beekeeper_upgrade_wooden_frames"
+    /// Shop upgrade description; %@ = percent less
+    case beekeeperUpgradeWoodenFramesBlurb = "beekeeper_upgrade_wooden_frames_blurb"
+    /// Shop upgrade name
+    case beekeeperUpgradeCandleMolds = "beekeeper_upgrade_candle_molds"
+    /// Shop upgrade description; %@ = candles one craft makes
+    case beekeeperUpgradeCandleMoldsBlurb = "beekeeper_upgrade_candle_molds_blurb"
+    /// Shop upgrade name
+    case beekeeperUpgradeDippingRack = "beekeeper_upgrade_dipping_rack"
+    /// Shop upgrade description; %@ = percent less
+    case beekeeperUpgradeDippingRackBlurb = "beekeeper_upgrade_dipping_rack_blurb"
+    /// Shop upgrade name
+    case beekeeperUpgradeBeeHotel = "beekeeper_upgrade_bee_hotel"
+    /// Shop upgrade description; %@ = rough time between gifts
+    case beekeeperUpgradeBeeHotelBlurb = "beekeeper_upgrade_bee_hotel_blurb"
+    /// Story log
+    case beekeeperLogWoodenFramesBought = "beekeeper_log_wooden_frames_bought"
+    /// Story log
+    case beekeeperLogCandleMoldsBought = "beekeeper_log_candle_molds_bought"
+    /// Story log
+    case beekeeperLogDippingRackBought = "beekeeper_log_dipping_rack_bought"
+    /// Story log
+    case beekeeperLogBeeHotelBought = "beekeeper_log_bee_hotel_bought"
+    /// Story log; %@ = how many seeds
+    case beekeeperLogSeedsGivenBatchFmt = "beekeeper_log_seeds_given_batch_fmt"
+    /// Story log; %@ = the plant's seed name (lower case)
+    case beekeeperLogSeedJoinsRollFmt = "beekeeper_log_seed_joins_roll_fmt"
+    /// Story log
+    case beekeeperLogCarpenterBee = "beekeeper_log_carpenter_bee"
+    /// Story log
+    case beekeeperLogMeadow = "beekeeper_log_meadow"
+    /// Story log; %@ = bee name (lower case), %@ = the gift
+    case beekeeperLogRareBeeArrivesFmt = "beekeeper_log_rare_bee_arrives_fmt"
+    /// Story log; %@ = bee name (lower case), %@ = the gift
+    case beekeeperLogHotelGiftFmt = "beekeeper_log_hotel_gift_fmt"
+    /// Story log on reopening the app; %@ = the gifts
+    case beekeeperLogWelcomeBackHotelFmt = "beekeeper_log_welcome_back_hotel_fmt"
+    /// Story log on reopening the app; %@ = wood
+    case beekeeperLogWelcomeBackWoodFmt = "beekeeper_log_welcome_back_wood_fmt"
+    /// A gift; %@ = the plant's seed name (lower case)
+    case beekeeperGiftSeedOneFmt = "beekeeper_gift_seed_one_fmt"
+    /// A gift: one seed
+    case beekeeperGiftSeedOne = "beekeeper_gift_seed_one"
+    /// A gift; %@ = how many seeds
+    case beekeeperGiftSeedsFmt = "beekeeper_gift_seeds_fmt"
+    /// A gift: one herb
+    case beekeeperGiftHerbOne = "beekeeper_gift_herb_one"
+    /// A gift; %@ = how many herbs
+    case beekeeperGiftHerbsFmt = "beekeeper_gift_herbs_fmt"
+    /// A gift; %@ = how much propolis
+    case beekeeperGiftPropolisFmt = "beekeeper_gift_propolis_fmt"
+    /// Joins the last two things in a list (spaces kept)
+    case beekeeperListAnd = "beekeeper_list_and"
+    /// Hive card: the meadow offer
+    case beekeeperMeadowName = "beekeeper_meadow_name"
+    /// Hive card: the meadow's price; %@ = wildflowers growing, %@ = needed, %@ = clover growing, %@ = needed
+    case beekeeperMeadowNeedFmt = "beekeeper_meadow_need_fmt"
+    /// Hive card; %@ = honey a second, %@ = honey room, %@ = wax room
+    case beekeeperMeadowBlurbFmt = "beekeeper_meadow_blurb_fmt"
+    /// Hive card button: buy the meadow
+    case beekeeperMeadowButton = "beekeeper_meadow_button"
+    /// Notebook tab: notes on the specialties
+    case beekeeperTabNotes = "beekeeper_tab_notes"
+    /// Notebook tab: every bee in the hive
+    case beekeeperTabBees = "beekeeper_tab_bees"
+    /// A bee, lower case
+    case beekeeperBeeNameHoneybees = "beekeeper_bee_name_honeybees"
+    /// A bee, lower case
+    case beekeeperBeeNameQueen = "beekeeper_bee_name_queen"
+    /// A bee, lower case
+    case beekeeperBeeNameCarpenter = "beekeeper_bee_name_carpenter"
+    /// A bee, lower case
+    case beekeeperBeeNameMason = "beekeeper_bee_name_mason"
+    /// A bee, lower case
+    case beekeeperBeeNameLeafcutter = "beekeeper_bee_name_leafcutter"
+    /// A bee, lower case
+    case beekeeperBeeNameWoolCarder = "beekeeper_bee_name_wool_carder"
+    /// Bees tab: what it does in the game
+    case beekeeperBeeDoesHoneybees = "beekeeper_bee_does_honeybees"
+    /// Bees tab: what it does in the game
+    case beekeeperBeeDoesQueen = "beekeeper_bee_does_queen"
+    /// Bees tab: what it does in the game
+    case beekeeperBeeDoesCarpenter = "beekeeper_bee_does_carpenter"
+    /// Bees tab: what it does in the game
+    case beekeeperBeeDoesMason = "beekeeper_bee_does_mason"
+    /// Bees tab: what it does in the game
+    case beekeeperBeeDoesLeafcutter = "beekeeper_bee_does_leafcutter"
+    /// Bees tab: what it does in the game
+    case beekeeperBeeDoesWoolCarder = "beekeeper_bee_does_wool_carder"
+    /// Bees tab: a short true fact
+    case beekeeperBeeFactHoneybees1 = "beekeeper_bee_fact_honeybees_1"
+    /// Bees tab: a short true fact
+    case beekeeperBeeFactQueen1 = "beekeeper_bee_fact_queen_1"
+    /// Bees tab: a short true fact
+    case beekeeperBeeFactCarpenter1 = "beekeeper_bee_fact_carpenter_1"
+    /// Bees tab: a short true fact
+    case beekeeperBeeFactMason1 = "beekeeper_bee_fact_mason_1"
+    /// Bees tab: a short true fact
+    case beekeeperBeeFactLeafcutter1 = "beekeeper_bee_fact_leafcutter_1"
+    /// Bees tab: a short true fact
+    case beekeeperBeeFactWoolCarder1 = "beekeeper_bee_fact_wool_carder_1"
+    /// Help heading
+    case helpBeekeeperMeadowTitle = "help_beekeeper_meadow_title"
+    /// Help body
+    case helpBeekeeperMeadow = "help_beekeeper_meadow"
+    /// Story log, one clay jar; %@ = beeswax candles given
+    case beekeeperLogTradeHippiesOneFmt = "beekeeper_log_trade_hippies_one_fmt"
+    /// Story card: a seed of a kind never planted; %@ = the plant's seed name (lower case)
+    case beekeeperStorySeedFmt = "beekeeper_story_seed_fmt"
+    /// Bee Herb buff: Catch Bee and the Smoker are x3 for a short while
+    case beekeeperHerbQuickFingers = "beekeeper_herb_quick_fingers"
+    /// Story log, a herb rolled Quick Fingers; %@ = how strong clicks are in percent (300), %@ = seconds it burns
+    case beekeeperLogHerbQuickFingersFmt = "beekeeper_log_herb_quick_fingers_fmt"
+    /// Bloom calendar: a flower's name, lower case
+    case beekeeperBloomCrocus = "beekeeper_bloom_crocus"
+    /// Bloom calendar: a flower's name, lower case (the clover in bloom, not a seed)
+    case beekeeperBloomClover = "beekeeper_bloom_clover"
+    /// Bloom calendar: a flower's name, lower case
+    case beekeeperBloomLinden = "beekeeper_bloom_linden"
+    /// Bloom calendar: a flower's name, lower case
+    case beekeeperBloomGoldenrod = "beekeeper_bloom_goldenrod"
+    /// Bloom calendar: the half-day winter, lower case
+    case beekeeperBloomWinter = "beekeeper_bloom_winter"
+    /// Welcome-back list item: a bloom with its article
+    case beekeeperBloomTheCrocus = "beekeeper_bloom_the_crocus"
+    /// Welcome-back list item: a bloom with its article
+    case beekeeperBloomTheClover = "beekeeper_bloom_the_clover"
+    /// Welcome-back list item: a bloom with its article
+    case beekeeperBloomTheLinden = "beekeeper_bloom_the_linden"
+    /// Welcome-back list item: a bloom with its article
+    case beekeeperBloomTheGoldenrod = "beekeeper_bloom_the_goldenrod"
+    /// Welcome-back list item: winter with its article
+    case beekeeperBloomTheWinter = "beekeeper_bloom_the_winter"
+    /// Garden card; %@ = the bloom (lower case), %@ = time left ("9 h", "40 min")
+    case beekeeperBloomLineFmt = "beekeeper_bloom_line_fmt"
+    /// Garden card in winter; %@ = time left ("5 h")
+    case beekeeperBloomWinterLineFmt = "beekeeper_bloom_winter_line_fmt"
+    /// Garden bloom hover, crocus, the hive has nursing (a willow)
+    case beekeeperBloomTipCrocus = "beekeeper_bloom_tip_crocus"
+    /// Garden bloom hover, crocus, no nursing yet
+    case beekeeperBloomTipCrocusNone = "beekeeper_bloom_tip_crocus_none"
+    /// Garden bloom hover, clover, the hive has foraging
+    case beekeeperBloomTipClover = "beekeeper_bloom_tip_clover"
+    /// Garden bloom hover, clover, no foraging yet
+    case beekeeperBloomTipCloverNone = "beekeeper_bloom_tip_clover_none"
+    /// Garden bloom hover, linden, the hive has guarding; %@ = guarding's extra honey now, in percent (50)
+    case beekeeperBloomTipLindenFmt = "beekeeper_bloom_tip_linden_fmt"
+    /// Garden bloom hover, linden, no guarding yet
+    case beekeeperBloomTipLindenNone = "beekeeper_bloom_tip_linden_none"
+    /// Garden bloom hover, goldenrod, the hive has resin
+    case beekeeperBloomTipGoldenrod = "beekeeper_bloom_tip_goldenrod"
+    /// Garden bloom hover, goldenrod, no resin yet
+    case beekeeperBloomTipGoldenrodNone = "beekeeper_bloom_tip_goldenrod_none"
+    /// Garden bloom hover, winter; %@ = how much slower honey comes, in percent (25)
+    case beekeeperBloomTipWinterFmt = "beekeeper_bloom_tip_winter_fmt"
+    /// Garden bloom hover, last line; %@ = the next bloom (lower case)
+    case beekeeperBloomTipNextFmt = "beekeeper_bloom_tip_next_fmt"
+    /// Growth hover; %@ = the bloom (capitalised), %@ = the specialty it favours, %@ = how much harder (2)
+    case beekeeperBoostBloomFmt = "beekeeper_boost_bloom_fmt"
+    /// Honey hover in winter; %@ = the honey factor (0.75)
+    case beekeeperBoostWinterFmt = "beekeeper_boost_winter_fmt"
+    /// Story log: the first plant starts the bloom calendar
+    case beekeeperLogCalendarStarted = "beekeeper_log_calendar_started"
+    /// Story log: crocus again, after winter
+    case beekeeperLogBloomCrocus = "beekeeper_log_bloom_crocus"
+    /// Story log: the clover bloom (not a seed or a new plant)
+    case beekeeperLogBloomClover = "beekeeper_log_bloom_clover"
+    /// Story log
+    case beekeeperLogBloomLinden = "beekeeper_log_bloom_linden"
+    /// Story log
+    case beekeeperLogBloomGoldenrod = "beekeeper_log_bloom_goldenrod"
+    /// Story log: winter begins
+    case beekeeperLogBloomWinter = "beekeeper_log_bloom_winter"
+    /// Story log on reopening the app, one bloom came out; %@ = the bloom with its article
+    case beekeeperLogWelcomeBackBloomOneFmt = "beekeeper_log_welcome_back_bloom_one_fmt"
+    /// Story log on reopening the app, winter came
+    case beekeeperLogWelcomeBackWinterOne = "beekeeper_log_welcome_back_winter_one"
+    /// Story log on reopening the app; %@ = the blooms that came and went, %@ = the bloom out now (with articles)
+    case beekeeperLogWelcomeBackBloomsFmt = "beekeeper_log_welcome_back_blooms_fmt"
+    /// Story log on reopening the app, and it is winter now; %@ = the blooms that came and went
+    case beekeeperLogWelcomeBackBloomsWinterFmt = "beekeeper_log_welcome_back_blooms_winter_fmt"
+    /// Story log on reopening the app, a winter among the blooms; %@ = what came and went, %@ = the bloom out now (with articles)
+    case beekeeperLogWelcomeBackSeasonsFmt = "beekeeper_log_welcome_back_seasons_fmt"
+    /// Story card: the opening of a new game (Bee's words)
+    case beekeeperStoryOpening = "beekeeper_story_opening"
+    /// Story card button on the opening card
+    case beekeeperStoryLookAround = "beekeeper_story_look_around"
+    /// Hive card row label
+    case beekeeperHiveClayJars = "beekeeper_hive_clay_jars"
+    /// Hive card row label
+    case beekeeperHivePottedHoney = "beekeeper_hive_potted_honey"
+    /// Hive card button: honey + a clay jar make potted honey
+    case beekeeperPotHoney = "beekeeper_pot_honey"
+    /// Hover on the Pot honey button; %@ = honey one pot takes
+    case beekeeperPotHoneyTipFmt = "beekeeper_pot_honey_tip_fmt"
+    /// Story log, the first potted honey
+    case beekeeperLogHoneyPotted = "beekeeper_log_honey_potted"
+    /// The bear's button: sell one potted honey
+    case beekeeperSellPotted = "beekeeper_sell_potted"
+    /// The bear's button: sell every potted honey
+    case beekeeperSellAllPotted = "beekeeper_sell_all_potted"
+    /// Under the bear's potted-honey buttons; %@ = Beebits for one potted honey
+    case beekeeperPottedRateFmt = "beekeeper_potted_rate_fmt"
+    /// Story log; %@ = bear name, %@ = Beebits got, %@ = potted honey given
+    case beekeeperLogPottedSaleFmt = "beekeeper_log_potted_sale_fmt"
+    /// The Hippies' button: one trade; %@ = beeswax candles for one clay jar
+    case beekeeperTradeJarFmt = "beekeeper_trade_jar_fmt"
+    /// Hover on the Clay jars row; %@ = jars a new game starts with, %@ = honey one jar pots
+    case beekeeperClayJarsTipFmt = "beekeeper_clay_jars_tip_fmt"
+    /// Hover on the Herbs row
+    case beekeeperHerbsTip = "beekeeper_herbs_tip"
+    /// Hover on the Beebits row, first line (then one line per source)
+    case beekeeperBeebitsTip = "beekeeper_beebits_tip"
+    /// Beebits hover line; %@ = honey in one trade, %@ = Beebits for it
+    case beekeeperBeebitsSourcePlainFmt = "beekeeper_beebits_source_plain_fmt"
+    /// Beebits hover line under the trade agreement; %@ = honey in one trade, %@ = Beebits for it
+    case beekeeperBeebitsSourceAgreementFmt = "beekeeper_beebits_source_agreement_fmt"
+    /// Beebits hover line; %@ = Beebits for one potted honey
+    case beekeeperBeebitsSourcePottedFmt = "beekeeper_beebits_source_potted_fmt"
+    /// Hover on a burning Good Deals candle; %@ = extra Beebits in percent
+    case beekeeperHerbTradesTipFmt = "beekeeper_herb_trades_tip_fmt"
     /// Post-game action button that opens Manage Decks (WoW first; Mac/Windows/iOS/Android later)
     case changeDeck = "change_deck"
 }

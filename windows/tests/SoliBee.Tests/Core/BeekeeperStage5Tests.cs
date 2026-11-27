@@ -24,8 +24,13 @@ public class BeekeeperStage5Tests : IDisposable
         public int Next(int maxExclusive) => 0;
     }
 
+    // Bee, 2026-11-12: the queen now lays 1 bee a second in any hive. These older tests keep her old
+    // rate (none in the skep, 20 a minute in the wooden hive) so their arithmetic still holds;
+    // BeekeeperQueenRateTests checks the new rate.
+    private static readonly BeekeeperConfig OldQueen = new() { QueenBeesPerMinute = new[] { 0m, 20m } };
+
     private static BeekeeperEngine Make(BeekeeperState? state = null)
-        => new(BeekeeperConfig.Default, state, new FakeRandom());
+        => new(OldQueen, state, new FakeRandom());
 
     private static bool Has(IEnumerable<BeekeeperEvent> events, string key) => events.Any(e => e.Key == key);
 
@@ -177,19 +182,16 @@ public class BeekeeperStage5Tests : IDisposable
     }
 
     [Fact]
-    public void TheCalmPart_SeesTheGrowingHiveToo()
+    public void TheBoostedPart_SeesTheGrowingHiveToo()
     {
         var e = Make(Queen(10m));
-        e.State.CalmSecondsLeft = 60m;
+        e.State.SmokerBoostSecondsLeft = 60m;   // set directly: a long boost, to split the stretch
         e.Advance(120m);
-        // Stage 7.5: calm doubles the combs' honey only: 250 a second × (2 × 60 + 60).
-        Assert.Equal(45000m, e.State.Honey);
-        // The wax follows the growing bees, calm or not: 0.005 × 120 + 0.0001 × (60,600 + 61,800).
+        // The smoker boosts the combs' honey only: 250 a second × (3 × 60 + 60) (+200% since 2026-11-12).
+        Assert.Equal(60000m, e.State.Honey);
+        // The wax follows the growing bees, boosted or not: 0.005 × 120 + 0.0001 × (60,600 + 61,800).
         Assert.Equal(12.84, (double)e.State.Wax, Places);
         Assert.Equal(1040m, e.State.Bees);
-        // Cut in stage 7.5 (spec 016):
-        // // Calm first: 2 × (1000×60 + 600) = 121,200; then (1020×60 + 600) = 61,800. × 0.0125
-        // Assert.Equal(2287.5, (double)e.State.Honey, Places);
     }
 
     [Fact]
@@ -305,15 +307,15 @@ public class BeekeeperStage5Tests : IDisposable
             Upgrades = { BeekeeperUpgrades.Practice, BeekeeperUpgrades.MorePractice },
         });
         Assert.Equal(300, e.BeesPerClick);
-        Assert.Equal(3300m, e.BeesPerCatch);
-        Assert.Equal(3300m, e.Catch().BeesGained);
+        Assert.Equal(300m, e.BeesPerCatch);   // no slice: exactly the tool's bees
+        Assert.Equal(300m, e.Catch().BeesGained);
     }
 
     [Fact]
     public void BelowTheCap_TheSliceIsUnchanged()
     {
         var e = Make(new BeekeeperState { Bees = 250_000m, ToolLevel = 6 });
-        Assert.Equal(400m, e.BeesPerCatch);   // 150 + 250
+        Assert.Equal(150m, e.BeesPerCatch);
     }
 
     // ============================================================ the trade agreement
@@ -332,21 +334,22 @@ public class BeekeeperStage5Tests : IDisposable
     // }
 
     [Fact]
-    public void The25thBearTrade_BringsTheAgreement_AndIsPaidAtTheOldRate()
+    public void The40thBearTrade_BringsTheAgreement_AndIsPaidAtTheOldRate()
     {
-        var e = Make(new BeekeeperState { BearRevealed = true, BearName = "Bruno", Trades = 24, Honey = 100m });
+        var e = Make(new BeekeeperState { BearRevealed = true, BearName = "Bruno", Trades = 39, Honey = 100m });
         var r = e.SellAll();
         var offer = r.Events.Single(x => x.Key == BeekeeperEvents.TradeAgreement);
         Assert.Equal("Bruno", offer.Text);
         Assert.True(e.State.HasTradeAgreement);
-        Assert.Equal(25, e.State.Trades);   // Sell All counts as one
-        Assert.Equal(10m, e.State.Beebits); // the sale that reached it: 10 honey a Beebit
+        Assert.Equal(40, e.State.Trades);   // Sell All counts as one
+        Assert.Equal(50m, e.State.Beebits);   // the sale that reached it: 10 honey for 5 Beebits (stage 10; was an herb)
         Assert.Equal(0m, e.State.Honey);
         var sale = r.Events.Single(x => x.Key == BeekeeperEvents.Sale);
         Assert.Equal(100m, sale.Value2);
-        e.State.Honey = 8m;
+        e.State.Honey = 10m;
         Assert.False(Has(e.SellTen().Events, BeekeeperEvents.TradeAgreement));
-        Assert.Equal(11m, e.State.Beebits); // from now on 8 honey a Beebit
+        Assert.Equal(55m, e.State.Beebits);   // from now on 8 honey for 5 Beebits
+        Assert.Equal(2m, e.State.Honey);
     }
 
     // Cut in stage 7.5 (spec 016): the agreement came at 100 trades.
@@ -359,28 +362,31 @@ public class BeekeeperStage5Tests : IDisposable
     // }
 
     [Fact]
-    public void ASavePast25Trades_GetsTheAgreementOnLoad()
+    public void ASavePast40Trades_GetsTheAgreementOnLoad()
     {
-        var e = Make(new BeekeeperState { BearRevealed = true, BearName = "Bruno", Trades = 30 });
+        var e = Make(new BeekeeperState { BearRevealed = true, BearName = "Bruno", Trades = 45 });
         Assert.True(Has(e.RevealOnLoad(), BeekeeperEvents.TradeAgreement));
         Assert.True(e.State.HasTradeAgreement);
     }
 
     [Fact]
-    public void WithTheAgreement_SellingUsesBundlesOf8_AndTheLeftoverStays()
+    public void WithTheAgreement_FiveBeebitsCost8Honey_AndTheLeftoverStays()
     {
+        // Stage 10: the bear pays 5 Beebits a trade; the agreement makes a trade 8 honey (was 1 herb).
         var e = Make(new BeekeeperState { Honey = 47m, HasTradeAgreement = true, BearName = "Bruno" });
-        Assert.Equal(8m, e.HoneyPerBeebitNow);
+        Assert.Equal(8m, e.HoneyPerTradeNow);
+        Assert.Equal(5m, e.BeebitsPerTradeNow);
         var r = e.SellAll();
-        Assert.Equal(5m, e.State.Beebits);
+        Assert.Equal(25m, e.State.Beebits);
+        Assert.Equal(0m, e.State.Herbs);
         Assert.Equal(7m, e.State.Honey);
-        Assert.Equal(40m, r.Events.Single(x => x.Key == BeekeeperEvents.Sale).Value2);
+        var sale = r.Events.Single(x => x.Key == BeekeeperEvents.Sale);
+        Assert.Equal(25m, sale.Value);
+        Assert.Equal(40m, sale.Value2);
 
-        var low = Make(new BeekeeperState { Honey = 8m, HasTradeAgreement = true });
-        Assert.True(low.CanSell);
         var none = Make(new BeekeeperState { Honey = 9m });
         Assert.False(none.CanSell);
-        Assert.Equal(10m, none.HoneyPerBeebitNow);
+        Assert.Equal(10m, none.HoneyPerTradeNow);
         Assert.False(Make(new BeekeeperState { Honey = 7.9m, HasTradeAgreement = true }).CanSell);
     }
 
@@ -432,15 +438,6 @@ public class BeekeeperStage5Tests : IDisposable
     //     e.SellTen();
     //     Assert.Equal(before + 1m, e.State.Beebits);
     //     Assert.Equal(190m, e.State.Honey);
-    // }
-
-    // Cut in stage 7.5 (spec 016): the auto-sale is commented out; see the tests of the better rate above.
-    // [Fact]
-    // public void CalmBees_SendTheirDoubleHoneyToTheBearToo()
-    // {
-    //     var e = Make(new BeekeeperState { Bees = 1000m, Honey = 200m, HasTradeAgreement = true, CalmSecondsLeft = 60m, BearName = "Bruno" });
-    //     e.Advance(20m);   // 20 honey a second while calm
-    //     Assert.Equal(20m, e.State.Beebits);
     // }
 
     // Cut in stage 7.5 (spec 016): the auto-sale is commented out; see the tests of the better rate above.

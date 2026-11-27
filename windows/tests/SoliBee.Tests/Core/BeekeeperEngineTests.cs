@@ -34,7 +34,7 @@ public class BeekeeperEngineTests
     [Fact]
     public void BareHands_StingsBelowTwentyPercent_AndCatchesAtOrAbove()
     {
-        var e = Make(rng: new FakeRandom(new[] { 0.19, 0.20 }));
+        var e = Make(state: new BeekeeperState { BeesCaught = 10, FirstStingDone = true }, rng: new FakeRandom(new[] { 0.19, 0.20 }));
         var stung = e.Catch();
         Assert.True(stung.Stung);
         Assert.Equal(0m, stung.BeesGained);
@@ -79,7 +79,7 @@ public class BeekeeperEngineTests
         var e = Make(state: new BeekeeperState { ToolLevel = 3, Bees = 1_000_000m });
         var result = e.Catch();
         Assert.False(result.Stung);
-        Assert.Equal(1_000_110m, e.State.Bees);   // 10 from the Vacuum + the slice, capped at 10 × 10 (stage 5)
+        Assert.Equal(1_000_010m, e.State.Bees);   // just the Vacuum's 10: no slice of the hive
     }
 
     [Fact]
@@ -195,34 +195,38 @@ public class BeekeeperEngineTests
     // }
 
     [Fact]
-    public void Wax_DripsFromTheStart_WithNoBeesAtAll()
+    public void Wax_DoesNotDrip_BeforeTheFirstBee_ThenDrips()
     {
         var e = Make();
         e.Advance(100m);
-        Assert.Equal(0.5m, e.State.Wax);              // 0.005 a second
-        Assert.Equal(0m, e.State.Honey);              // no honey before the first bee
+        Assert.Equal(0m, e.State.Wax);                // Bee, 2026-11-11: no wax before the first bee
+        Assert.Equal(0m, e.State.Honey);              // and no honey
+
+        e.State.HoneyRevealed = true;                 // the first bee is caught
+        e.Advance(100m);
+        Assert.Equal(0.5m, e.State.Wax);              // 0.005 a second, with no free bees
     }
 
     [Fact]
     public void Wax_FreeBeesAddToTheRate()
     {
-        var e = Make(state: new BeekeeperState { Bees = 1000m });
+        var e = Make(state: new BeekeeperState { Bees = 1000m, HoneyRevealed = true });
         Assert.Equal(0.105m, e.WaxPerSecondNow);      // 0.005 + 1,000 × 0.0001
         e.Advance(10m);
         Assert.Equal(1.05m, e.State.Wax);
     }
 
     [Fact]
-    public void WaxCatcher_DoublesTheWholeRate_AndTheBetterOneTriplesIt()
+    public void WaxCatcher_LeavesTheRate_AndTheBetterOneGivesHalfAgain()
     {
-        var e = Make(state: new BeekeeperState { Bees = 1000m, HasWaxCatcher = true });
+        var e = Make(state: new BeekeeperState { Bees = 1000m, HasWaxCatcher = true, HoneyRevealed = true });
         e.Advance(10m);
-        Assert.Equal(2.1m, e.State.Wax);
+        Assert.Equal(1.05m, e.State.Wax);
 
-        var better = Make(state: new BeekeeperState { Bees = 1000m, HasWaxCatcher = true,
+        var better = Make(state: new BeekeeperState { Bees = 1000m, HasWaxCatcher = true, HoneyRevealed = true,
             Upgrades = { BeekeeperUpgrades.BetterWaxCatcher } });
         better.Advance(10m);
-        Assert.Equal(3.15m, better.State.Wax);
+        Assert.Equal(1.575m, better.State.Wax);
     }
 
     // Cut in stage 7.5 (spec 016): the Wax-Catcher doubled wax per 50 honey.
@@ -269,20 +273,24 @@ public class BeekeeperEngineTests
     // }
 
     [Fact]
-    public void BuyingTheWaxCatcherMidGame_OnlyChangesLaterWax()
+    public void BuyingTheWaxCatcherMidGame_RaisesTheWaxCap_NotTheRate()
     {
-        var e = Make(state: new BeekeeperState { Bees = 1000m, Beebits = 150m, ShopRevealed = true });
+        // Bee, 2026-11-12: the Wax-Catcher adds wax room (it doubled the wax rate before).
+        var e = Make(state: new BeekeeperState { Bees = 1000m, Beebits = 150m, ShopRevealed = true, HoneyRevealed = true });
         e.Advance(10m);                      // 1.05 wax at the normal rate
         Assert.Equal(1.05m, e.State.Wax);
+        Assert.Equal(20m, e.WaxStorage);
         Assert.True(e.BuyWaxCatcher().Done);
-        e.Advance(10m);                      // 2.1 more (doubled)
-        Assert.Equal(3.15m, e.State.Wax);
+        Assert.Equal(30m, e.State.Beebits);  // it costs 120
+        Assert.Equal(40m, e.WaxStorage);     // +20 wax room
+        e.Advance(10m);                      // 1.05 more, the same rate
+        Assert.Equal(2.1m, e.State.Wax);
     }
 
     [Fact]
     public void FirstWax_IsAnnouncedOnce_AtOneWholeWax()
     {
-        var e = Make();                                  // the drip alone: 1 wax in 200 seconds
+        var e = Make(state: new BeekeeperState { HoneyRevealed = true });   // the drip alone: 1 wax in 200 seconds
         Assert.False(Has(e.Advance(199m).Events, BeekeeperEvents.FirstWax));
         Assert.False(e.State.WaxRevealed);
         Assert.True(Has(e.Advance(1m).Events, BeekeeperEvents.FirstWax));
@@ -293,7 +301,7 @@ public class BeekeeperEngineTests
     [Fact]
     public void Wax_StopsAtTheWaxCap_AndNothingIsSaid()
     {
-        var e = Make(state: new BeekeeperState { Bees = 1000m, Wax = 19.99m });   // cap 20
+        var e = Make(state: new BeekeeperState { Bees = 1000m, Wax = 19.99m, HoneyRevealed = true });   // cap 20
         Assert.Equal(20m, e.WaxStorage);
         var first = e.Advance(1m);
         Assert.Equal(20m, e.State.Wax);
@@ -323,12 +331,13 @@ public class BeekeeperEngineTests
     // ============================================================ the bear
 
     [Fact]
-    public void SellAll_FortySevenHoney_GivesFourBeebitsAndKeepsSeven()
+    public void SellAll_FortySevenHoney_GivesTwentyBeebitsAndKeepsSeven()
     {
         var e = Make(state: new BeekeeperState { Honey = 47m });
         var r = e.SellAll();
         Assert.True(r.Done);
-        Assert.Equal(4m, e.State.Beebits);
+        Assert.Equal(20m, e.State.Beebits);   // stage 10: 4 bundles of 10 honey for 5 Beebits (was 1 herb each)
+        Assert.Equal(0m, e.State.Herbs);
         Assert.Equal(7m, e.State.Honey);
         Assert.Equal(1, e.State.Trades);
     }
@@ -342,14 +351,16 @@ public class BeekeeperEngineTests
     }
 
     [Fact]
-    public void SellTen_GivesOneBeebit_AndCountsOneTrade()
+    public void SellTen_GivesFiveBeebits_AndCountsOneTrade()
     {
         var e = Make(state: new BeekeeperState { Honey = 25m });
         Assert.True(e.SellTen().Done);
         Assert.Equal(15m, e.State.Honey);
-        Assert.Equal(1m, e.State.Beebits);
+        Assert.Equal(5m, e.State.Beebits);    // stage 10 (was 1 herb)
+        Assert.Equal(0m, e.State.Herbs);
         Assert.Equal(1, e.State.Trades);
         Assert.True(e.State.BeebitsRevealed);
+        Assert.False(e.State.HerbsRevealed);
     }
 
     [Theory]
@@ -366,11 +377,13 @@ public class BeekeeperEngineTests
     }
 
     [Fact]
-    public void Bear_AppearsAtTenHoney_AndStays()
+    public void Bear_AppearsAtOneHundredBeesCaughtByHand_AndStays()
     {
-        var e = Make(state: BeekeeperTestHives.Started(50)); // 10 honey per second
-        Assert.False(e.State.BearRevealed);
-        var r = e.Advance(1m);
+        // Bee, 2026-11-11: the bear comes at 100 successful clicks, not at 10 honey.
+        var e = Make(state: new BeekeeperState { BeesCaught = 98, ToolLevel = 1, HoneyRevealed = true, Honey = 500m });   // gloves: 2 a click
+        e.Advance(1m);
+        Assert.False(e.State.BearRevealed);          // plenty of honey, but not enough bees caught
+        var r = e.Catch();                           // 100 caught
         Assert.True(e.State.BearRevealed);
         Assert.True(Has(r.Events, BeekeeperEvents.BearArrives));
         e.SellAll();
@@ -388,33 +401,78 @@ public class BeekeeperEngineTests
     // ============================================================ the shop
 
     [Fact]
-    public void Shop_AppearsAtFifteenBeebits_AndStays()
+    public void Shop_AppearsWithTheFirstCombBuilt_AndStays()
     {
+        // Bee, 2026-11-11: the first comb built opens the Shop; Beebits alone never do.
+        var c = Make(state: new BeekeeperState { Beebits = 500m, Bees = 300m, Wax = 10m, HoneyRevealed = true });
+        c.Advance(1m);
+        Assert.False(c.State.ShopRevealed);
+        var built = c.BuildComb();
+        Assert.True(built.Done);
+        Assert.True(c.State.ShopRevealed);
+        Assert.True(Has(built.Events, BeekeeperEvents.ShopOpened));
+        Assert.True(c.CanBuyWaxCatcher);
+        c.State.Beebits = 0m;
+        c.Advance(1m);
+        Assert.True(c.State.ShopRevealed);
+    }
+
+    // Cut (Bee, 2026-11-11): the first Beebits opened the Shop.
+    // [Fact]
+    // public void Shop_AppearsWithTheFirstBeebits_AndStays()
+    // {
+    //     var e = Make(state: new BeekeeperState { Honey = 150m });
+    //     e.SellAll();                          // herbs, no Beebits
+    //     Assert.False(e.State.ShopRevealed);
+    //     e.State.HippiesRevealed = true;
+    //     e.State.RepellentCandles = 1m;
+    //     e.TradeTenCandles();                  // 10 Beebits
+    //     Assert.True(e.State.ShopRevealed);
+    //     e.State.Beebits = 0m;                 // spent
+    //     e.Advance(1m);
+    //     Assert.True(e.State.ShopRevealed);
+    // }
+
+    [Fact]
+    public void Beebits_NoLongerOpenTheShop()
+    {
+        // Bee, 2026-11-11: Beebits come from the Hippies (herbal candles), not the bear.
         var e = Make(state: new BeekeeperState { Honey = 150m });
-        e.SellAll();                          // 15 Beebits
-        Assert.True(e.State.ShopRevealed);
-        e.BuyNextTool();                      // spend them
-        Assert.True(e.State.ShopRevealed);
+        e.SellAll();                          // herbs, no Beebits
+        Assert.False(e.State.ShopRevealed);
+        e.State.HippiesRevealed = true;
+        e.State.RepellentCandles = 1m;
+        e.TradeTenCandles();                  // 10 Beebits
+        Assert.False(e.State.ShopRevealed);   // Bee, 2026-11-11: the Shop waits for the first comb
     }
 
     [Fact]
-    public void Tools_AreBoughtInOrder_GlovesNetVacuum()
+    public void Tools_AreBoughtInOrder_NetVacuum_AfterTheGlovesAreFound()
     {
-        var e = Make(state: new BeekeeperState { Beebits = 80m, ShopRevealed = true });
-        Assert.Equal("gloves", e.NextTool!.Id);
-        Assert.True(e.BuyNextTool().Done);     // Gloves 15 -> 65 left
-        Assert.Equal(1, e.State.ToolLevel);
-        Assert.Equal(65m, e.State.Beebits);
-        Assert.False(e.BuyNextTool().Done);    // Net costs 75
-        Assert.Equal(1, e.State.ToolLevel);
+        // Bee, 2026-11-11: the gloves are found in a story card, so buying starts at level 1.
+        var e = Make(state: new BeekeeperState { Beebits = 85m, ShopRevealed = true, ToolLevel = 1 });
+        Assert.Equal("net", e.NextTool!.Id);
+        Assert.True(e.BuyNextTool().Done);     // Net 80 (Bee, 2026-11-12) -> 5 left
+        Assert.Equal(2, e.State.ToolLevel);
+        Assert.Equal(5m, e.State.Beebits);
+        Assert.False(e.BuyNextTool().Done);    // Vacuum costs 400
+        Assert.Equal(2, e.State.ToolLevel);
 
         e.State.Beebits = 1000m;
-        Assert.True(e.BuyNextTool().Done);     // Net
         Assert.True(e.BuyNextTool().Done);     // Vacuum
         Assert.Equal(3, e.State.ToolLevel);
         Assert.Equal("lure", e.NextTool!.Id);   // stage 3 tools come after the Vacuum
-        Assert.False(e.BuyNextTool().Done);      // the Bee Lure costs 1,000
-        Assert.Equal(1000m - 75m - 250m, e.State.Beebits);
+        Assert.False(e.BuyNextTool().Done);      // the Bee Lure costs 3,000
+        Assert.Equal(1000m - 400m, e.State.Beebits);
+    }
+
+    [Fact]
+    public void NoToolCanBeBought_WithoutTheGloves()
+    {
+        var e = Make(state: new BeekeeperState { Beebits = 100_000m, ShopRevealed = true, ToolLevel = 0 });
+        Assert.False(e.CanBuyNextTool);
+        Assert.False(e.BuyNextTool().Done);
+        Assert.Equal(0, e.State.ToolLevel);
     }
 
     [Fact]
@@ -432,9 +490,9 @@ public class BeekeeperEngineTests
         Assert.True(e.BuyWaxCatcher().Done);   // before any tool
         Assert.True(e.State.HasWaxCatcher);
         Assert.Equal(0, e.State.ToolLevel);
-        Assert.Equal(250m, e.State.Beebits);
+        Assert.Equal(280m, e.State.Beebits);   // the Wax-Catcher costs 120 (Bee, 2026-11-12)
         Assert.False(e.BuyWaxCatcher().Done);
-        Assert.Equal(250m, e.State.Beebits);
+        Assert.Equal(280m, e.State.Beebits);
     }
 
     // ============================================================ combs
@@ -456,8 +514,8 @@ public class BeekeeperEngineTests
     [Fact]
     public void CombPrices_CountCombsBought_NotTheStarter()
     {
-        var wax = new[] { 10m, 12m, 15m, 19m, 24m, 30m, 38m };
-        var bees = new[] { 20m, 28m, 39m, 54m, 76m, 107m, 150m };
+        var wax = new[] { 5m, 6m, 7m, 9m, 12m, 15m, 19m };   // Bee, 2026-11-11: base 5 (was 10)
+        var bees = new[] { 250m, 350m, 490m, 686m, 960m, 1344m, 1882m };   // Bee, 2026-11-11: starts at 250 (was 20)
         var e = Make();
         for (int n = 0; n < wax.Length; n++)
         {
@@ -473,8 +531,8 @@ public class BeekeeperEngineTests
         var e = Make();
         Assert.Equal(1, e.State.Combs);
         Assert.Equal(0m, e.State.Bees);
-        Assert.Equal(20m, e.CombBeeCost);
-        Assert.Equal(10m, e.CombCost);
+        Assert.Equal(250m, e.CombBeeCost);
+        Assert.Equal(5m, e.CombCost);
         Assert.Equal(200m, e.HoneyStorage);
         Assert.Equal(20m, e.WaxStorage);
         Assert.Equal(0m, e.HoneyPerSecondNow);            // no honey before the first bee
@@ -497,17 +555,17 @@ public class BeekeeperEngineTests
     [Fact]
     public void BuildingAComb_TakesBeesAndWax_AndGrowsBothCaps()
     {
-        var e = Make(state: new BeekeeperState { HoneyRevealed = true, Bees = 25m, Wax = 12m });
+        var e = Make(state: new BeekeeperState { HoneyRevealed = true, Bees = 255m, Wax = 12m });
         var r = e.BuildComb();
         Assert.True(r.Done);
-        Assert.Equal(5m, e.State.Bees);                   // the 20 bees moved in
-        Assert.Equal(2m, e.State.Wax);
+        Assert.Equal(5m, e.State.Bees);                   // the 250 bees moved in
+        Assert.Equal(7m, e.State.Wax);
         Assert.Equal(2, e.State.Combs);
         Assert.Equal(500m, e.HoneyStorage);               // 200 + 300
         Assert.Equal(22m, e.WaxStorage);                  // 20 + 2
-        Assert.Equal(28m, e.CombBeeCost);
-        Assert.Equal(12m, e.CombCost);
-        Assert.Contains(r.Events, ev => ev.Key == BeekeeperEvents.CombBuilt && ev.Value == 20m);
+        Assert.Equal(350m, e.CombBeeCost);
+        Assert.Equal(6m, e.CombCost);
+        Assert.Contains(r.Events, ev => ev.Key == BeekeeperEvents.CombBuilt && ev.Value == 250m);
         Assert.Equal(0.4m, e.HoneyPerSecondNow);          // two combs
     }
 
@@ -541,7 +599,7 @@ public class BeekeeperEngineTests
     [Fact]
     public void CombsPanel_AppearsAtFiveWax_AndStays()
     {
-        var e = Make(state: new BeekeeperState { Wax = 4.999m, Bees = 20m, WaxRevealed = true });
+        var e = Make(state: new BeekeeperState { Wax = 4.999m, Bees = 250m, WaxRevealed = true, HoneyRevealed = true });
         Assert.False(e.State.CombsRevealed);
         var r = e.Advance(1m);                    // the drip and the bees take it past 5
         Assert.True(e.State.CombsRevealed);
@@ -629,7 +687,7 @@ public class BeekeeperEngineTests
         var empty = Make();
         var none = empty.AdvanceAway(3600m);
         Assert.Empty(none.WelcomeBack);
-        Assert.Equal(18m, empty.State.Wax);       // the drip still counted: 0.005 × 3,600
+        Assert.Equal(0m, empty.State.Wax);        // no first bee yet, so no wax drip either
 
         var full = Make(state: new BeekeeperState { HoneyRevealed = true, Combs = 5, Honey = 1400m });
         var r = full.AdvanceAway(3600m);
@@ -639,16 +697,17 @@ public class BeekeeperEngineTests
     [Fact]
     public void DebugGrant_AddsWhatItSays_AndRevealsTheCardsItUnlocks()
     {
-        var e = Make();
-        var events = e.DebugGrant(100m, 100m, 100m);
+        var e = Make(state: new BeekeeperState());   // an empty hive (a new game starts with 75 Beebits)
+        var events = e.DebugGrant(250m, 100m, 100m);   // 250 bees: the first comb's price
 
-        Assert.Equal(100m, e.State.Bees);
+        Assert.Equal(250m, e.State.Bees);
         Assert.Equal(100m, e.State.Wax);          // +wax may go over the cap, like +honey
         Assert.Equal(100m, e.State.Beebits);
         Assert.True(e.State.HoneyRevealed && e.State.WaxRevealed && e.State.BeebitsRevealed);
-        Assert.True(e.State.ShopRevealed);    // 100 Beebits ≥ 15
+        // Bee, 2026-11-11: the Shop waits for the first comb built, however many Beebits (was: open at 15).
+        Assert.False(e.State.ShopRevealed);
         Assert.True(e.State.CombsRevealed);   // 100 wax ≥ 5
-        Assert.True(Has(events, BeekeeperEvents.ShopOpened));
+        Assert.False(Has(events, BeekeeperEvents.ShopOpened));
         Assert.True(e.CanBuildComb);
     }
 
@@ -696,7 +755,25 @@ public class BeekeeperEngineTests
         Assert.Equal(0m, e.State.Bees);
         Assert.Equal(1, e.State.Combs);           // the starter comb (stage 7.5)
         Assert.Equal(0, e.State.ToolLevel);
-        Assert.False(e.State.ShopRevealed);
+        Assert.Equal(0m, e.State.Beebits);        // a new game starts with no Beebits (Bee, 2026-11-12; was 75)...
+        Assert.False(e.State.ShopRevealed);       // ...and no Shop until the first comb (Bee, 2026-11-11; was open at once)
+        Assert.False(e.State.BeebitsRevealed);    // the Beebits row waits for the first trade
         Assert.Equal("Buster", e.State.BearName);
+    }
+
+    [Fact]
+    public void ANewGame_StartsWithNoBeebits_AndTheFirstTradeShowsTheRow()
+    {
+        // Bee, 2026-11-12: a new game starts with 0 Beebits (was 75, one Wax-Catcher at once).
+        var e = Make();
+        Assert.Equal(0m, e.State.Beebits);
+        Assert.False(e.State.BeebitsRevealed);
+        e.DebugAddCombs(1);
+        Assert.True(e.State.ShopRevealed);    // the Shop still opens with the first comb
+        Assert.False(e.CanBuyWaxCatcher);     // nothing to pay with yet
+        e.State.Honey = 100m;
+        Assert.True(e.SellAll().Done);        // the first trade
+        Assert.True(e.State.BeebitsRevealed);
+        Assert.Equal(50m, e.State.Beebits);
     }
 }

@@ -61,11 +61,12 @@ Written 2026-11-06 from Leah's decisions. Inspired by idle games like Kittens Ga
 7. **Reputations:** Bears, Hippies, Hummingbirds, Badgers, each with their own wants.
 8. **Seasons, as a bloom calendar:** instead of four generic seasons, different flowers bloom in turn (crocus, clover, linden, goldenrod), each rewarding different roles and honey, ending in a winter cluster. Chosen to feel like beekeeping, not like Kittens.
    - **Plan to try (Leah, 2026-11-07: "we'll try your recs"):** **one bloom per real day**, counting time away; crocus, clover, linden, goldenrod, then a short, gentle winter (half a day). A "year" is about 4½ days, so a 3-week run sees each bloom 4 or 5 times. The reason to come back tomorrow is "the linden is in bloom". Each bloom favours one specialty and gives its own named honey; winter slows honey a little, nothing is lost and no bee flies off. (Replaces the "maybe every 15 minutes" idea.)
+   - **Settled for build stage 9 (Bee, 2026-11-11):** days in game time from the first plant; each bloom doubles its specialty; **named honey is dropped for now.** See "Update: The bloom calendar".
 9. **Swarming:** the reset with a bonus, and the long-term goal. **A swarm is a full wipe** (Leah, 2026-11-07): starting over means starting over. What the player keeps is **production bonuses**. So nothing built before needs to plan what carries over.
 10. **Other platforms:** Mac, iOS, Android once Windows is playable. Mobile text must stay free of betting words.
 
 ## Build roadmap (planning session, 2026-11-07)
-Built so far (build stages 1–7; 6 and 7 are in the table below): catching and tools, honey, wax, combs, the bear, the Shop; The Workbench, candles, Hippies, sage, single wasps; the Smoker, the slice; the Garden, foragers, guards, pollen, bee bread, the wooden hive; the queen and the pantry, the slice cap, the trade agreement (its auto-sale is cut in stage 7.5). Before stage 5, by rough arithmetic, the game held about 3–5 hours of active play, nearly all on day 1. The aim: **week 1** colony and garden, **week 2** meadow and automation, **week 3** seasons and growth levelling off, then the swarm. **Pacing rule: long-term progress is gated by real time (the queen, plant growth, seasons), not clicks.** Rapid clicking always pays (Leah); the slice cap only stops it snowballing.
+Built so far (build stages 1–8; 6 to 8 are in the table below): catching and tools, honey, wax, combs, the bear, the Shop; The Workbench, candles, Hippies, sage, single wasps; the Smoker, the slice; the Garden, foragers, guards, pollen, bee bread, the wooden hive; the queen and the pantry, the slice cap, the trade agreement (its auto-sale is cut in stage 7.5). Before stage 5, by rough arithmetic, the game held about 3–5 hours of active play, nearly all on day 1. The aim: **week 1** colony and garden, **week 2** meadow and automation, **week 3** seasons and growth levelling off, then the swarm. **Pacing rule: long-term progress is gated by real time (the queen, plant growth, seasons), not clicks.** Rapid clicking always pays (Leah); the slice cap only stops it snowballing.
 
 | Build stage | Theme | New systems |
 |---|---|---|
@@ -73,9 +74,10 @@ Built so far (build stages 1–7; 6 and 7 are in the table below): catching and 
 | **6. Specialties and the wasp emissary** (spec: `windows/014-beekeeper-specialties/`) — **BUILT** (`2d63047`) | Plants give the hive a job; the wasps' story ends | Specialties replace the forager and guard counts (foraging: steady pollen; guarding: "the hive feels safe", +honey). The Hive card in groups (bees, the hive, garden, crafts, trade goods). Raids take only honey. The emissary after 5 bribes in total: raids stop, the wasps trade paper for honey, repellent candles retire. No Stress Mode stops applying to Beekeeper. Old saves: counts turn into specialties. |
 | **7. More seeds, the poplar and propolis** (spec: `windows/015-beekeeper-seeds/`) — **BUILT** (`8d36f82`) | Discovery keeps going | Named seeds; two garden beds (a third from the Shop); each plant its own grow time. The willow (1 h, nursing: the queen lays faster), the poplar (6 h, resin: propolis; its seed from the wasps), clover (12 h, more foraging). The bee-boost candle (live-only) and the sage-propolis candle (burns while away). Paper buys the Beekeeper's Notebook (the Bees card returns) and is part of new Shop prices; the Propolis Seal (+storage). |
 | **7.5. Combs, bees as currency** (spec: `windows/016-beekeeper-combs/`) — **BUILT** (2026-11-09) | Bees pay for combs; combs make the honey | One starter comb. Each comb makes honey at a flat rate; wax comes from a tiny drip plus free bees. A comb costs bees and wax, and the bees move in. Honey and wax each have a cap, and the wax cap is small on purpose, so prices above it are walls. Repeatable capacity upgrades; Technologies boost both caps. The bear's trade agreement becomes a better selling rate at 25 trades (auto-sale commented out). Save version 8; older saves start a new game. |
-| **8. Buying the meadow and the honey house** *(reworked, Bee, 2026-11-09)* | Bigger places you buy | **The meadow** is bought, for tons of bees, instead of the hive moving there. It works like **one giant comb**: the bees paid move in, there is still no bee limit, and it makes honey and raises both caps on a much larger scale. It takes bees out of the free count, so they stop making wax. **The honey house** is bought and holds tons of honey. **Later upgrades, priced with paper, automate selling, but it makes bottles of honey and the bottles are what gets sold** (not the auto-sale that stage 7.5 cuts; jar labels were already planned as a use of paper). The wooden hive and the queen stay. Meadow plants. Batch comb building. |
-| **9. The bloom calendar** | A reason to come back tomorrow | One bloom per real day, counting time away: crocus, clover, linden, goldenrod, a half-day winter. Each bloom favours a specialty and gives a named honey. |
-| **10. New buyers** | Relationships | Hummingbirds and Badgers, each wanting a named honey or a craft and giving something unique; slow standing orders; the road to the orchard (whether the orchard is bought like the meadow is still open). |
+| **8. Seeds, wood and the meadow** (spec: `windows/017-beekeeper-meadow/`) — **BUILT** (`1aafa93`) *(reworked, Bee, 2026-11-09; seeds and the meadow's price reworked 2026-11-11, see "Update: Seeds, plants and the meadow"; the honey house moves to a later stage)* | Bigger places you buy | **First:** random Hippie seeds (20% a trade, paced by progress), instant growth, many of each plant with a tiny bonus each, the carpenter bee and wood, and the Bees tab with bee facts. **The meadow** is bought with 50 wildflowers and 50 clover *(was: for tons of bees)*, instead of the hive moving there. It works like **one giant comb**: the bees paid move in, there is still no bee limit, and it makes honey and raises both caps on a much larger scale. It takes bees out of the free count, so they stop making wax. **The honey house** is bought and holds tons of honey. **Later upgrades, priced with paper, automate selling, but it makes bottles of honey and the bottles are what gets sold** (not the auto-sale that stage 7.5 cuts; jar labels were already planned as a use of paper). The wooden hive and the queen stay. Meadow plants. Batch comb building. |
+| **9. The bloom calendar** (spec: `windows/018-beekeeper-blooms/`) — **BUILT** (2026-11-11) | A reason to come back tomorrow | One bloom per game-time day (live plus away), from the first plant: crocus, clover, linden, goldenrod, a half-day winter. Each bloom makes one specialty work twice as hard; winter slows honey a little. *(Named honey dropped for now, Bee, 2026-11-11.)* |
+| **10. The core trade loops** (spec: `windows/019-beekeeper-trade/`) — **BUILT** (2026-11-12) | Each trader has one job | The Bear buys honey for Beebits again, the only Beebit source. The game starts with 3 clay jars and an opening story card. Honey + a jar makes potted honey (Hive card), which only the Bear buys, at a better rate. The beeswax candle returns; the Hippies trade beeswax candles for clay jars. Herbs come only from the leafcutter bee and leave the Shop. See "Update: The core trade loops". |
+| **10.5. New buyers** *(was stage 10, moved by Bee, 2026-11-12)* | Relationships | Hummingbirds and Badgers, each wanting a craft (named honey was dropped from stage 9; it may come back here) and giving something unique; slow standing orders; the road to the orchard (whether the orchard is bought like the meadow is still open). |
 | **11. The swarm** | The reset | A full wipe that keeps production bonuses. Specced once stages 6–10 show where growth levels off. |
 
 Gaps these stages answer: time away barely grew anything (5, built); content ran out after the wooden hive (6–10); resources with no sink, such as pollen and bee bread after the wooden hive (5), meaningless bee counts (6), Beebits after the Whistle and sage (7–8); the slice compounding without limit (5); storage that can't keep up with production (7.5, capacity upgrades; 8); walls with nothing past them (7.5 lists them; 8); no long timers (7, 9); no automation (8); a crowded Hive card (6).
@@ -90,6 +92,7 @@ Gaps these stages answer: time away barely grew anything (5, built); content ran
 - *(Replaced from the meadow onward, Bee, 2026-11-09: the meadow and the honey house are bought.)* **One hive, by different names** (Leah, 2026-11-07): the ladder moves and renames the one hive; never a count of hives.
 - **A swarm is a full wipe with production bonuses** (Leah, 2026-11-07).
 - **Seasons: try one bloom per real day** (Leah, 2026-11-07), counting time away, with a half-day winter.
+- **The bloom calendar** (Bee, 2026-11-11): days count in game time from the first plant; crocus favours nursing, clover foraging, linden guarding, goldenrod resin, each at twice the strength; named honey is dropped for now.
 - **Rapid clicking always pays** (Leah, 2026-11-07); the slice cap stays, so clicking can't snowball.
 - **Raids take only honey** (Leah, 2026-11-07): never bees, from stage 6 on.
 - **Repellent candles retire after the emissary** (Leah, 2026-11-07): hidden, with their stock kept in the save.
@@ -104,6 +107,7 @@ Gaps these stages answer: time away barely grew anything (5, built); content ran
 - **Comment out, don't delete** (Leah, 2026-11-07): cut features (like the Bees card) should be easy to bring back.
 - **Live-only boosts are intended** (Leah, 2026-11-07): the Smoker's calm and later boost candles reward live play; "same live and away" applies to growth, not to boosts.
 - **`decimal` is big enough** (2026-11-07): about 7.9 × 10²⁸, far more than a database BIGINT; with the slice cap the bee count can't run away.
+- **Make buttons are earned** (Bee, 2026-11-11): a new batch button (Make 10, later Make 100) comes from an upgrade, not from the start. Bigger batches come once storage allows them. This is the pattern for adding make buttons from now on; the batch buttons already built (herbal candles, bee bread, the wasps' trade) stay as they are.
 - **Build the systems first, tune later** (Leah, 2026-11-07): each stage adds its systems with placeholder numbers kept in the config; fine tuning comes once meadows and the rest are built.
 - Clicking stays "catch bees" (the game's premise) and stays relevant through scaling, the Smoker and special bees.
 - Hive roles become bee types attracted by flowers; guards are a permanent upgrade (Leah, 2026-11-07). *(Now specialties; see above.)*
@@ -125,9 +129,14 @@ Gaps these stages answer: time away barely grew anything (5, built); content ran
 10. Upgrades: the full list, each upgrade's cost, and which upgrades unlock which (work in progress; the first build of them uses placeholders).
 11. Candles: settled for stage 7 (bee-boost: wax + propolis; sage-propolis: wax + sage + propolis; propolis comes from the poplar's resin specialty). Open: their prices and boosts.
 12. Wasp emissary: settled that it comes after 5 bribes in total. Settled: the wasps trade paper for honey (placeholder 50 honey each). Settled (stage 7): paper buys the Notebook and is part of new Shop prices; the wasps give the poplar seed. Open: labels for jarred honey (stage 8) and anything more their reputation gives.
-13. The meadow (stage 8): its price; how much honey and room it gives; whether it also speeds up the queen (the old stage 8 raised laying); whether there can be more than one.
+13. The meadow (stage 8): ~~its price~~ settled, 50 wildflowers and 50 clover (Bee, 2026-11-11); how much honey and room it gives; whether it also speeds up the queen (the old stage 8 raised laying); whether there can be more than one.
 14. The honey house (stage 8): its price; how bottling works; whether bee bread and candles can still be automated (the old plan; Bee named only selling).
 15. Stage 7.5's prices: which old Beebit and wax prices change. The list is in `windows/016-beekeeper-combs/spec.md`, "Prices to look at again".
+16. Seeds and plants (stage 8, Bee, 2026-11-11): ~~when each seed joins the roll, the poplar, garden beds, each plant's tiny bonus~~ settled as placeholders (see "Update: Seeds, plants and the meadow", item 8). ~~How a specialty works with many copies~~ Settled: the first plant gives the specialty, each one after it only the tiny bonus.
+17. The carpenter bee and wood (stage 8): ~~which plant summons it~~ settled, the first willow; how fast it collects wood, and the building upgrades wood pays for. Wood is for further expansions, not paper (Bee, 2026-11-11). Open: which expansions, smaller ones first, and whether the honey house is built with wood later on.
+
+18. The bloom calendar (stage 9): the favour strength (placeholder ×2), winter's slowdown (placeholder ×0.75 honey), whether named honey comes back with stage 10.5's buyers, and whether crocus, linden and goldenrod become plants you can grow.
+19. The trade loops (stage 10): potted honey's price, candles per jar, the herb rate, and whether the Shop's Beebit prices need retuning now that only the Bear pays Beebits.
 
 ## Update: Combs, bees as currency (planned for build stage 7.5, 2026-11-09)
 Bee's design notes (earlier sections call Bee "Leah"). **Built (2026-11-09, `windows/016-beekeeper-combs/`): the game follows these rules now.**
@@ -156,3 +165,62 @@ Bee, 2026-11-09. Instead of the hive moving to the meadow, the player eventually
 - **Confirmed: the meadow works like one giant comb.** The bees paid move in, there is still no bee limit, and it makes honey and raises both caps like a comb, on a much larger scale.
 - **Confirmed: the honey house holds tons of honey, and later upgrades, priced with paper, automate selling, but it makes bottles of honey to sell.**
 - Details are in build stage 8 and "Still open".
+- *(Partly replaced, Bee, 2026-11-11: the meadow is bought with plants, not bees; see the next section.)*
+
+## Update: Seeds, plants and the meadow (Bee, 2026-11-11)
+Bee's design notes for stage 8. **Built (`1aafa93`).** Every number below is a placeholder.
+
+*Replaces:* the Hippies giving each seed once, on a set trade (5, 40, 200, 400); one plant of each kind; grow times (10 min to 12 h); the "growth formula" idea for instant sprouting; buying the meadow with bees.
+
+1. **The Hippies give seeds at random.** Each Hippie trade has a **20% chance** to give a seed. When the roll misses, the trade works as it does today. Every Hippie seed comes through this roll, the willow and clover included.
+2. **Seeds are paced by progress.** Each seed type joins the roll at its own point in the game, so new seeds keep arriving over time (the points are in item 8).
+3. **Plants grow as soon as they're planted.** No waiting after planting (Bee: the wait "introduces weird complexity"). The grow times are commented out, and the instant-sprout formula is no longer needed. Pacing comes from how often seeds drop.
+4. **You can have many of each plant.** **The first plant of a kind gives its specialty** (at today's strength); **each one after it adds only a tiny production bonus** to something else, such as wax, honey or paper (Bee, 2026-11-11). Copies never stack the specialty, so 50 brambles don't multiply honey 50 times.
+5. **The meadow is bought with plants:** **50 wildflowers and 50 clover** (Bee, 2026-11-11: small flowering plants only, so not the bramble, the willow or the poplar). Owning the meadow upgrades the hive. It still works like one giant comb (see "Long-term direction").
+6. **The carpenter bee** is summoned once **the first willow** has been planted (Bee, 2026-11-11). It collects **wood**, and wood pays for **further expansions** (building upgrades). *(Wood into paper was tried and scrapped, Bee, 2026-11-11: paper stays the wasps' trade.)* Which expansions come first is still being talked through; the honey house feels too big to be the first. Wood uses so far (Bee, 2026-11-11):
+   - **Wooden frames** (liked): a one-time upgrade that cuts **the wax cost of new combs** in half (combs only, not candles; Bee, 2026-11-11). Later stages add other kinds of frames that cut it further.
+   - **The bee hotel** (liked): brings **rare bees** who now and then bring back **rare resources**. Later upgrades make them bring them more often. Its bees go in the Bees tab. *(Open: which bees, which resources.)*
+   - **Wooden candle molds** (yes, Bee, 2026-11-11): a one-time upgrade; each candle craft makes 2 candles (placeholder).
+   - **The dipping rack** (yes, Bee, 2026-11-11): a one-time upgrade; every candle costs **half the wax**. *(Changed the same day: it was going to add a Make 10 button.)*
+   - **Honey supers** (yes, Bee, 2026-11-11): repeatable wooden boxes stacked on the hive, each raising the honey cap. "Super" is the real beekeeping name. Stage 7.5 already built the Honey Super, bought with Beebits; **from stage 8 it costs wood, not Beebits** (Bee, 2026-11-11). The Wax Tray stays on Beebits.
+7. **The Bees tab** lists every summoned bee, what it does in the game, and a short real fact about that bee. The fact is picked from a list of bee facts to be added later.
+8. **Placeholders** (accepted by Bee, 2026-11-11):
+   - Each seed joins the Hippie roll at today's trade points: wildflowers from the first trade, bramble from trade 40, the willow from 200, clover from 400. A successful roll gives any unlocked seed with an equal chance.
+   - The poplar stays the wasps' gift: from their 20th trade, each wasp trade also has a 20% chance to give one.
+   - Garden beds and the Third Bed upgrade are commented out, since nothing waits in a bed anymore.
+   - Each extra plant adds +1%: wildflowers and bramble to honey, clover to wax, the willow to wood, the poplar to propolis.
+   - The carpenter bee collects 1 wood a minute.
+
+## Update: The bloom calendar (Bee, 2026-11-11)
+Bee's decisions for build stage 9. **Built 2026-11-11** (spec: `windows/018-beekeeper-blooms/`). Every number below is a placeholder.
+
+*Replaces:* blooms that each give a named honey; "one bloom per real day" meaning calendar days.
+
+1. **Game-time days.** A day is 24 hours of live play plus time away (within the 3-day cap), counted from when the calendar starts. Crocus, clover, linden and goldenrod last 24 hours each, then a 12-hour winter, then crocus again. One "year" is 4½ days.
+2. **The calendar starts with the first plant.** Nothing about blooms shows before it.
+3. **Each bloom favours one specialty, from real beekeeping**, and it works **twice as hard**: crocus, nursing (spring brood); clover, foraging; linden, guarding (the big summer honey flow); goldenrod, resin (autumn propolis). A multiplier's bonus part doubles (+25% → +50%); a rate doubles (6 pollen → 12). Plant bonuses don't double. A bloom without its plant does nothing.
+4. **Winter** makes honey ×0.75. Nothing else slows, nothing is lost and no bee leaves.
+5. **Named honey is dropped for now.** Stage 10's buyers need another want, or it comes back with them.
+
+## Update: The core trade loops (Bee, 2026-11-12)
+Bee's design notes from a thinking session. **Built in stage 10 (2026-11-12, `windows/019-beekeeper-trade/`).** Every number below is a placeholder.
+
+*Replaces (as built on 2026-11-11):* the Bear paying 1 herb a trade; the Hippies buying herbal candles for Beebits; herbs in Shop prices. Herbs are now an occasional gift, used only for buff candles. *(Sage was already gone: herbs replaced it on 2026-11-11.)*
+
+1. **The Bear is the constant early trade: honey for Beebits.** It never stops being the honey buyer. The 25-trade agreement stays.
+2. **The game starts with clay jars.** The opening story card: "You have just inherited your grandmother's farmhouse. In the garden, you find a skep and a few clay jars. It seems a little quiet. What will you do?" The skep is already the starting hive; the new part is **3 clay jars** in hand from the start.
+3. **Potted honey:** honey + 1 clay jar crafts 1 potted honey. The jar is used up.
+4. **Potted honey sells only to the Bear**, at a higher Beebit rate than plain honey. No other buyer takes it. The Bear's card shows the potted-honey sale once the first potted honey is crafted. *(Dropped the same day: a Bear story card asking for potted honey, which blocked a trade; it isn't needed when the game starts with jars.)*
+5. **The Hippies:** they buy beeswax candles and sell **artisan clay pots**, the way to get more jars after the starting ones.
+6. *(Dropped, Bee, 2026-11-12: herbs only come from the leafcutter bee; see 7.)* **Herbs every 5th Hippie trade:** each 5th trade also gives one herb, used to craft herb candles (buffs). The 20% seed roll on every Hippie trade stays as it is.
+7. **Settled in stage 10 planning (Bee, 2026-11-12):**
+   - **Stage 10 is the trade loops only.** The new buyers move to stage 10.5.
+   - **Candles for pots only:** the Hippies take beeswax candles and give clay jars; they never pay Beebits. **The Bear is the only Beebit source** (plus the 75 a new game starts with). The beeswax candle comes back for them; herbal candles are only for lighting.
+   - **Herbs leave the Shop's prices.** They're for buff candles.
+   - **Herbs come only from the leafcutter bee** (Bee: "an interesting boost for later"). *(Dropped the same day: an herb every 5th Hippie trade.)* So herbal candles and their buffs, and Stronger Candles, arrive with the bee hotel.
+   - **Potting happens on the Hive card**, from the first honey.
+8. **Placeholders** (in the stage 10 spec): 10 honey + 1 jar per potted honey; plain honey 5 Beebits per 10 (8 honey under the agreement); potted honey 20 Beebits (was 15, Bee 2026-11-12); the beeswax candle 2 wax; 3 candles per jar; the leafcutter's 2 herbs a gift (unchanged).
+9. **Later (Bee, 2026-11-12, not in stage 10): sage as Smoker fuel.** Some real beekeepers burn dried herbs like sage in their smokers. Sage could become fuel that makes the Smoker's boost stronger or last longer, a use for sage beyond the candles. More sage could come from bee hotel upgrades.
+10. **Still open:**
+   - Whether "herbs" go back to being called sage on screen, or sage becomes one herb among others.
+   - Whether the Hippies' jars are the only way to get more jars.

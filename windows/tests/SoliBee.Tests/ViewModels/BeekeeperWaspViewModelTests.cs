@@ -39,6 +39,8 @@ public class BeekeeperWaspViewModelTests
             {
                 Bees = 1000m, Honey = 500m, Combs = 2, WorkbenchRevealed = true, BearName = "Bruno",
                 HoneyRevealed = true, RepellentCandles = 1m, RepellentUnlocked = true,
+                // Bee, 2026-11-14: a wasp waits behind any story card, so none is left to hold the door.
+                StoriesDone = BeekeeperStories.Order.ToList(),
             };
             Vm = new BeekeeperViewModel(isHeadless: true, config: new BeekeeperConfig { StartingHoneyCap = 1_000_000m },
                 rng: new SeqRandom(new[] { firstWaspDie }.Concat(more).ToArray()), clock: Clock.Func,
@@ -165,9 +167,10 @@ public class BeekeeperWaspViewModelTests
         Assert.True(h.Logged(BeekeeperEvents.Bribe));
         Assert.Equal(1000m, h.Vm.Bees);
 
-        h.Vm.LightRepellentCommand.Execute(null);
-        Assert.True(h.Vm.RepellentSecondsLeft > 0m);
-        h.Play(600);
-        Assert.False(h.Vm.WaspApproaching);   // the candle keeps them off
+        // Cut (Bee, 2026-11-11): herbal candles no longer keep wasps away.
+        // h.Vm.LightRepellentCommand.Execute(null);
+        // Assert.True(h.Vm.RepellentSecondsLeft > 0m);
+        // h.Play(600);
+        // Assert.False(h.Vm.WaspApproaching);   // the candle keeps them off
     }
 }

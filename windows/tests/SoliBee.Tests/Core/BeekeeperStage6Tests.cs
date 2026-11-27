@@ -76,7 +76,9 @@ public class BeekeeperStage6Tests : IDisposable
         Assert.Equal(1440m, e.State.Pollen);
         var f = Make(Garden(BeekeeperPlants.Wildflowers));
         f.AdvanceAway(10m * 24m * 3600m);
-        Assert.Equal(3m * 24m * 60m * 3m, f.State.Pollen);   // only 3 days count
+        // Only 3 days count. Stage 9: day 1 is crocus, day 2 clover (foraging doubled), day 3 linden.
+        Assert.Equal(24m * 60m * (3m + 6m + 3m), f.State.Pollen);
+        // Before stage 9: Assert.Equal(3m * 24m * 60m * 3m, f.State.Pollen);
     }
 
     [Fact]
@@ -138,19 +140,20 @@ public class BeekeeperStage6Tests : IDisposable
         Assert.Equal(1250m, e.State.Honey);
     }
 
-    [Fact]
-    public void Guarding_CountsOnlyFromTheMomentTheBrambleSprouts()
-    {
-        var s = Garden(BeekeeperPlants.Wildflowers);
-        s.HoneyRevealed = true;
-        s.Combs = 50;   // stage 7.5: 10 honey a second from the combs (was 1,000 bees)
-        s.Beds.Add(new BeekeeperBed { PlantId = BeekeeperPlants.Bramble, SecondsLeft = 60m });   // the bramble is growing
-        var e = Make(s, BigCombs);
-        e.AdvanceAway(120m);
-        // 60 s at 10 honey/s, then 60 s at 12.5 honey/s
-        Assert.Equal(1350m, e.State.Honey);
-        Assert.Equal(6m, e.State.Pollen);   // foraging the whole time
-    }
+    // Cut in stage 8 (spec 017): plants grow at once, so a bed sprouts on load instead of part-way (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void Guarding_CountsOnlyFromTheMomentTheBrambleSprouts()
+    // {
+    //     var s = Garden(BeekeeperPlants.Wildflowers);
+    //     s.HoneyRevealed = true;
+    //     s.Combs = 50;   // stage 7.5: 10 honey a second from the combs (was 1,000 bees)
+    //     s.Beds.Add(new BeekeeperBed { PlantId = BeekeeperPlants.Bramble, SecondsLeft = 60m });   // the bramble is growing
+    //     var e = Make(s, BigCombs);
+    //     e.AdvanceAway(120m);
+    //     // 60 s at 10 honey/s, then 60 s at 12.5 honey/s
+    //     Assert.Equal(1350m, e.State.Honey);
+    //     Assert.Equal(6m, e.State.Pollen);   // foraging the whole time
+    // }
 
     // ============================================================ live and away agree (FR-504)
 
@@ -184,24 +187,25 @@ public class BeekeeperStage6Tests : IDisposable
         Assert.True(live.State.Pollen > 0m && live.State.Honey > 0m);
     }
 
-    [Fact]
-    public void TheBrambleSproutingPartWay_SameLiveOrAway()
-    {
-        BeekeeperState Start()
-        {
-            var s = Busy();
-            s.Plants.Remove(BeekeeperPlants.Bramble);
-            s.Beds.Add(new BeekeeperBed { PlantId = BeekeeperPlants.Bramble, SecondsLeft = 400m });   // the bramble sprouts part-way
-            return s;
-        }
-        var live = Make(Start(), BigCombs);
-        for (int i = 0; i < 1200; i++) live.Advance(1m);
-        var away = Make(Start(), BigCombs);
-        away.AdvanceAway(1200m);
-        AssertSame(live, away);
-        Assert.Equal(away.State.Plants, live.State.Plants);
-        Assert.Contains(BeekeeperPlants.Bramble, live.State.Plants);
-    }
+    // Cut in stage 8 (spec 017): plants grow at once, so a bed sprouts on load instead of part-way (see BeekeeperStage8Tests).
+    // [Fact]
+    // public void TheBrambleSproutingPartWay_SameLiveOrAway()
+    // {
+    //     BeekeeperState Start()
+    //     {
+    //         var s = Busy();
+    //         s.Plants.Remove(BeekeeperPlants.Bramble);
+    //         s.Beds.Add(new BeekeeperBed { PlantId = BeekeeperPlants.Bramble, SecondsLeft = 400m });   // the bramble sprouts part-way
+    //         return s;
+    //     }
+    //     var live = Make(Start(), BigCombs);
+    //     for (int i = 0; i < 1200; i++) live.Advance(1m);
+    //     var away = Make(Start(), BigCombs);
+    //     away.AdvanceAway(1200m);
+    //     AssertSame(live, away);
+    //     Assert.Equal(away.State.Plants, live.State.Plants);
+    //     Assert.Contains(BeekeeperPlants.Bramble, live.State.Plants);
+    // }
 
     // ============================================================ old saves (User Story 3)
 
@@ -287,6 +291,8 @@ public class BeekeeperStage6Tests : IDisposable
     {
         // Stage 7.5: 50 combs make 10 honey a second (the raid's 3 minutes); the bees are free bees.
         Bees = 1000m, Honey = honey, Combs = 50, WorkbenchRevealed = true, HoneyRevealed = true,
+        // Bee, 2026-11-14: a wasp waits behind any story card, so none is left to hold the door.
+        StoriesDone = BeekeeperStories.Order.ToList(),
     };
 
     [Fact]
@@ -458,30 +464,19 @@ public class BeekeeperStage6Tests : IDisposable
     // ============================================================ repellent candles retire (User Story 8)
 
     [Fact]
-    public void TheEmissary_RetiresRepellentCandles_KeepingTheStock()
+    public void TheEmissary_LeavesHerbalCandlesAlone()
     {
+        // Bee, 2026-11-11: the repellent candle became the herbal candle, which never retires.
         var s = Workshop();
         s.Wax = 500m;
-        s.Sage = 10m;
+        s.Herbs = 10m;
         s.RepellentUnlocked = true;
         s.RepellentCandles = 3m;
-        s.BeeswaxCandles = 0m;
         var e = Make(s);
+        e.DebugBringEmissary();
         Assert.True(e.CanCraftRepellent);
         Assert.True(e.CanLightRepellent);
         Assert.Contains(e.ShopUpgrades, u => u.Id == BeekeeperUpgrades.StrongerCandles);
-
-        e.DebugBringEmissary();
-        Assert.True(e.RepellentRetired);
-        Assert.False(e.CanCraftRepellent);
-        Assert.False(e.CraftRepellent().Done);
-        Assert.False(e.CanLightRepellent);
-        Assert.False(e.LightRepellent().Done);
-        Assert.DoesNotContain(e.ShopUpgrades, u => u.Id == BeekeeperUpgrades.StrongerCandles);
-        Assert.False(e.CanBuyUpgrade(BeekeeperUpgrades.StrongerCandles));
-        Assert.Equal(3m, e.State.RepellentCandles);   // still in the save, nothing refunded
-
-        Assert.True(e.CanCraftBeeswax);               // beeswax candles carry on
     }
 
     [Fact]

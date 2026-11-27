@@ -60,6 +60,8 @@ public class BeekeeperStage6ViewModelTests : IDisposable
         // Stage 7.5: 50 combs make 10 honey a second (was 1,000 bees); the bees are free bees.
         Bees = 1000m, Honey = 50_000m, Combs = 50, WorkbenchRevealed = true, HoneyRevealed = true, BearName = "Bruno",
         BearRevealed = true,
+        // Bee, 2026-11-14: a wasp waits behind any story card, so none is left to hold the door.
+        StoriesDone = BeekeeperStories.Order.ToList(),
     };
 
     // ============================================================ the Hive card in groups (User Story 9)
@@ -87,18 +89,21 @@ public class BeekeeperStage6ViewModelTests : IDisposable
         var vm = Make(new Clock(), Workshop());
         string[] Ids(string g) => Group(vm, g).Rows.Select(r => r.Id).ToArray();
         Assert.Equal(new[] { BeekeeperHiveRows.Honeybees, BeekeeperHiveRows.Queen }, Ids(BeekeeperHiveRows.GroupBees));
-        Assert.Equal(new[] { BeekeeperHiveRows.Honey, BeekeeperHiveRows.Wax, BeekeeperHiveRows.Combs, BeekeeperHiveRows.CombsFull,
-                BeekeeperHiveRows.WaxFull },   // stage 7.5
+        // Stage 10: potted honey and the clay jars sit under the honey.
+        Assert.Equal(new[] { BeekeeperHiveRows.Honey, BeekeeperHiveRows.PottedHoney, BeekeeperHiveRows.ClayJars,
+                BeekeeperHiveRows.Wax, BeekeeperHiveRows.Combs },   // the red full lines are cut; a capped number is colored
             Ids(BeekeeperHiveRows.GroupHive));
-        Assert.Equal(new[] { BeekeeperHiveRows.Seeds, BeekeeperHiveRows.Pollen, BeekeeperHiveRows.BeeBread, BeekeeperHiveRows.Propolis },
+        // Stage 8 (spec 017): the Wood row joins the Garden group, after propolis.
+        Assert.Equal(new[] { BeekeeperHiveRows.Seeds, BeekeeperHiveRows.Pollen, BeekeeperHiveRows.BeeBread, BeekeeperHiveRows.Propolis, BeekeeperHiveRows.Wood },
             Ids(BeekeeperHiveRows.GroupGarden));
         Assert.Equal(new[]
         {
-            BeekeeperHiveRows.BeeswaxCandles, BeekeeperHiveRows.RepellentCandles,
+            BeekeeperHiveRows.BeeswaxCandles,   // stage 10
+            BeekeeperHiveRows.RepellentCandles,
             BeekeeperHiveRows.BeeBoostCandles, BeekeeperHiveRows.SagePropolisCandles,
             BeekeeperHiveRows.BeeBoostBurning, BeekeeperHiveRows.SagePropolisBurning,
         }, Ids(BeekeeperHiveRows.GroupCrafts));
-        Assert.Equal(new[] { BeekeeperHiveRows.Beebits, BeekeeperHiveRows.Sage, BeekeeperHiveRows.Paper }, Ids(BeekeeperHiveRows.GroupTradeGoods));
+        Assert.Equal(new[] { BeekeeperHiveRows.Beebits, BeekeeperHiveRows.Herbs, BeekeeperHiveRows.Paper }, Ids(BeekeeperHiveRows.GroupTradeGoods));
     }
 
     [Fact]
@@ -110,8 +115,9 @@ public class BeekeeperStage6ViewModelTests : IDisposable
         s.PollenRevealed = true;
         var vm = Make(new Clock(), s);
         var bees = Group(vm, BeekeeperHiveRows.GroupBees).Rows.Where(r => r.Visible).Select(r => r.Id).ToArray();
-        Assert.Equal(new[] { BeekeeperHiveRows.Honeybees, BeekeeperHiveRows.Foraging, BeekeeperHiveRows.Guarding }, bees);
-        Assert.Equal(3m, Row(vm, BeekeeperHiveRows.Foraging)!.Value);
+        // Bee, 2026-11-11: no Foraging line (it said "Foraging: 3 pollen a minute"); foraging still counts.
+        Assert.Equal(new[] { BeekeeperHiveRows.Honeybees, BeekeeperHiveRows.Guarding }, bees);
+        // Cut: Assert.Equal(3m, Row(vm, BeekeeperHiveRows.Foraging)!.Value);
         Assert.Equal(25m, Row(vm, BeekeeperHiveRows.Guarding)!.Value);
         Assert.Equal(new[] { BeekeeperSpecialties.Foraging, BeekeeperSpecialties.Guarding }, vm.Specialties);
     }
@@ -170,7 +176,9 @@ public class BeekeeperStage6ViewModelTests : IDisposable
     public void NoStressMode_DoesNotKeepWaspsAway()
     {
         var clock = new Clock();
-        var vm = Make(clock, Workshop(), noStress: true);
+        var s = Workshop();
+        s.BearRevealed = false;   // Bee, 2026-11-14: a visitor at the door would make the wasp wait its turn
+        var vm = Make(clock, s, noStress: true);
         vm.IsWatched = true;
         Play(vm, clock, 240);
         Assert.True(vm.WaspApproaching);
@@ -206,6 +214,7 @@ public class BeekeeperStage6ViewModelTests : IDisposable
         var s = Workshop();
         s.HippiesRevealed = true;
         var vm = Make(new Clock(), s);
+        vm.State.RepsMet.AddRange(new[] { "bear", "hippies" }); vm.State.RepsEngaged.AddRange(new[] { "bear", "hippies" });   // reps engaged: trades open
         Assert.DoesNotContain(vm.TradeOffers, o => o.Id == "wasps");
         vm.DebugBringEmissary();
         Assert.Equal(new[] { "bear", "hippies", "wasps" }, vm.TradeOffers.Select(o => o.Id));
@@ -240,20 +249,17 @@ public class BeekeeperStage6ViewModelTests : IDisposable
     }
 
     [Fact]
-    public void AfterTheEmissary_RepellentCandlesAreHidden()
+    public void AfterTheEmissary_HerbalCandlesStay()
     {
+        // Bee, 2026-11-11: the repellent candle became the herbal candle, which never retires.
         var s = Workshop();
         s.RepellentUnlocked = true;
         s.RepellentCandles = 2m;
-        s.RepellentSecondsLeft = 100m;
         var vm = Make(new Clock(), s);
-        Assert.True(vm.RepellentShown);
-        Assert.True(Row(vm, BeekeeperHiveRows.RepellentCandles)!.Visible);
-
         vm.DebugBringEmissary();
-        Assert.False(vm.RepellentShown);
-        Assert.False(vm.CanLightRepellent);
-        Assert.False(Row(vm, BeekeeperHiveRows.RepellentCandles)!.Visible);
+        Assert.True(vm.RepellentShown);
+        Assert.True(vm.CanLightRepellent);
+        Assert.True(Row(vm, BeekeeperHiveRows.RepellentCandles)!.Visible);
         Assert.Equal(2m, vm.RepellentCandles);
     }
 
@@ -286,5 +292,54 @@ public class BeekeeperStage6ViewModelTests : IDisposable
         decimal before = vm.Honey;
         vm.DebugGiveHoney(500m);
         Assert.Equal(before + 500m, vm.Honey);
+    }
+
+    [Fact]
+    public void TheHoneyAndWaxHovers_ListTheBoostsThatAreOn()
+    {
+        // Bee, 2026-11-11: the Smoker (and the other boosts) show in the hover while they are on.
+        var s = Workshop();
+        s.Upgrades.Add(BeekeeperUpgrades.Smoker);
+        s.HerbBuff = BeekeeperHerbs.Wax;
+        s.HerbSecondsLeft = 60m;
+        var vm = Make(new Clock(), s);
+        Assert.Empty(Row(vm, BeekeeperHiveRows.Honey)!.Boosts!);
+
+        vm.UseSmokerCommand.Execute(null);
+        var smoker = Assert.Single(Row(vm, BeekeeperHiveRows.Honey)!.Boosts!);
+        Assert.Equal("smoker", smoker.Id);
+        Assert.Equal(200m, smoker.Percent);
+
+        var wax = Assert.Single(Row(vm, BeekeeperHiveRows.Wax)!.Boosts!);
+        Assert.Equal(BeekeeperHerbs.Wax, wax.Id);
+        Assert.Equal(25m, wax.Percent);
+    }
+
+    [Fact]
+    public void GrowingStats_ListEverySource_AndEveryBoost()
+    {
+        // Bee, 2026-11-11: every stat that grows on its own lists everything that feeds it.
+        var s = Workshop();
+        s.Bees = 250m;
+        s.Combs = 3;
+        s.HasWaxCatcher = true;
+        s.Upgrades.Add(BeekeeperUpgrades.BetterWaxCatcher);   // Bee, 2026-11-12: only the Better one boosts the rate
+        var vm = Make(new Clock(), s);
+
+        var wax = Row(vm, BeekeeperHiveRows.Wax)!;
+        Assert.Equal(new[] { "wax_drip", "free_bees" }, wax.Sources!.Select(x => x.Id));
+        Assert.Equal(0.005m, wax.Sources![0].PerSecond);
+        Assert.Equal(0.025m, wax.Sources![1].PerSecond);
+        Assert.Equal(250m, wax.Sources![1].Count);
+        var catcher = Assert.Single(wax.Boosts!);
+        Assert.Equal("wax_catcher", catcher.Id);
+        Assert.Equal(50m, catcher.Percent);
+        Assert.Equal(wax.Rate, (0.005m + 0.025m) * 1.5m);   // the rate is the sources times the boosts
+
+        var honey = Row(vm, BeekeeperHiveRows.Honey)!;
+        var combs = Assert.Single(honey.Sources!);
+        Assert.Equal("combs", combs.Id);
+        Assert.Equal(3m, combs.Count);
+        Assert.Equal(0.6m, combs.PerSecond);
     }
 }
