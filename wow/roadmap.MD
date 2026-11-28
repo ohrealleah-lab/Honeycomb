@@ -331,7 +331,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
     Panda Cub 10990; the last entry is Honey Bee 82001 on Retail and Hive'Zora Wasp 11088
     ("Silithid Wasp") on Forever.
   - **Wisp removed (Leah, 2026-11-27):** display 10045 didn't work in game. 17 creatures now.
-  - **Prairie Dog added (Leah asked 2026-11-27; built 2026-11-28, not tested in game yet).**
+  - **Prairie Dog added (Leah asked 2026-11-27; built 2026-11-28, tested in game by Leah on Forever).**
     NPC 2620, display **1072** on both Classic and Retail Wowhead; after Panda Cub so the bee
     stays last. Spanish "Perro de pradera" (WoW's own name, in `esES_wow.lua` for review).
     18 creatures. TESTING.md F19. The little critters of Mulgore and the
@@ -507,7 +507,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   names Triple Triad); WoW's subtitle is "A tactical card battle on a 3×3 grid." The app's
   text and Spanish come through `export_spanish.py`; WoW-only lines are in `esES_wow.lua`.
 
-### 19. Pop up when you die (WoW-only) (built 2026-11-28, not tested in game yet)
+### 19. Pop up when you die (WoW-only) (✅ done 2026-11-28, tested in game by Leah on Forever; Retail later)
 - **Built as:** `Honeycomb.lua` listens for `PLAYER_DEAD`, `PLAYER_ALIVE` and `PLAYER_UNGHOST`
   (and later loading screens) and asks `UnitIsDeadOrGhost("player")`; from alive to dead
   opens (**When Dead**, `autoOpenDead`), from dead or ghost to alive closes (**When Alive
@@ -542,7 +542,7 @@ Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.
 
 ## Fixes
 
-### Minimap button doesn't show (found by Leah on Forever, 2026-11-28; fixed 2026-11-28, not tested in game yet)
+### Minimap button doesn't show (found by Leah on Forever, 2026-11-28; ✅ fixed 2026-11-28, tested in game by Leah on Forever)
 - **Fixed as (Leah's go-ahead, 2026-11-28):** the default spot is now the top-left
   (`DEFAULT_ANGLE = 120`, between the north marker and the left-hand buttons) instead of the
   bottom-left (225), and the button's frame level is 20 instead of 8, so other addons' buttons
