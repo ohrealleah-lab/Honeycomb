@@ -1304,6 +1304,33 @@ local function registerQuestions()
     })
 end
 
+-- Honeycomb Help (UI/HelpPanel.lua) and its "?" by the window's close button, shown while
+-- Honeycomb is on screen (Leah, 2026-11-27: Honeycomb only).
+local helpButton
+local function createHelp()
+    ns.HelpPanel.create(content)
+    helpButton = CreateFrame("Button", nil, frame)
+    helpButton:SetSize(20, 20)
+    local close = rawget(frame, "CloseButton")
+    if close and close.GetObjectType then
+        helpButton:SetPoint("RIGHT", close, "LEFT", 0, 0)
+    else
+        helpButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -26, -2)
+    end
+    helpButton:SetFrameLevel(frame:GetFrameLevel() + 100)
+    local text = helpButton:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    text:SetPoint("CENTER", 0, 0)
+    text:SetText("?")
+    helpButton:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    helpButton:SetScript("OnClick", function() ns.HelpPanel.toggle() end)
+    helpButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L.helpButtonTooltip, 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    helpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 local function create()
     frame = CreateFrame("Frame", "HoneycombFrame", UIParent, "BasicFrameTemplateWithInset")
     frame:SetSize(CONTENT_W + 12, CONTENT_H + 32)
@@ -1342,6 +1369,7 @@ local function create()
     Banner.onChange = UI.updatePostGame
     RulesPanel.create(content)
     RulesPanel.onClose = UI.refresh
+    createHelp()
     OptionsPanel.create(UI.stage)
     OptionsPanel.onApply = UI.applySettings
     OptionsPanel.onViewStats = function() StatsWindow.open() end
@@ -1360,8 +1388,10 @@ local function create()
         end
         Banner.pause()
         idleToken = idleToken + 1   -- the idle minute only counts while Honeycomb is on screen
+        helpButton:Hide()           -- Help is Honeycomb's only
     end)
     content:SetScript("OnShow", function()
+        helpButton:Show()
         Banner.resume()
         UI.loadingBanner()
         -- Back on screen on your turn: a fresh minute, so the nudge doesn't greet you
@@ -1370,6 +1400,7 @@ local function create()
         if m and m.state == "playing" and m:isPlayerTurn() and not busy then startIdleMinute(m) end
     end)
     createGames()
+    helpButton:SetShown(content:IsShown())   -- built on another tab: no "?" until Honeycomb
 
     UI.refresh()
 end
@@ -1483,4 +1514,5 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              heldOwners = function() return heldOwners end,
              isStealing = function() return stealing end,
              onCellDoubleClick = function(i) onCellDoubleClick(i) end,
-             openRules = function() RulesPanel.open() end }
+             openRules = function() RulesPanel.open() end,
+             helpButton = function() return helpButton end }

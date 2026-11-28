@@ -421,6 +421,20 @@ Do this on **both Forever and Retail**.
 7. Picture list: **None, Transparent**, then the pictures. Transparent shows a checkerboard
    preview; after OK the world shows behind the cards and Felt Vignette greys out.
 
+## F18. Honeycomb Help (feature 18, 2026-11-27)
+
+1. `/reload`, `/honeycomb`, Honeycomb tab: a small **?** sits just left of the window's X.
+   Hover it: "Honeycomb Help".
+2. Click it: **Honeycomb Help** covers the board: a subtitle, then Overview & Objective,
+   Core Gameplay & Mechanics, Match Modifiers & Special Rules (all 13 rules), Card Bank &
+   Stealing, No Stress Mode, and In World of Warcraft. No odd boxes where emoji were, and the
+   ★ in "5★" shows properly.
+3. Scroll with the mouse wheel or drag the bar on the right; it stops at the top and bottom.
+4. **Done** closes it; so does clicking the ? again.
+5. Switch to Solitaire or Beecell: the ? goes away. Back on Honeycomb, it's there again.
+6. (Optional) In Spanish: "Ayuda de Honeycomb" and the Spanish text; please check the
+   WoW section ("En World of Warcraft"), written by hand.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

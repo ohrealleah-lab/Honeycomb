@@ -134,6 +134,17 @@ function Widget.GetFrameLevel(o) return o._level or 1 end
 function Widget.SetFrameLevel(o, l) o._level = l end
 function Widget.SetColorTexture(o, r, g, b, a) o._color = { r, g, b, a or 1 } end
 function Widget.SetVertexColor(o, r, g, b, a) o._vertex = { r, g, b, a or 1 } end
+-- Sliders and scroll frames, like WoW's: a value kept within its range runs OnValueChanged.
+function Widget.SetMinMaxValues(o, lo, hi) o._min, o._max = lo, hi end
+function Widget.GetMinMaxValues(o) return o._min or 0, o._max or 0 end
+function Widget.SetValue(o, v)
+    v = math.max(o._min or 0, math.min(o._max or 0, v))
+    o._value = v
+    if o._scripts.OnValueChanged then o._scripts.OnValueChanged(o, v) end
+end
+function Widget.GetValue(o) return o._value or 0 end
+function Widget.SetVerticalScroll(o, v) o._vscroll = v end
+function Widget.GetVerticalScroll(o) return o._vscroll or 0 end
 function Widget.SetTexture(o, file) o._texture = file end
 function Widget.GetTexture(o) return o._texture end
 function Widget.SetFont(o, font, size, flags) o._font = { font, size, flags } end

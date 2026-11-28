@@ -83,6 +83,23 @@ ns.L = {
     options = "Options",
     viewStats = "View Stats",
     resetSize = "Reset Size",   -- WoW-only (window zoom, feature 11); Spanish in esES_wow.lua
+    -- Honeycomb Help (the "?" by the close button): the app's HoneycombHelpView text. Section
+    -- titles keep the app's emoji so the Spanish matches; the help strips them (WoW's fonts
+    -- have none). WoW-only lines below them; Spanish in esES_wow.lua.
+    helpHoneycomb = "Honeycomb Help",
+    helpOverviewObjectiveTitle = "📌 Overview & Objective",
+    helpHoneycombObjective = "Battle an AI opponent on a 3×3 grid using a 5-card deck. Each card features 4 directional stats (Top, Right, Bottom, Left). Place cards strategically to flip enemy cards to your color. When the grid is full, each side scores the cards they own on the board plus any still in hand — the higher score wins!",
+    helpCoreGameplayMechanicsTitle = "🎮 Core Gameplay & Mechanics",
+    helpHoneycombMechanics = "• Capturing: When you place a card adjacent to an opponent's card, your facing stat is compared against their opposite facing stat. If your stat is higher, the enemy card is captured (flipped to your color). Stat 10 is rendered as \"A\".\n• Hive Minds: When Symmetry or Math Bee captures cards, each of those captured cards then attacks its own neighbors as if it had just been placed — which can set off a chain reaction of captures! (An ordinary higher-stat capture doesn't start a chain.)",
+    helpMatchModifiersTitle = "🎲 Match Modifiers & Special Rules",
+    helpCardBankStealingTitle = "🏆 Card Bank & Stealing",
+    helpNoStressModeTitle = "🧘 No Stress Mode",
+    helpHoneycombNoStress = "Enabling No Stress Mode in Options deals you a random strong deck every match and hides the Card Steal mechanics.",
+    helpHoneycombSubtitleWow = "A tactical card battle on a 3×3 grid.",   -- WoW-only
+    helpHoneycombCardBankWow = "• Steal Mechanics: After winning a match, choose Steal a Card, then double-click one of the opponent's cards you captured to add it to your Card Bank for good! Only one steal is allowed per match.\n• Deck Rarity Caps: Custom decks are limited to: at most one 5★ card, and at most one 4★ card if a 5★ is present (or up to two 4★ cards without a 5★).\n• Smart Opponent Decks: The AI automatically selects decks containing cards you don't yet own to maximize steal rewards.\n• Steal Protection: Stuck in a Rematch chain against an opponent whose cards you just can't seem to capture? Win two Rematches in a row against the same opponent with nothing eligible to steal, and any not-yet-unlocked card left on the board becomes stealable on that second win — captured or not. Once triggered, it stays active for the rest of that Rematch chain, so every future win keeps offering a steal — you won't have to re-earn it. Starting a fresh New Game (a new opponent) is what turns it back off.",   -- WoW-only
+    helpWowTitle = "In World of Warcraft",   -- WoW-only
+    helpWowText = "• Opening: type /honeycomb or /hcb, use WoW's addon menu, or turn on the minimap button (Options > Settings > Show Minimap Button).\n• Playing a card: click a card in your hand, then an empty cell, or drag it onto the board.\n• Auto-Open and Auto-Close (Options > Settings): open the game when a flight starts, at a campfire or in your sleeping bag, and close it again when you land or leave. By default the game hides in combat and comes back afterwards; the computer waits too.\n• Your match waits for you: switch tabs, close the window, /reload or log out, and it's still there when you come back.\n• Size: drag the window's bottom-right corner to make it bigger or smaller; Options > Settings > Reset Size puts it back.",   -- WoW-only
+    helpButtonTooltip = "Honeycomb Help",   -- WoW-only
     -- Options in two tabs and its new settings (feature 17, WoW-only; Spanish in esES_wow.lua)
     optionsTabLook = "Look",
     optionsTabSettings = "Settings",

@@ -261,6 +261,54 @@ do
     check(not b:IsShown(), "turned off: the button goes away")
 end
 
+---------------------------------------------------------------------------
+-- Honeycomb Help (the "?" by the close button)
+---------------------------------------------------------------------------
+do
+    local HP = ns.HelpPanel
+    local help = UI._test.helpButton()
+    ns.Games.select("honeycomb")
+    if not isOpen() then SlashCmdList.HONEYCOMB("") end
+    check(help:IsShown(), "Help: a ? by the close button on the Honeycomb tab")
+    ns.Games.select("solitaire")
+    check(not help:IsShown(), "Help: no ? on Solitaire (Honeycomb only)")
+    ns.Games.select("honeycomb")
+    check(help:IsShown(), "Help: back on Honeycomb, the ? is back")
+    help:GetScript("OnClick")(help)
+    check(HP.isOpen() and HP._test.title:GetText() == L.helpHoneycomb, "Help: the ? opens Honeycomb Help")
+    local all, titles = {}, 0
+    for _, fs in ipairs(HP._test.blocks()) do all[#all + 1] = fs:GetText() or "" end
+    local text = table.concat(all, "\n")
+    check(#HP._test.blocks() == 13, "Help: a subtitle and six sections (title and text each)")
+    for _, s in ipairs(HP.sections()) do
+        check(not s[1]:find("[\240-\244]"), "Help: no emoji in the section title " .. s[1])
+    end
+    check(not text:find("Triple Triad") and not text:find("phone") and not text:find("⌘"),
+          "Help: no Triple Triad, phones or Mac shortcuts")
+    for _, r in ipairs(ns.Rules.ALL) do
+        check(text:find(L.ruleNames[r], 1, true), "Help: the rule " .. r .. " is explained")
+    end
+    check(text:find("/honeycomb", 1, true) and text:find(L.helpWowTitle, 1, true), "Help: the WoW section")
+    -- The text scrolls with the mouse wheel (the help is taller than the window).
+    local sl = HP._test.slider
+    local _, hi = sl:GetMinMaxValues()
+    check(hi > 0 and sl:IsShown(), "Help: it's long enough to scroll: " .. hi)
+    local scroller = sl:GetParent()   -- the panel; find its scroll frame
+    for _, c in ipairs(HP._test.panel._children) do
+        if c._scripts.OnMouseWheel then scroller = c end
+    end
+    scroller._scripts.OnMouseWheel(scroller, -1)
+    local want = math.min(40, hi)   -- one wheel notch is 40, or to the end if that's nearer
+    check(sl:GetValue() == want and scroller:GetVerticalScroll() == want, "Help: the mouse wheel scrolls down")
+    scroller._scripts.OnMouseWheel(scroller, 5)
+    check(sl:GetValue() == 0, "Help: and back up, never past the top")
+    HP._test.done:GetScript("OnClick")()
+    check(not HP.isOpen(), "Help: Done closes it")
+    help:GetScript("OnClick")(help)
+    help:GetScript("OnClick")(help)
+    check(not HP.isOpen(), "Help: the ? closes it again too")
+end
+
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print(("Options tests passed (%d checks)"):format(checks))
 print("OPTIONS SMOKE TEST PASSED")

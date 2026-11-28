@@ -478,6 +478,21 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   Retail (usually by the warmth or rest effect they give), and whether Forever has the same
   dropdown and minimap tools.
 
+### 18. Honeycomb Help (built 2026-11-27, tested in game by Leah on Forever; Retail later)
+- **Asked for by Leah (2026-11-27)** while the CurseForge listing awaited approval.
+- **Decided:** **Honeycomb only** (not Solitaire or Beecell); a **"?" by the window's close
+  button**, shown while Honeycomb is on screen; **the Mac's text fitted to WoW**, plus a
+  short WoW section.
+- **Built as:** `UI/HelpPanel.lua`, a scrolling panel over Honeycomb's board (mouse wheel or
+  the bar on the right; Done or the "?" closes it). Sections as the app's
+  `HoneycombHelpView`: Overview & Objective, Core Gameplay & Mechanics, Match Modifiers &
+  Special Rules (every rule with its explanation), Card Bank & Stealing, No Stress Mode,
+  then **In World of Warcraft** (opening it, playing a card, Auto-Open/Close and combat,
+  matches that wait, window size). Left out: the Mac's keyboard shortcuts, the phone
+  double-tap note, the emoji in titles (WoW's fonts have none) and the app's subtitle (it
+  names Triple Triad); WoW's subtitle is "A tactical card battle on a 3×3 grid." The app's
+  text and Spanish come through `export_spanish.py`; WoW-only lines are in `esES_wow.lua`.
+
 ### Out of scope (Leah, 2026-11-25)
 Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.
 

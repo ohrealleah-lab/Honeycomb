@@ -3,6 +3,10 @@
 -- A call not on this list stops the tests (W.checkCalls, review 2 #9): check that it
 -- exists on both clients (and whether the fake should model it), then add it here.
 return {
+    SetValueStep = true,   -- Slider (Help's scroll bar)
+    SetThumbTexture = true,   -- Slider (Help's scroll bar)
+    SetScrollChild = true,   -- ScrollFrame (Help)
+    SetOrientation = true,   -- Slider (Help's scroll bar)
     ClearFocus = true,
     HasScript = true,            -- only to check a model has OnModelLoaded (feature 14)
     EnableKeyboard = true,
