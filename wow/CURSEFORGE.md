@@ -41,14 +41,25 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 - Moves whole runs at once when your free cells and empty columns allow it.
 - Hint, Undo, a timer and autocomplete.
 
-**For every game**
-- Six felt colours (including Pride), your own colour, or a see-through table so you can
-  watch the world.
-- Four card backs: Rainbow Bee, SoliBee, Vulpera and Moogle.
-- Drag the corner to make the whole window bigger or smaller.
+**Make it yours**
+- Card backs: Rainbow Bee, SoliBee, Vulpera and Moogle, 17 creatures from Azeroth (the
+  models move!), the nine class crests, and the Alliance and Horde crests.
+- Backgrounds: felt colours (including Pink), your own colour, WoW's class talent
+  backdrops, marble, rock or parchment, or a see-through table so you can watch the world.
+- Card font: Friz Quadrata, Morpheus, Arial Narrow or Honeycomb Bold.
+- A tidy Options window with a Look page and a Settings page.
+
+**Made for life in Azeroth**
+- Can open by itself when you sit by a campfire or unroll a sleeping bag, and tidy itself
+  away when you walk off (you choose).
+- Hides in combat and comes back afterwards, and pops up when you take a flight.
 - Your game is still there after a /reload or logout.
-- The window hides in combat and comes back afterwards, and pops up when you take a flight.
+- A minimap button (you can hide it).
+- Drag the corner to make the whole window bigger or smaller.
+
+**For every game**
 - Statistics for each game, friendly banners, and a No Stress Mode with no timers or scores.
+- A Help page for Honeycomb: click the **?** by the close button.
 - English and Spanish (follows your WoW language).
 
 **This is a beta.** Everything has been played and tested, but it's the first public
@@ -80,15 +91,27 @@ en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
 - Mueve escaleras enteras de una vez cuando tus celdas libres y columnas vacías lo permiten.
 - Pista, Deshacer, cronómetro y autocompletar.
 
-**En todos los juegos**
-- Seis colores de fieltro (incluido Orgullo), un color a tu gusto o una mesa transparente
-  para ver el mundo.
-- Cuatro reversos de carta: Abeja Arcoíris, SoliBee, Vulpera y Moogle.
-- Arrastra la esquina para hacer toda la ventana más grande o más pequeña.
+**A tu gusto**
+- Reversos de carta: Abeja Arcoíris, SoliBee, Vulpera y Moogle, 17 criaturas de Azeroth
+  (¡los modelos se mueven!), los nueve emblemas de clase y los emblemas de la Alianza y la
+  Horda.
+- Fondos: colores de fieltro (incluido Rosa), un color a tu gusto, los fondos de talentos
+  de cada clase, mármol, roca o pergamino, o una mesa transparente para ver el mundo.
+- Fuente de las cartas: Friz Quadrata, Morpheus, Arial Narrow o Honeycomb Bold.
+- Una ventana de Opciones ordenada, con una página de Aspecto y otra de Ajustes.
+
+**Hecho para la vida en Azeroth**
+- Puede abrirse sola cuando te sientas junto a una hoguera o desenrollas un saco de dormir,
+  y recogerse cuando te alejas (tú decides).
+- Se oculta en combate y vuelve después, y aparece cuando tomas un vuelo.
 - Tu partida sigue ahí después de un /reload o de cerrar sesión.
-- La ventana se oculta en combate y vuelve después, y aparece cuando tomas un vuelo.
+- Un botón en el minimapa (puedes ocultarlo).
+- Arrastra la esquina para hacer toda la ventana más grande o más pequeña.
+
+**En todos los juegos**
 - Estadísticas de cada juego, mensajes amistosos y un Modo Sin Estrés sin cronómetros ni
   puntuaciones.
+- Una página de Ayuda para Honeycomb: haz clic en el **?** junto al botón de cerrar.
 - En inglés y en español (según el idioma de tu WoW).
 
 **Esto es una beta.** Todo se ha jugado y probado, pero es la primera versión pública. Si
@@ -104,7 +127,12 @@ dibujados a partir de Noto Sans Symbols 2 (SIL Open Font License).
 
 ### 0.8.0 beta (first public release)
 - Honeycomb, Solitaire and Beecell in one window, switched with tabs.
-- Backgrounds (including Pride and see-through), felt vignette, four card backs.
+- Card backs: four drawn backs, 17 moving creatures, class crests, Alliance and Horde.
+- Backgrounds: felt colours (including Pink), class talent backdrops, marble, rock,
+  parchment and see-through, with a felt vignette.
+- Card font choice; Options in Look and Settings pages.
+- Auto-open by a campfire or sleeping bag, auto-close when you move; minimap button.
+- Honeycomb Help (the ? by the close button).
 - Window zoom with a corner grip; size and place remembered.
 - Unfinished games come back after /reload or logout.
 - English and Spanish.
