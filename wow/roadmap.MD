@@ -493,6 +493,22 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   names Triple Triad); WoW's subtitle is "A tactical card battle on a 3×3 grid." The app's
   text and Spanish come through `export_spanish.py`; WoW-only lines are in `esES_wow.lua`.
 
+### 19. Pop up when you die (WoW-only)
+- **Idea (Leah, 2026-11-28):** open Honeycomb when your character dies, so there's
+  something to play while you wait for a resurrection or the spirit healer. It joins
+  feature 17's Auto-Open and Auto-Close settings. All decided by Leah (2026-11-28).
+- **Auto-Open: When Dead.** Opens when you die, to the last game you played.
+  Off by default, like the other new triggers from feature 17.
+- **Auto-Close: When Alive Again.** Closes when you're resurrected, take the spirit healer's
+  resurrection, or return to your body. Off by default, so a match you're enjoying isn't
+  snatched away.
+- It stays open while you run back as a ghost; you can close it any time.
+- **Must not block WoW's own death boxes** ("Release Spirit", "Accept" a resurrection,
+  "Resurrect" at your corpse). They stay clickable above the Honeycomb window.
+- **To check in a test:** that dying, releasing, running back and being resurrected are
+  noticed the same way on Forever and Retail.
+- Help (feature 18) gets a line for the new triggers.
+
 ### Out of scope (Leah, 2026-11-25)
 Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.
 
@@ -597,6 +613,21 @@ Built 2026-11-26 at Leah's request, **tested in game by Leah**:
   Cancel), centred over its window; the window behind is blocked until you answer;
   Escape is Cancel. The addon no longer touches WoW's shared `StaticPopup` at all (a test
   checks), which also removes one possible cause of "blocked action" warnings.
+
+Found in game by Leah (2026-11-28, on Forever), **known issue: WoW's, not ours (likely)**:
+- **Chat error after `/hcb` while whispering.** In whisper mode ("To [name]:"), typing
+  `/hcb` gives "attempt to perform arithmetic on a secret number value (execution tainted by
+  'Honeycomb')" in `ChatFrameEditBox.lua` `UpdateHeader`. The window still works.
+- **Likely cause:** WoW's chat box runs an addon's slash command, then measures the whisper
+  header in the same go. Since 12.0, WoW hides some values (like the whisper name) from any
+  code that addon code has touched, so the measuring fails and the error names the addon that
+  ran last. Honeycomb's slash command only opens or closes the window. Forever runs on the
+  same engine as Retail, so Retail probably does the same.
+- **No fix planned from our side:** an addon can't undo this taint. Workaround: open from
+  the addon menu button, or leave whisper mode first (`/s`, then Escape).
+- **To check:** Leah's test steps (no file needed): whisper someone, type `/hcb` (error);
+  leave whisper mode, type `/hcb` (no error); whisper again and type another addon's slash
+  command (if it errors too, it's confirmed as WoW's). Not confirmed online yet.
 
 ## Notes
 
