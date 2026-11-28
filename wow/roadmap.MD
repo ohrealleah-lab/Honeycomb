@@ -614,20 +614,21 @@ Built 2026-11-26 at Leah's request, **tested in game by Leah**:
   Escape is Cancel. The addon no longer touches WoW's shared `StaticPopup` at all (a test
   checks), which also removes one possible cause of "blocked action" warnings.
 
-Found in game by Leah (2026-11-28, on Forever), **known issue: WoW's, not ours (likely)**:
-- **Chat error after `/hcb` while whispering.** In whisper mode ("To [name]:"), typing
-  `/hcb` gives "attempt to perform arithmetic on a secret number value (execution tainted by
-  'Honeycomb')" in `ChatFrameEditBox.lua` `UpdateHeader`. The window still works.
-- **Likely cause:** WoW's chat box runs an addon's slash command, then measures the whisper
-  header in the same go. Since 12.0, WoW hides some values (like the whisper name) from any
-  code that addon code has touched, so the measuring fails and the error names the addon that
-  ran last. Honeycomb's slash command only opens or closes the window. Forever runs on the
-  same engine as Retail, so Retail probably does the same.
-- **No fix planned from our side:** an addon can't undo this taint. Workaround: open from
-  the addon menu button, or leave whisper mode first (`/s`, then Escape).
-- **To check:** Leah's test steps (no file needed): whisper someone, type `/hcb` (error);
-  leave whisper mode, type `/hcb` (no error); whisper again and type another addon's slash
-  command (if it errors too, it's confirmed as WoW's). Not confirmed online yet.
+Found in game by Leah (2026-11-28, on Forever), **known issue: WoW's, not ours (confirmed)**:
+- **Chat error after an addon's slash command.** Typing `/hcb` gave "attempt to perform
+  arithmetic on a secret number value (execution tainted by 'Honeycomb')" in
+  `ChatFrameEditBox.lua` `UpdateHeader`, with the chat box in whisper mode. The window
+  still works.
+- **Confirmed as WoW's (Leah, 2026-11-28):** the same error came from another addon's slash
+  command (tainted by 'ForeverDungeonJournal'), with the chat box in **Guild** mode. So it's
+  any addon's slash command, in any chat mode, not only whispering.
+- **Cause:** WoW's chat box runs an addon's slash command, then measures its own header in
+  the same go. Since 12.0, WoW hides some values from any code that addon code has touched,
+  so the measuring fails and the error names the addon that ran last. Honeycomb's slash
+  command only opens or closes the window. Forever runs on the same engine as Retail, so
+  Retail probably does the same.
+- **No fix from our side:** an addon can't undo this taint. Don't re-raise it. Workaround:
+  open Honeycomb from WoW's addon menu button instead of `/hcb`.
 
 ## Notes
 
