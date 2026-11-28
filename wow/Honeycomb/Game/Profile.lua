@@ -74,8 +74,9 @@ function Profile.load()
                        feltPicture = "talentWARRIOR",   -- Warrior: Arms over the colour (Leah, 2026-11-27)
                        autoOpen = true, autoOpenFlight = true, autoOpenCampfire = false,
                        autoOpenSleepingBag = false,
-                       autoClose = true, autoCloseFlight = false, autoCloseCampfire = false,
-                       autoCloseSleepingBag = false, autoCloseCombat = true,
+                       autoClose = true, autoCloseFlight = false, autoCloseCombat = true,
+                       -- Feature 19 (Leah, 2026-11-28): both off by default.
+                       autoOpenDead = false, autoCloseAlive = false,
                        minimapButton = false }  -- off by default (Leah)
     -- Card Font and Picture came out the same day their defaults changed (Leah, 2026-11-27);
     -- anyone who saved Options before that gets the new defaults once.
@@ -84,6 +85,8 @@ function Profile.load()
     end
     -- Transparent moved from the colour swatches to the Picture list (Leah, 2026-11-27).
     if st.felt == "transparent" then st.felt, st.feltPicture = "feltGreen", "transparent" end
+    -- Leaving Campfire and Leaving Sleeping Bag were removed (Leah, 2026-11-28).
+    st.autoCloseCampfire, st.autoCloseSleepingBag = nil, nil
     for k, v in pairs(defaults) do if st[k] == nil then st[k] = v end end
 end
 

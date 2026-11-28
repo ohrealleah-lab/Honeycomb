@@ -24,11 +24,11 @@ local AUTO_GROUPS = {
     { key = "autoOpen", label = "autoOpen", items = {
         { key = "autoOpenFlight", label = "autoOpenFlight" },
         { key = "autoOpenCampfire", label = "autoOpenCampfire" },
-        { key = "autoOpenSleepingBag", label = "autoOpenSleepingBag" } } },
+        { key = "autoOpenSleepingBag", label = "autoOpenSleepingBag" },
+        { key = "autoOpenDead", label = "autoOpenDead" } } },        -- feature 19
     { key = "autoClose", label = "autoClose", items = {
         { key = "autoCloseFlight", label = "autoCloseFlight" },
-        { key = "autoCloseCampfire", label = "autoCloseCampfire" },
-        { key = "autoCloseSleepingBag", label = "autoCloseSleepingBag" },
+        { key = "autoCloseAlive", label = "autoCloseAlive" },        -- feature 19
         { key = "autoCloseCombat", label = "autoCloseCombat" } } },
 }
 

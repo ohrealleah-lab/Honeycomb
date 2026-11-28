@@ -132,6 +132,11 @@ function Widget.AddLine(o, text) o._lines = o._lines or {}; o._lines[#o._lines +
 function Widget.SetOwner(o) o._lines = {} end
 function Widget.GetFrameLevel(o) return o._level or 1 end
 function Widget.SetFrameLevel(o, l) o._level = l end
+-- Layers, so a test can check WoW's own boxes (DIALOG) sit above ours (feature 19).
+W.STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6,
+             FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+function Widget.SetFrameStrata(o, s) assert(W.STRATA[s], "no such strata: " .. tostring(s)); o._strata = s end
+function Widget.GetFrameStrata(o) return o._strata or "MEDIUM" end
 function Widget.SetColorTexture(o, r, g, b, a) o._color = { r, g, b, a or 1 } end
 function Widget.SetVertexColor(o, r, g, b, a) o._vertex = { r, g, b, a or 1 } end
 -- Sliders and scroll frames, like WoW's: a value kept within its range runs OnValueChanged.

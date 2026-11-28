@@ -45,7 +45,7 @@ CardView.BACKS = {
 }
 -- Creature backs (roadmap feature 14, WoW-only): a WoW creature's moving 3D model on the
 -- cream card (UI/CreatureBack.lua), from the roadmap's list in its order (Leah: all 18,
--- then the Wisp removed: it didn't show in game, 2026-11-27).
+-- then the Wisp removed: it didn't show in game, 2026-11-27; Prairie Dog added, 18 again).
 -- `display` is the model number from Wowhead (Classic data, so Forever has it too); the
 -- bee is a Retail bee there and a silithid wasp on Forever, which has no bees. The Murloc
 -- is display 31, the one Leah saw and liked in the step 1 test. `camera` pulls the camera
@@ -69,6 +69,9 @@ CardView.CREATURES = {
     { key = "ragnaros", label = "cardBackRagnaros", display = 11121, camera = 1.2 },
     { key = "gryphon", label = "cardBackGryphon", display = 1149, camera = 1.5 },
     { key = "panda", label = "cardBackPanda", display = 10990 },
+    -- Prairie Dog: the Mulgore and Barrens critter, NPC 2620 (Leah, 2026-11-27); same model on
+    -- Classic and Retail Wowhead. Kept before the bee so the bee stays last.
+    { key = "prairiedog", label = "cardBackPrairieDog", display = 1072 },
     RETAIL and { key = "bee", label = "cardBackBee", display = 82001 }
            or { key = "bee", label = "cardBackWasp", display = 11088 },
 }

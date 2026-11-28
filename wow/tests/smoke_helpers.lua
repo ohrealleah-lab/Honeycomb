@@ -484,7 +484,9 @@ do
     check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "cards show Rainbow Bee")
     local order = {}
     for k, b in ipairs(CV.BACKS) do order[k] = b.key end
-    check(#CV.BACKS == 32, "32 backs: 4 pictures, 11 WoW pictures (feature 16) and 17 creatures (feature 14)")
+    check(#CV.BACKS == 33, "33 backs: 4 pictures, 11 WoW pictures (feature 16) and 18 creatures (feature 14)")
+    check(order[32] == "creature:prairiedog" and order[33] == "creature:bee",
+          "Prairie Dog comes after Panda Cub, and the bee stays last")
     check(table.concat(order, ",", 1, 5) == "rainbow,solibee,vulpera,moogle,wow:classWARRIOR"
           and order[16] == "creature:murloc",
           "one list: our pictures, then WoW's pictures (feature 16), then the creatures (feature 14)")

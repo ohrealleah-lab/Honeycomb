@@ -42,7 +42,7 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 - Hint, Undo, a timer and autocomplete.
 
 **Make it yours**
-- Card backs: Rainbow Bee, SoliBee, Vulpera and Moogle, 17 creatures from Azeroth (the
+- Card backs: Rainbow Bee, SoliBee, Vulpera and Moogle, 18 creatures from Azeroth (the
   models move!), the nine class crests, and the Alliance and Horde crests.
 - Backgrounds: felt colours (including Pink), your own colour, WoW's class talent
   backdrops, marble, rock or parchment, or a see-through table so you can watch the world.
@@ -50,8 +50,7 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 - A tidy Options window with a Look page and a Settings page.
 
 **Made for life in Azeroth**
-- Can open by itself when you sit by a campfire or unroll a sleeping bag, and tidy itself
-  away when you walk off (you choose).
+- Can open by itself when you sit by a campfire or unroll a sleeping bag (you choose).
 - Hides in combat and comes back afterwards, and pops up when you take a flight.
 - Your game is still there after a /reload or logout.
 - A minimap button (you can hide it).
@@ -92,7 +91,7 @@ en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
 - Pista, Deshacer, cronómetro y autocompletar.
 
 **A tu gusto**
-- Reversos de carta: Abeja Arcoíris, SoliBee, Vulpera y Moogle, 17 criaturas de Azeroth
+- Reversos de carta: Abeja Arcoíris, SoliBee, Vulpera y Moogle, 18 criaturas de Azeroth
   (¡los modelos se mueven!), los nueve emblemas de clase y los emblemas de la Alianza y la
   Horda.
 - Fondos: colores de fieltro (incluido Rosa), un color a tu gusto, los fondos de talentos
@@ -101,8 +100,8 @@ en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
 - Una ventana de Opciones ordenada, con una página de Aspecto y otra de Ajustes.
 
 **Hecho para la vida en Azeroth**
-- Puede abrirse sola cuando te sientas junto a una hoguera o desenrollas un saco de dormir,
-  y recogerse cuando te alejas (tú decides).
+- Puede abrirse sola cuando te sientas junto a una hoguera o desenrollas un saco de dormir
+  (tú decides).
 - Se oculta en combate y vuelve después, y aparece cuando tomas un vuelo.
 - Tu partida sigue ahí después de un /reload o de cerrar sesión.
 - Un botón en el minimapa (puedes ocultarlo).

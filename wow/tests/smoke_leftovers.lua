@@ -446,6 +446,31 @@ do
     check(not hc.emblem:IsShown() and not pc.emblem:IsShown(), "WoW picture: back to Rainbow Bee, no emblems")
 end
 
+-- Feature 19: logging in or /reload while already dead (or a ghost) doesn't open the
+-- game; When Dead counts only at the moment you die.
+do
+    local s = ns.Profile.settings()
+    if _G.HoneycombFrame and _G.HoneycombFrame:IsShown() then SlashCmdList.HONEYCOMB("") end
+    s.autoOpenDead, s.autoCloseAlive = true, true
+    local deadNow = true
+    UnitIsDeadOrGhost = function() return deadNow end
+    W.fire("PLAYER_ENTERING_WORLD", true, false)
+    check(not _G.HoneycombFrame:IsShown(), "logged in as a ghost: When Dead doesn't open it")
+    W.fire("PLAYER_ALIVE")
+    check(not _G.HoneycombFrame:IsShown(), "still a ghost: nothing happens")
+    deadNow = false
+    W.fire("PLAYER_UNGHOST")
+    deadNow = true
+    W.fire("PLAYER_DEAD")
+    W.advance(1 / 60)   -- When Dead opens a frame later (after WoW's own death handler)
+    check(_G.HoneycombFrame:IsShown(), "but dying after that opens it")
+    deadNow = false
+    W.fire("PLAYER_UNGHOST")
+    check(not _G.HoneycombFrame:IsShown(), "and coming back closes it")
+    s.autoOpenDead, s.autoCloseAlive = false, false
+    UnitIsDeadOrGhost = nil
+end
+
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print(("Leftovers tests passed (%d checks)"):format(checks))
 print("LEFTOVERS SMOKE TEST PASSED")

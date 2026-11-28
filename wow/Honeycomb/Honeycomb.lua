@@ -1,10 +1,12 @@
 -- Start-up: load saved data; the ways to open the window (/honeycomb or /hcb, WoW's addon
 -- menu, and the optional minimap button); and the WoW-life rules (Leah's decisions), which
 -- are choices in Options > Settings since feature 17 (2026-11-27):
---   Auto-Open:  when a flight starts (on by default), at a campfire, in a sleeping bag.
---   Auto-Close: when a flight ends, on leaving the campfire or the sleeping bag, and when
---               combat starts (on by default: the game hides and pauses, and comes back
---               when combat ends). Each group has a main switch.
+--   Auto-Open:  when a flight starts (on by default), at a campfire, in a sleeping bag,
+--               when you die (feature 19).
+--   Auto-Close: when a flight ends, when you're alive again (feature 19), and when combat
+--               starts (on by default: the game hides and pauses, and comes back when combat
+--               ends). Each group has a main switch. (Leaving Campfire and Leaving Sleeping
+--               Bag were removed, Leah 2026-11-28.)
 -- Unfinished games are saved on logout or /reload and come back next time.
 local addonName, ns = ...
 local L = ns.L
@@ -13,9 +15,15 @@ local inCombat = false        -- in combat now
 local reopenAfterCombat = false
 local reopenWindows = {}      -- Manage Decks / Stats windows hidden by combat
 local onTaxi = false
-local atCampfire = false      -- the campfire's Cozy Fire warmth is on
-local inSleepingBag = false   -- unrolled a sleeping bag and haven't moved since
-local COZY_FIRE = { 7353, 7358 }   -- the Cozy Fire warmth (Wowhead Classic)
+local atCampfire = false      -- a campfire buff is on (so it opens once per visit)
+local dead = false            -- dead or a ghost (feature 19)
+local lifeKnown = false       -- the first PLAYER_ENTERING_WORLD has set `dead`
+-- Campfire buffs: the Cozy Fire warmth (Wowhead Classic), and the newer camp campfire's
+-- Welcoming Campfire (1229739), read in game by Leah on Forever (2026-11-28; Wowhead doesn't
+-- list it): on while you're by the fire, gone when you walk away. Left out on purpose:
+-- Campfire Nearby (1283391) stays on far from the fire, and Camp Benefits (1229741) lasts
+-- an hour after you leave; either would make "at the campfire" stick (Leah, 2026-11-28).
+local COZY_FIRE = { 7353, 7358, 1229739 }
 local UNROLL_BAG = 429961          -- Cozy Sleeping Bag's "Unroll Bag" (Wowhead Classic)
 
 -- A setting from Options > Settings: an Auto-Open or Auto-Close choice counts only while
@@ -129,9 +137,48 @@ local function campfireChanged()
     local now = hasCozyFire()
     if now == atCampfire then return end
     atCampfire = now
+    if now and autoOpen("autoOpenCampfire") then open() end
+end
+
+-- Whether the player is dead or a ghost, or nil if WoW won't say (e.g. a "secret" value).
+local function readDead()
+    if not UnitIsDeadOrGhost then return nil end
+    local ok, v = pcall(UnitIsDeadOrGhost, "player")
+    if not ok then return nil end
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v and true or false
+end
+
+-- Feature 19 (Leah, 2026-11-28): dying opens the game (Auto-Open > When Dead); being alive
+-- again closes it (Auto-Close > When Alive Again): a resurrection, the spirit healer, or
+-- getting back to your corpse. Running as a ghost counts as dead, so it stays open. Feign
+-- Death isn't dying (WoW sends no PLAYER_DEAD). WoW's own death boxes (Release Spirit,
+-- Accept, Resurrect) are on the DIALOG layer, above our HIGH window, so they stay clickable.
+-- (The spirit healer's talk window and the Return to Graveyard button are on WoW's
+-- default MEDIUM layer, below ours: TESTING.md F20 checks they aren't covered.)
+local function lifeChanged(event)
+    local now = readDead()
+    if now == nil then   -- WoW won't say: go by the event itself
+        if event == "PLAYER_DEAD" then now = true
+        elseif event == "PLAYER_UNGHOST" then now = false
+        else return end
+    end
+    if now == dead then return end
+    dead = now
     if now then
-        if autoOpen("autoOpenCampfire") then open() end
-    elseif autoClose("autoCloseCampfire") then
+        if autoOpen("autoOpenDead") then
+            -- Dying ends combat: open as soon as it does, without the "after combat" line.
+            -- Otherwise open a frame later: WoW's own PLAYER_DEAD handler hides every window
+            -- in UISpecialFrames (ours too) with CloseAllWindows, and WoW doesn't promise
+            -- whether it runs before or after us (code review, 2026-11-28).
+            if inCombat then
+                reopenAfterCombat = true
+            else
+                C_Timer.After(0, function() if dead then open() end end)
+            end
+        end
+    elseif autoClose("autoCloseAlive") then
+        reopenAfterCombat = false   -- brought back mid-fight (a battle res): stay closed after
         close()
     end
 end
@@ -147,6 +194,10 @@ events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_CONTROL_GAINED")
 events:RegisterEvent("PLAYER_LOGOUT")   -- also fires on /reload, just before saving
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
+events:RegisterEvent("PLAYER_DEAD")      -- died
+events:RegisterEvent("PLAYER_ALIVE")     -- released to a ghost, or resurrected before releasing
+events:RegisterEvent("PLAYER_UNGHOST")   -- a ghost back in its body (corpse or spirit healer)
 if events.RegisterUnitEvent then
     events:RegisterUnitEvent("UNIT_FLAGS", "player")
     events:RegisterUnitEvent("UNIT_AURA", "player")
@@ -156,7 +207,6 @@ else
     events:RegisterEvent("UNIT_AURA")
     events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 end
-pcall(events.RegisterEvent, events, "PLAYER_STARTED_MOVING")   -- leaving the sleeping bag
 
 events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" then
@@ -182,13 +232,18 @@ events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
     elseif event == "UNIT_AURA" and (arg1 == "player" or arg1 == nil) then
         campfireChanged()
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" and arg1 == "player" and arg3 == UNROLL_BAG then
-        inSleepingBag = true
         if autoOpen("autoOpenSleepingBag") then open() end
-    elseif event == "PLAYER_STARTED_MOVING" then
-        if inSleepingBag then
-            inSleepingBag = false
-            if autoClose("autoCloseSleepingBag") then close() end
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        -- Login or /reload: just note whether we're dead (it opens only at the moment you
+        -- die). Later loading screens are checked normally, in case you came back across one.
+        if lifeKnown then
+            lifeChanged(event)
+        else
+            lifeKnown = true
+            dead = readDead() or false
         end
+    elseif event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+        lifeChanged(event)
     elseif event == "PLAYER_LOGOUT" then
         -- Unfinished games come back next time (Leah, 2026-11-25).
         ns.Games.saveAll()

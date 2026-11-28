@@ -20,7 +20,6 @@ return {
     SetDisplayInfo = true,       -- PlayerModel (feature 14 test)
     SetDuration = true,
     SetFontObject = true,
-    SetFrameStrata = true,
     SetHighlightTexture = true,
     SetHorizTile = true,         -- tiled background pictures (feature 16), only if the client has it
     SetID = true,

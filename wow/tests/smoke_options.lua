@@ -11,10 +11,16 @@ Minimap:SetPoint("CENTER", UIParent, "BOTTOMLEFT", 900, 650)
 local taxi = false
 UnitOnTaxi = function() return taxi end
 local cozy = false
-C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return (cozy and id == 7353) and { spellId = id } or nil end }
+local deadNow = false   -- dead or a ghost (feature 19)
+UnitIsDeadOrGhost = function() return deadNow end
+local campBuffs = {}   -- the newer camp campfire's buffs by spell id
+C_UnitAuras = { GetPlayerAuraBySpellID = function(id)
+    return ((cozy and id == 7353) or campBuffs[id]) and { spellId = id } or nil
+end }
 
 local ns = W.loadAddon()
 W.fire("ADDON_LOADED", "Honeycomb")
+W.fire("PLAYER_ENTERING_WORLD", true, false)
 local L, UI, Profile, OP = ns.L, ns.UI, ns.Profile, ns.OptionsPanel
 local checks = 0
 local function check(cond, msg)
@@ -27,8 +33,12 @@ local s = Profile.settings()
 -- Defaults keep today's behaviour.
 check(s.autoOpen and s.autoOpenFlight and not s.autoOpenCampfire and not s.autoOpenSleepingBag,
       "Auto-Open: on, flights only, by default")
-check(s.autoClose and s.autoCloseCombat and not s.autoCloseFlight and not s.autoCloseCampfire
-      and not s.autoCloseSleepingBag, "Auto-Close: on, combat only, by default")
+check(s.autoClose and s.autoCloseCombat and not s.autoCloseFlight,
+      "Auto-Close: on, combat only, by default")
+check(s.autoCloseCampfire == nil and s.autoCloseSleepingBag == nil,
+      "Leaving Campfire and Leaving Sleeping Bag are gone (Leah, 2026-11-28)")
+check(s.autoOpenDead == false and s.autoCloseAlive == false,
+      "When Dead and When Alive Again are off by default (feature 19)")
 check(not s.minimapButton and s.cardFont == "friz" and s.feltPicture == "talentWARRIOR",
       "no minimap button, Friz Quadrata and Warrior: Arms by default (Leah, 2026-11-27)")
 check(not ns.MinimapButton._test.button(), "no minimap button made unless asked for")
@@ -50,7 +60,8 @@ check(P.tabs[1].label:GetText() == L.optionsTabLook and P.tabs[2].label:GetText(
 check(box("feltVignette"):GetParent() == P.lookPage() and box("hideBee"):GetParent() == P.lookPage(),
       "Felt Vignette and Hide the Bee are on the Look tab")
 for _, key in ipairs({ "sound", "noStressMode", "honeyMode", "hideHintButton", "manuallyDismissBanners",
-                       "minimapButton", "autoOpen", "autoOpenFlight", "autoCloseCombat" }) do
+                       "minimapButton", "autoOpen", "autoOpenFlight", "autoCloseCombat",
+                       "autoOpenDead", "autoCloseAlive" }) do
     check(box(key) and box(key):GetParent() == P.settingsPage(), key .. " is on the Settings tab")
 end
 P.tabs[2]:GetScript("OnClick")()
@@ -198,15 +209,40 @@ W.fire("UNIT_AURA", "player")
 check(not isOpen(), "At Campfire off (default): nothing happens")
 cozy = false
 W.fire("UNIT_AURA", "player")
-s.autoOpenCampfire, s.autoCloseCampfire = true, true
+s.autoOpenCampfire = true
 cozy = true
 W.fire("UNIT_AURA", "player")
 check(isOpen(), "At Campfire: the warmth opens it")
+closeWindow()
 W.fire("UNIT_AURA", "player")
-check(isOpen(), "another aura change while warm: stays open")
+check(not isOpen(), "closed by hand while still warm: it doesn't pop open again")
 cozy = false
 W.fire("UNIT_AURA", "player")
-check(not isOpen(), "Leaving Campfire: it closes")
+SlashCmdList.HONEYCOMB("")
+W.fire("UNIT_AURA", "player")
+check(isOpen(), "walking away from the fire leaves it open (Leaving Campfire removed)")
+closeWindow()
+-- The newer camp campfire (Forever, 2026-11-28): only Welcoming Campfire counts.
+campBuffs[1229739] = true
+W.fire("UNIT_AURA", "player")
+check(isOpen(), "Welcoming Campfire opens it")
+closeWindow()
+campBuffs[1229739] = nil
+W.fire("UNIT_AURA", "player")
+campBuffs[1283391] = true   -- Campfire Nearby: stays on far from the fire
+W.fire("UNIT_AURA", "player")
+check(not isOpen(), "Campfire Nearby alone doesn't count")
+campBuffs[1229739] = true
+W.fire("UNIT_AURA", "player")
+check(isOpen(), "coming back to the fire (Campfire Nearby still on) opens it again")
+closeWindow()
+campBuffs[1229739], campBuffs[1283391] = nil, nil
+W.fire("UNIT_AURA", "player")
+campBuffs[1229741] = true   -- Camp Benefits: lasts an hour after you leave
+W.fire("UNIT_AURA", "player")
+check(not isOpen(), "Camp Benefits alone doesn't count")
+campBuffs[1229741] = nil
+W.fire("UNIT_AURA", "player")
 -- The main switch: off means none of its choices count.
 s.autoOpen = false
 cozy = true
@@ -215,16 +251,15 @@ check(not isOpen(), "Auto-Open off: the campfire doesn't open it")
 cozy = false
 W.fire("UNIT_AURA", "player")
 s.autoOpen = true
--- Sleeping bag: unrolling it opens; walking away closes.
-s.autoOpenSleepingBag, s.autoCloseSleepingBag = true, true
+-- Sleeping bag: unrolling it opens (walking away no longer closes it).
+s.autoOpenSleepingBag = true
 W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 12345)
 check(not isOpen(), "another spell doesn't count")
 W.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 429961)
 check(isOpen(), "In Sleeping Bag: unrolling it opens the game")
 W.fire("PLAYER_STARTED_MOVING")
-check(not isOpen(), "Leaving Sleeping Bag: moving away closes it")
-W.fire("PLAYER_STARTED_MOVING")
-check(not isOpen(), "moving again does nothing more")
+check(isOpen(), "walking off leaves it open (Leaving Sleeping Bag removed)")
+closeWindow()
 -- Combat: hides by default; with Entering Combat off the game stays open.
 SlashCmdList.HONEYCOMB("")
 W.fire("PLAYER_REGEN_DISABLED")
@@ -238,6 +273,123 @@ W.fire("PLAYER_REGEN_ENABLED")
 check(isOpen(), "and nothing changes after combat")
 s.autoCloseCombat = true
 
+-- Feature 19: When Dead / When Alive Again.
+do
+    closeWindow()
+    check(box("autoOpenDead") and box("autoCloseAlive"), "Options has When Dead and When Alive Again")
+    check(box("autoOpenDead").text:GetText() == L.autoOpenDead and L.autoOpenDead == "When Dead"
+          and L.autoCloseAlive == "When Alive Again", "their labels")
+    local function frame() W.advance(1 / 60) end   -- one WoW frame: When Dead opens a frame later
+    local function die() deadNow = true; W.fire("PLAYER_DEAD"); frame() end
+    local function release() W.fire("PLAYER_ALIVE") end            -- a ghost: still dead
+    local function unghost() deadNow = false; W.fire("PLAYER_UNGHOST") end
+    local function resurrected() deadNow = false; W.fire("PLAYER_ALIVE") end
+    die()
+    check(not isOpen(), "When Dead off (default): dying doesn't open it")
+    resurrected()
+    s.autoOpenDead = true
+    die()
+    check(isOpen(), "When Dead: dying opens it")
+    release()
+    check(isOpen(), "releasing to a ghost: stays open")
+    unghost()
+    check(isOpen(), "When Alive Again off (default): back in your body, it stays open")
+    s.autoCloseAlive = true
+    die(); release(); unghost()
+    check(not isOpen(), "When Alive Again: back at your corpse (or the spirit healer), it closes")
+    die(); resurrected()
+    check(not isOpen(), "When Alive Again: a resurrection closes it")
+    -- WoW's own PLAYER_DEAD handler hides every UISpecialFrames window (CloseAllWindows), and
+    -- may run after ours: When Dead waits a frame, so the window still ends up open.
+    SlashCmdList.HONEYCOMB("")            -- playing when you die, outside combat
+    deadNow = true
+    W.fire("PLAYER_DEAD")
+    _G.HoneycombFrame:Hide()              -- WoW's CloseAllWindows, after our handler
+    check(not isOpen(), "WoW hides the window as you die")
+    frame()
+    check(isOpen(), "When Dead opens it again a frame later")
+    resurrected()
+    deadNow = true
+    W.fire("PLAYER_DEAD")
+    resurrected()
+    frame()
+    check(not isOpen(), "dead and back within the same frame: it doesn't open")
+    -- Dying in combat: open as soon as combat ends, with no "opens after combat" line.
+    local said = 0
+    local realAdd = DEFAULT_CHAT_FRAME.AddMessage
+    DEFAULT_CHAT_FRAME.AddMessage = function(self, msg, ...) said = said + 1; return realAdd(self, msg, ...) end
+    W.fire("PLAYER_REGEN_DISABLED")
+    die()
+    check(not isOpen(), "died in combat: not open while combat lasts")
+    W.fire("PLAYER_REGEN_ENABLED")
+    check(isOpen() and said == 0, "it opens when combat ends, with nothing said in chat")
+    resurrected()
+    check(not isOpen(), "and closes on coming back")
+    -- Just in case WoW ever says you died before it ends combat, and you're brought back
+    -- before it does: it stays closed after combat too. (WoW normally ends combat as you
+    -- die, so this order may never happen in game.)
+    W.fire("PLAYER_REGEN_DISABLED")
+    die(); resurrected()
+    W.fire("PLAYER_REGEN_ENABLED")
+    check(not isOpen(), "resurrected mid-fight: it doesn't open after combat")
+    DEFAULT_CHAT_FRAME.AddMessage = realAdd
+    -- The main switches count.
+    s.autoOpen = false
+    die()
+    check(not isOpen(), "Auto-Open off: dying doesn't open it")
+    s.autoOpen = true
+    SlashCmdList.HONEYCOMB("")
+    s.autoClose = false
+    resurrected()
+    check(isOpen(), "Auto-Close off: coming back doesn't close it")
+    s.autoClose = true
+    closeWindow()
+    -- A later loading screen while dead (a ghost going through a portal): a window you
+    -- closed as a ghost stays closed; coming back to life across one closes it.
+    die()
+    check(isOpen(), "dies again: open")
+    closeWindow()
+    W.fire("PLAYER_ENTERING_WORLD", false, false)
+    frame()
+    check(not isOpen(), "closed by hand as a ghost: a loading screen doesn't reopen it")
+    SlashCmdList.HONEYCOMB("")
+    deadNow = false
+    W.fire("PLAYER_ENTERING_WORLD", false, false)
+    check(not isOpen(), "alive after a loading screen: it closes")
+    -- WoW won't say: the call fails, or (Retail) it gives a "secret" value. Go by the event.
+    local SECRET = {}
+    for _, how in ipairs({ "call fails", "secret value" }) do
+        if how == "call fails" then
+            UnitIsDeadOrGhost = function() error("blocked") end
+        else
+            UnitIsDeadOrGhost = function() return SECRET end
+            issecretvalue = function(v) return v == SECRET end
+        end
+        W.fire("PLAYER_DEAD")
+        frame()
+        check(isOpen(), how .. ": PLAYER_DEAD still opens it")
+        W.fire("PLAYER_ALIVE")
+        check(isOpen(), how .. ": PLAYER_ALIVE alone (maybe a ghost) leaves it open")
+        W.fire("PLAYER_UNGHOST")
+        check(not isOpen(), how .. ": PLAYER_UNGHOST closes it")
+    end
+    issecretvalue = nil
+    UnitIsDeadOrGhost = function() return deadNow end
+    s.autoOpenDead, s.autoCloseAlive = false, false
+    -- WoW's death boxes (Release Spirit, Accept, Resurrect) are StaticPopups on the DIALOG
+    -- layer; every Honeycomb window must sit below it so they stay clickable.
+    ns.DecksWindow.open()
+    ns.StatsWindow.open()
+    for _, name in ipairs({ "HoneycombFrame", "HoneycombDecksFrame", "HoneycombStatsFrame" }) do
+        local f = _G[name]
+        local strata = f and f:GetFrameStrata()
+        check(f and W.STRATA[strata] < W.STRATA.DIALOG,
+              name .. " exists and sits below WoW's death boxes (" .. tostring(strata) .. ")")
+    end
+    _G.HoneycombDecksFrame:Hide()
+    _G.HoneycombStatsFrame:Hide()
+end
+
 ---------------------------------------------------------------------------
 -- Minimap button
 ---------------------------------------------------------------------------
@@ -247,6 +399,9 @@ do
     local b = ns.MinimapButton._test.button()
     check(b and b:IsShown(), "Show Minimap Button: the button appears")
     check(b._point and b._point.rel == Minimap, "it sits on the minimap")
+    check(HoneycombDB.minimapAngle == nil and b._point.x < 0 and b._point.y > 0,
+          "not dragged yet: it starts at the top-left, not the bottom-left (Leah, 2026-11-28)")
+    check(b:GetFrameLevel() > 8, "it sits above the usual minimap buttons (level 8)")
     local wasOpen = isOpen()
     b:GetScript("OnClick")(b)
     check(isOpen() ~= wasOpen, "a click opens or closes Honeycomb")

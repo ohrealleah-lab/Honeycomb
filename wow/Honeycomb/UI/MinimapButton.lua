@@ -9,7 +9,11 @@ local MinimapButton = {}
 ns.MinimapButton = MinimapButton
 
 local button
-local DEFAULT_ANGLE = 225   -- bottom-left of the minimap, in degrees
+-- Top-left of the minimap, in degrees: between the north marker and the buttons WoW and most
+-- addons put on the left. It was the bottom-left (225), where another addon's button covered
+-- ours on Leah's Forever minimap (2026-11-28). Players who dragged theirs keep their place.
+local DEFAULT_ANGLE = 120
+local LEVEL = 20   -- above the usual minimap buttons (LibDBIcon's are 8), so ours is never hidden
 
 local function angle()
     local a = HoneycombDB and tonumber(HoneycombDB.minimapAngle)
@@ -40,7 +44,7 @@ local function create()
     local b = CreateFrame("Button", "HoneycombMinimapButton", Minimap)
     b:SetSize(31, 31)
     b:SetFrameStrata("MEDIUM")
-    b:SetFrameLevel(8)
+    b:SetFrameLevel(LEVEL)
     b:RegisterForClicks("LeftButtonUp")
     b:RegisterForDrag("LeftButton")
     b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
@@ -83,4 +87,5 @@ function MinimapButton.apply()
     end
 end
 
-MinimapButton._test = { button = function() return button end, follow = follow }
+MinimapButton._test = { button = function() return button end, follow = follow,
+                         DEFAULT_ANGLE = DEFAULT_ANGLE }

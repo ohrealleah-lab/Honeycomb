@@ -349,8 +349,8 @@ gold title, like the You Win! box. Nothing pops up at the top of the screen any 
 Do this on **both Forever and Retail**.
 1. `/reload`, then open Options. Under **Card Back:** there's now a **dropdown** with a
    **preview card** beside it (the row of little cards is gone).
-2. Open the dropdown: Rainbow Bee, SoliBee, Vulpera, Moogle, then the 17 creatures (Murloc
-   through Panda Cub, and Bee on Retail or Silithid Wasp on Forever). A long list scrolls.
+2. Open the dropdown: Rainbow Bee, SoliBee, Vulpera, Moogle, then the 18 creatures (Murloc
+   through Panda Cub, Prairie Dog, and Bee on Retail or Silithid Wasp on Forever). A long list scrolls.
 3. **Check every creature:** pick each one and look at the preview card. Note any that show
    **nothing**, the **wrong creature**, or look **too small / cut off**. Send me the list
    for each client and I'll swap their numbers.
@@ -390,9 +390,9 @@ Do this on **both Forever and Retail**.
 5. **Settings tab:** your checkboxes, Show Minimap Button, View Stats and Reset Size on the
    left (Solitaire's Draw Mode and Vegas below them when Solitaire is on screen); Auto-Open
    and Auto-Close on the right. Unticking a main switch greys its choices.
-6. **Auto-Open / Auto-Close:** tick At Campfire and Leaving Campfire, make a campfire (Basic
-   Campfire) and stand by it: the game opens; walk away: it closes. Tick In Sleeping Bag
-   and Leaving Sleeping Bag, unroll your sleeping bag: it opens; walk off: it closes. Tick
+6. **Auto-Open / Auto-Close:** tick At Campfire, make a campfire (Basic Campfire) and stand
+   by it: the game opens. Tick In Sleeping Bag, unroll your sleeping bag: it opens. (Leaving
+   Campfire and Leaving Sleeping Bag were removed on 2026-11-28, see F21.) Tick
    After Flight Ends and take a flight: it opens on take-off, closes on landing. Untick
    Entering Combat and fight something: the game stays open.
 7. **Minimap button:** tick Show Minimap Button, OK: a bee button on the minimap's edge.
@@ -434,6 +434,69 @@ Do this on **both Forever and Retail**.
 5. Switch to Solitaire or Beecell: the ? goes away. Back on Honeycomb, it's there again.
 6. (Optional) In Spanish: "Ayuda de Honeycomb" and the Spanish text; please check the
    WoW section ("En World of Warcraft"), written by hand.
+
+## F19. Prairie Dog card back (feature 14, 2026-11-28)
+
+1. `make install`, then `/reload` on Forever.
+2. Open Options, **Look** tab, open the **Card Back** dropdown and scroll to the end:
+   **Prairie Dog** is between Panda Cub and Silithid Wasp.
+3. Pick it and look at the **preview card**: a little prairie dog stands in the dark
+   window, moving. Tell me if it shows **nothing**, the **wrong creature**, or looks
+   **too close / cut off** (I'll pull the camera back).
+4. Press **OK**: Honeycomb's face-down cards and Solitaire's stock show the prairie dog.
+5. (Optional) In Spanish, its name is "Perro de pradera". Please check it.
+
+## F20. Pop up when you die (feature 19, 2026-11-28)
+
+Best done somewhere low level and safe (for example killing yourself on a high-level mob
+near a graveyard), with no other addons that move WoW's pop-ups.
+1. `make install`, then `/reload` on Forever. Open Options > **Settings**: under
+   Auto-Open there's a new **When Dead**, and under Auto-Close a new **When Alive Again**.
+   Both are **unticked**. Turning off a group's main switch greys them like the others.
+2. With both still off, close Honeycomb and die: **nothing opens**. Release and run back.
+3. Tick **When Dead**, press OK, close the window, and die. **Honeycomb opens** on the game
+   you played last. WoW's **Release Spirit** box shows **above** the window, and clicking it
+   works.
+4. Release and run back as a ghost: the window **stays open**. At your corpse, WoW's
+   **Resurrect** box shows above the window and works. Back alive, the window **stays
+   open** (When Alive Again is still off).
+5. Tick **When Alive Again** too, press OK. Die (it opens), release, run back and resurrect:
+   it **closes** as you come back to life.
+6. (If you can) Die again and take the **spirit healer's** resurrection: its **Accept** box
+   shows above the window, and the window closes as you come back. Or have a friend
+   resurrect you before releasing: the **Accept** box shows above, and it closes.
+7. Die **in combat** (with Auto-Close > Entering Combat on): the window opens as soon as
+   you're dead, with **no** "opens after combat" message in chat.
+8. `/reload` while you're a ghost: the window **doesn't** pop up by itself (it only opens
+   at the moment you die).
+8a. **Playing when you die** (code review fix, 2026-11-28): untick Auto-Close > **Entering
+   Combat**, press OK, open Honeycomb and keep it open. Die outside combat (jumping off a
+   high cliff is easiest). WoW closes its windows as you die, but Honeycomb **is open**
+   once you're dead (it may blink). Tick Entering Combat again afterwards.
+8b. **Spirit healer and Return to Graveyard** (these sit on a lower layer than Honeycomb):
+   as a ghost with the window open, talk to the spirit healer. Can you see and click its
+   talk window and "Return me to life"? If WoW shows a **Return to Graveyard** button,
+   is it covered? Tell me either way; moving the window aside is fine as an answer.
+8c. (Only if you have a Holy priest with **Spirit of Redemption**) Die in a fight: tell me
+   whether Honeycomb opens **while you're the spirit** (still healing) or only afterwards.
+9. Honeycomb's **?** Help, In World of Warcraft: the Auto-Open line now mentions dying and
+   coming back to life.
+10. (Optional) In Spanish: "Al morir" and "Al revivir", and the Help line. Please check them.
+
+## F21. The newer camp campfire, and no more Leaving Campfire / Sleeping Bag (2026-11-28)
+
+1. `make install`, then `/reload` on Forever. Options > Settings: under Auto-Close,
+   **Leaving Campfire** and **Leaving Sleeping Bag are gone** (After Flight Ends, When
+   Alive Again and Entering Combat are left).
+2. Tick Auto-Open > **At Campfire**, press OK, and close the window.
+3. Go to the camp campfire and sit by it (until **Welcoming Campfire** shows): Honeycomb
+   **opens**. (Tell me if it opens as soon as you walk up instead, or only once you sit.)
+4. Close the window yourself while still by the fire: it **doesn't** pop open again.
+5. Walk well away (Campfire Nearby still shows in your buffs): **nothing happens**, the
+   window stays as it is.
+6. Come back to the fire and sit again: it **opens again**.
+7. An ordinary campfire (Cozy Fire) still opens it; walking away leaves it open.
+8. Tick **In Sleeping Bag**, unroll your bag: it opens; walk off: it **stays open**.
 
 ## G. WoW life
 

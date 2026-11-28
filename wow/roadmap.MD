@@ -331,8 +331,11 @@ layout but look thinner and flatter. Four changes, all following the Mac:
     Panda Cub 10990; the last entry is Honey Bee 82001 on Retail and Hive'Zora Wasp 11088
     ("Silithid Wasp") on Forever.
   - **Wisp removed (Leah, 2026-11-27):** display 10045 didn't work in game. 17 creatures now.
-  - **To add: Prairie Dog (Leah, 2026-11-27).** The little critters of Mulgore and the
-    Barrens, so they exist on both Forever and Retail. Not built yet. Same steps as the
+  - **Prairie Dog added (Leah asked 2026-11-27; built 2026-11-28, not tested in game yet).**
+    NPC 2620, display **1072** on both Classic and Retail Wowhead; after Panda Cub so the bee
+    stays last. Spanish "Perro de pradera" (WoW's own name, in `esES_wow.lua` for review).
+    18 creatures. TESTING.md F19. The little critters of Mulgore and the
+    Barrens, so they exist on both Forever and Retail. Same steps as the
     others: Claude looks up the model number from Wowhead's Classic NPC page, Leah checks it
     in the dropdown's preview card, and WoW's own Spanish name goes in `esES_wow.lua` for
     review. That makes 18 creatures.
@@ -399,6 +402,16 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   - **Card Font in all three games:** with a WoW font picked, Solitaire and Beecell corners
     switch from pictures to text in that font; the default keeps today's pictures.
   - **Sleeping bags:** Forever has them; detect by the bag's rest effect.
+  - **The newer camp campfire (found by Leah on Forever, 2026-11-28; built, not tested in
+    game yet):** At Campfire didn't open for it, since it gives other buffs than Cozy Fire.
+    Now also counts **Welcoming Campfire** (1229739), spell number read in game by Leah
+    (Wowhead doesn't list it): on while you're by the fire, gone when you walk away.
+    Left out on purpose: **Campfire Nearby** (1283391) stays on far from the fire (tried
+    first; the window never closed), and **Camp Benefits** (1229741) lasts an hour after you
+    leave. TESTING.md F21.
+  - **Leaving Campfire and Leaving Sleeping Bag removed (Leah, 2026-11-28).** Auto-Close is
+    now After Flight Ends, When Alive Again and Entering Combat. Walking away from a fire or
+    bag leaves the window as it is. Old saved ticks are cleared.
   - **Backgrounds (feature 16):** the colour swatches stay; under them a **Picture:**
     dropdown (None, then WoW's tiles and class backdrops) with a preview. A picture covers
     the colour; None goes back to it. The vignette works on both.
@@ -467,7 +480,8 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   - **In Sleeping Bag:** opens when you use a sleeping bag.
   - *Decided:* it opens the **last game you played**.
 - **New: Auto-Close** (Settings page). A main switch, with:
-  - **After Flight Ends**, **Leaving Campfire**, **Leaving Sleeping Bag**.
+  - **After Flight Ends**, **Leaving Campfire**, **Leaving Sleeping Bag** (the last two
+    removed by Leah, 2026-11-28).
   - **Entering Combat:** today's behaviour (always hides, and the computer stops
     thinking), made into a choice. *Decided:* on by default; if turned off, the game stays
     open in combat.
@@ -493,7 +507,21 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   names Triple Triad); WoW's subtitle is "A tactical card battle on a 3×3 grid." The app's
   text and Spanish come through `export_spanish.py`; WoW-only lines are in `esES_wow.lua`.
 
-### 19. Pop up when you die (WoW-only)
+### 19. Pop up when you die (WoW-only) (built 2026-11-28, not tested in game yet)
+- **Built as:** `Honeycomb.lua` listens for `PLAYER_DEAD`, `PLAYER_ALIVE` and `PLAYER_UNGHOST`
+  (and later loading screens) and asks `UnitIsDeadOrGhost("player")`; from alive to dead
+  opens (**When Dead**, `autoOpenDead`), from dead or ghost to alive closes (**When Alive
+  Again**, `autoCloseAlive`). If WoW won't say, it goes by the event. Both at the end of
+  their lists in Options > Settings, off by default. Spanish "Al morir" / "Al revivir"
+  (`esES_wow.lua`, for review). Help's WoW line mentions both. TESTING.md F20; tests in
+  `tests/smoke_options.lua` and `tests/smoke_leftovers.lua`.
+- **WoW's death boxes:** they're WoW pop-ups on the DIALOG layer, above every Honeycomb
+  window (HIGH), so they stay clickable; a test checks the layers.
+- **Details following the campfire and sleeping bag (Claude's, shown to Leah 2026-11-28):**
+  When Alive Again closes the window even if you opened it yourself before dying (the match
+  waits); a login or `/reload` while dead doesn't open it (only the moment you die); Feign
+  Death doesn't count. Dying in combat opens it as soon as combat ends, with no "opens after
+  combat" chat line; a battle res mid-fight keeps it closed after combat.
 - **Idea (Leah, 2026-11-28):** open Honeycomb when your character dies, so there's
   something to play while you wait for a resurrection or the spirit healer. It joins
   feature 17's Auto-Open and Auto-Close settings. All decided by Leah (2026-11-28).
@@ -513,6 +541,41 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.
 
 ## Fixes
+
+### Minimap button doesn't show (found by Leah on Forever, 2026-11-28; fixed 2026-11-28, not tested in game yet)
+- **Fixed as (Leah's go-ahead, 2026-11-28):** the default spot is now the top-left
+  (`DEFAULT_ANGLE = 120`, between the north marker and the left-hand buttons) instead of the
+  bottom-left (225), and the button's frame level is 20 instead of 8, so other addons' buttons
+  can't cover it. Players who dragged theirs keep their place (`HoneycombDB.minimapAngle`).
+  The three in-game checks below were skipped; if the button still doesn't show, start with
+  check (1).
+- **What Leah saw:** with Options > Settings > **Show Minimap Button** ticked and OK pressed,
+  no Honeycomb button on the minimap (screenshot, Elwynn Forest). Our button should be a
+  gold honeycomb hexagon (`Media/icon.tga`) in a round gold ring.
+- **What's on her minimap instead:** a sun (top right), a dark star (top left), a blue gem
+  (left), and a **purple orb at the bottom left**. The purple orb sits exactly where our
+  button goes by default: `DEFAULT_ANGLE = 225` (bottom left) in `UI/MinimapButton.lua`.
+- **Most likely cause:** another addon's button sits on the same spot and covers ours.
+  Ours is `SetFrameStrata("MEDIUM")`, `SetFrameLevel(8)`, the same as most addons' buttons
+  (LibDBIcon), so whichever was made last wins.
+- **The code otherwise looks right:** `MinimapButton.apply()` runs at login (`ADDON_LOADED`
+  in `Honeycomb.lua`) and on OK (`UI.applySettings`); the setting is `settings.minimapButton`;
+  the icon file is there (64x64 RGBA). The offline test (smoke_options) passes, but the fake
+  WoW can't show overlap.
+- **Info needed before fixing (Leah runs these in game, with the box ticked):**
+  1. `/run local b=HoneycombMinimapButton print(b, b and b:IsShown(), b and b:IsVisible(), b and b:GetFrameLevel())`
+     to see whether the button exists and is shown. `nil` means it was never made, which
+     would be a different bug.
+  2. Hover over the purple orb and say what its tooltip says (which addon it is).
+  3. Drag the purple orb a little way round the minimap (if it moves) and see if the
+     honeycomb is underneath.
+- **Likely fix (check with Leah first):** a default spot no other button uses (for example
+  the top left, about 135°), and a higher frame level so ours is never hidden. Players
+  who have already moved it keep their place (`HoneycombDB.minimapAngle`). If (1) prints
+  `nil`, look at why `apply()` didn't make it instead.
+- **Test after the fix:** tick Show Minimap Button, OK: the honeycomb shows on the minimap
+  edge; hover says "Honeycomb"; click opens or closes Honeycomb; drag moves it and it stays
+  there after /reload; untick: it goes away.
 
 From code review 2 (`docs/wow-addon-code-review-2.md`). **Approved by Leah (2026-11-25) to fix
 overnight, before Solitaire. Fixed overnight, tested in game by Leah:**
