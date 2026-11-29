@@ -261,25 +261,29 @@ function BJP.deal()
     scheduleAutoResolve()
 end
 
-local function move(fn)
+-- `snap`: the move deals a card, so it plays the card sound (Hit, Double, Split; Stand is
+-- silent, like the Mac; code review 4, #6).
+local function move(fn, snap)
     return function()
         if bannerSwallows() then return end
         if not fn(game) then return end
-        ns.Sound.play("snap")
+        if snap then ns.Sound.play("snap") end
         if banners then banners.scheduleIdle() end
         afterMove()
         scheduleAutoResolve()   -- split Aces
     end
 end
-BJP.hit = move(BJ.Game.hit)
-BJP.stand = move(BJ.Game.stand)
-BJP.double = move(BJ.Game.double)
-BJP.split = move(BJ.Game.split)
+BJP.hit = move(BJ.Game.hit, true)
+BJP.stand = move(BJ.Game.stand, false)
+BJP.double = move(BJ.Game.double, true)
+BJP.split = move(BJ.Game.split, true)
 
--- Clicking the cards deals when they're face down or the hand is over, as on the Mac.
+-- Clicking the cards deals only while they're face down, as on the Mac. Face-up cards after
+-- a hand don't, so the result box isn't skipped (code review 4, #1; the result box itself
+-- still deals when clicked).
 local function onCardClick()
     if bannerSwallows() then return end
-    if showBacks or game.state.phase == "result" then BJP.deal() end
+    if showBacks then BJP.deal() end
 end
 
 -- The result box: a click deals again.

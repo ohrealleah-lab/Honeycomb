@@ -262,11 +262,22 @@ do
           "the totals: only the dealer's face-up card counts")
     check(not P.buttons.deal:IsShown() and P.buttons.hit:IsShown() and P.buttons.stand:IsShown()
           and P.buttons.double:IsShown() and not P.buttons.split:IsShown(), "on 11: Hit, Stand, Double; no Split")
+    local heard = #ns.Sound.played
     P.buttons.hit:GetScript("OnClick")()
     check(#g.state.hands[1].cards == 3 and P.handCards[1][3]:IsShown() and not P.buttons.double:IsShown(),
           "Hit: a third card, no more Double")
+    check(ns.Sound.played[heard + 1] == "snap", "Hit plays the card sound")
     P.buttons.stand:GetScript("OnClick")()
     check(g.state.phase == "result" and P.buttons.deal:IsShown() and not P.buttons.hit:IsShown(), "Stand: the hand ends, Deal is back")
+    -- Clicking the face-up cards after the hand doesn't deal, so the result box isn't
+    -- skipped; only face-down cards deal, as on the Mac (code review 4, #1).
+    P.banners().banner.clear()
+    local played = BJ.stats().handsPlayed
+    P.onCardClick()
+    check(P.game() == g and g.state.phase == "result" and BJ.stats().handsPlayed == played,
+          "a click on face-up cards after the hand doesn't deal")
+    W.advance(1.1)
+    check(P.resultBox():IsShown(), "the result box still shows a second later")
     W.advance(7)
 end
 -- Deal through the button; the dealer's Blackjack resolves by itself.
@@ -308,7 +319,11 @@ do
           "the result box over a darkened table: You Win!")
     check(P.resultBox().line:GetText() == "", "no streak line for the first win")
     local sounds = table.concat(ns.Sound.played, ",", played + 1)
-    check(sounds:find("snap") and sounds:find("victory"), "move and win sounds")
+    check(sounds:find("victory") and not sounds:find("snap"),
+          "the win sound; Stand deals no card, so no card sound (code review 4, #6)")
+    local before = #ns.Sound.played
+    BJP.hit()   -- the hand is over: nothing happens, no sound
+    check(#ns.Sound.played == before, "a move after the hand plays nothing")
     W.advance(6)
     local g2 = rigged({ "S1", "H13" }, { "D5", "C6" })
     P.setGame(g2)

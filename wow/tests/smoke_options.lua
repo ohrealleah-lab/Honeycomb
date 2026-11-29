@@ -515,6 +515,17 @@ do
     help:GetScript("OnClick")(help)
     help:GetScript("OnClick")(help)
     check(not HP.isOpen(), "Help: the ? closes it again too")
+    -- Opening Help again reuses its text pieces instead of making 13 more each time
+    -- (code review 4, #5).
+    local textFrame = HP._test.blocks()[1]:GetParent()
+    local pieces = #textFrame._children
+    for _ = 1, 3 do HP.open(); HP.close() end
+    check(#textFrame._children == pieces and #HP._test.blocks() == 13,
+          "Help: opening it again makes no new text pieces (" .. #textFrame._children .. ")")
+    HP.open()
+    check(HP._test.blocks()[13]:IsShown() and HP._test.blocks()[13]:GetText() == L.helpWowText,
+          "Help: reopened, the text is all there")
+    HP.close()
     -- Wording fitted to WoW (Leah, 2026-11-29).
     local all = {}
     for _, sec in ipairs(HP.sections()) do all[#all + 1] = sec[2] end
@@ -575,6 +586,54 @@ do
     local f = io.open("Honeycomb/Media/card_window_fill_edge.tga", "rb")
     check(f, "the edge-glow picture exists")
     if f then f:close() end
+end
+
+---------------------------------------------------------------------------
+-- Code review 4, #2: a question box never holds on to the keyboard in a fight
+-- (the window can stay open in combat with Auto-Close > Entering Combat off).
+---------------------------------------------------------------------------
+do
+    local C = ns.Confirm
+    ns.Games.select("honeycomb")
+    if not isOpen() then SlashCmdList.HONEYCOMB("") end
+    C.show("HONEYCOMB_QUIT_MATCH")
+    local o = C.current and C.current.overlay
+    check(o and o:IsKeyboardEnabled() and o:GetPropagateKeyboardInput(),
+          "question out of combat: it hears Escape and passes every other key on from the start")
+    C.cancel()
+    W.inCombat = true
+    C.show("HONEYCOMB_QUIT_MATCH")
+    check(C.isShown("HONEYCOMB_QUIT_MATCH") and not o:IsKeyboardEnabled(),
+          "question in combat: it doesn't listen to keys at all, so they all reach the game")
+    C.cancel()
+    W.inCombat = false
+    C.show("HONEYCOMB_QUIT_MATCH")
+    check(o:IsKeyboardEnabled() and o:GetPropagateKeyboardInput(), "after the fight it listens again")
+    C.cancel()
+end
+
+---------------------------------------------------------------------------
+-- Code review 4, #3: if WoW can't use a card font (other alphabets ship other font files),
+-- WoW's own font is used and the numbers don't go blank.
+---------------------------------------------------------------------------
+do
+    local CF = ns.CardFont
+    local savedNormal = GameFontNormal
+    GameFontNormal = W.make("FontString")
+    GameFontNormal:SetFont("Fonts\\LOCAL.TTF", 12, "")
+    local fs = W.make("FontString")
+    local real = fs.SetFont
+    fs.SetFont = function(self, file, size, flags)
+        if file == "Fonts\\FRIZQT__.TTF" then return false end
+        real(self, file, size, flags)
+        return true
+    end
+    CF.apply(fs, "friz", 14, "")
+    check(fs:GetFont() == "Fonts\\LOCAL.TTF" and select(2, fs:GetFont()) == 14,
+          "a font WoW can't load falls back to WoW's own font, same size")
+    CF.apply(fs, "default", 14, "")
+    check(fs:GetFont() == CF.file("default"), "a font WoW can load is used as normal")
+    GameFontNormal = savedNormal
 end
 
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)

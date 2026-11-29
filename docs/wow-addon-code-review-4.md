@@ -11,6 +11,12 @@ with 0 mismatches, and all 15 smoke tests (Video Poker 9,185 checks, Blackjack 9
 200, Zoom 39, Leftovers 100, among others). The "Honeycomb AI error: … test error" line is the
 review test causing an error on purpose.*
 
+> **Status (2026-11-29): all six findings fixed**, each with a test (`smoke_blackjack.lua`,
+> `smoke_options.lua`), and `make test` passes. #1 was confirmed in game by Leah on Forever.
+> #2 did **not** happen in Leah's in-game test (keys still worked with a question up in a
+> fight); it got the safety guard anyway at Leah's request. #3 and #4 can't be seen on
+> English or Spanish Forever. Not yet re-tested in game.
+
 ## 1. Summary
 
 The new games are faithful ports. I compared Blackjack line by line with

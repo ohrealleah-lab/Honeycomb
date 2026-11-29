@@ -69,7 +69,9 @@ local function overlayFor(parent)
     o.box = box
 
     -- Escape answers Cancel; every other key goes on to the game (so you can still move).
-    -- Never in combat: the windows are closed then anyway, and WoW protects this call.
+    -- WoW protects the key-passing call in combat, where the window can now stay open
+    -- (Auto-Close > Entering Combat off), so keys are let through from the moment a question
+    -- shows (Confirm.show), not just after the first key press (code review 4, #2).
     o:EnableKeyboard(true)
     o:SetScript("OnKeyDown", function(self, key)
         local isEscape = (key == "ESCAPE")
@@ -103,6 +105,15 @@ function Confirm.show(key, data)
     if spec.body and spec.body ~= "" then h = h + 10 + o.body:GetStringHeight() end
     o.box:SetHeight(h)
     Confirm.current = { key = key, data = data, overlay = o }
+    -- Out of combat: listen for Escape, and pass every key on to the game from the start.
+    -- In combat WoW won't let us set that, so the question doesn't listen to keys at all
+    -- (Escape then just closes the window, as usual): a fight's keys always reach the game.
+    if InCombatLockdown and InCombatLockdown() then
+        pcall(o.EnableKeyboard, o, false)
+    else
+        o:EnableKeyboard(true)
+        if o.SetPropagateKeyboardInput then o:SetPropagateKeyboardInput(true) end
+    end
     o:Show()
 end
 

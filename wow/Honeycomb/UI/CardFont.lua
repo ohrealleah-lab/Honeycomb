@@ -36,15 +36,27 @@ function CardFont.usesScriptLetters()
 end
 function CardFont.current() return current end
 
+-- Puts font `key` on font string fs. WoW in other alphabets (Russian, Korean, Chinese) ships
+-- other font files, so if WoW can't use ours, its own font for the player's language is used
+-- instead and the numbers never go blank (code review 4, #3).
+function CardFont.apply(fs, key, size, flags)
+    flags = flags or ""
+    local ok = fs:SetFont(CardFont.file(key), size, flags)
+    if ok == false or not fs:GetFont() then
+        local own = (GameFontNormal and GameFontNormal.GetFont and GameFontNormal:GetFont()) or STANDARD_TEXT_FONT
+        if own then fs:SetFont(own, size, flags) end
+    end
+end
+
 -- Font string fs uses the card font at `size` from now on, and follows later changes.
 function CardFont.register(fs, size, flags)
     strings[fs] = { size, flags or "" }
-    fs:SetFont(CardFont.file(), size, flags or "")
+    CardFont.apply(fs, current, size, flags)
 end
 
 -- Switches every registered font string to font `key`. Playing cards pick it up when their
 -- game redraws (each game's applySettings).
 function CardFont.set(key)
     current = CardFont.valid(key)
-    for fs, f in pairs(strings) do fs:SetFont(CardFont.file(), f[1], f[2]) end
+    for fs, f in pairs(strings) do CardFont.apply(fs, current, f[1], f[2]) end
 end

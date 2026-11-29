@@ -157,6 +157,12 @@ function Widget.GetFont(o)
     if o._font then return o._font[1], o._font[2], o._font[3] end
     if o._kind == "FontString" then return "Fonts\\FRIZQT__.TTF", 14, "" end
 end
+-- Keyboard: whether a frame listens to keys, and whether it passes them on to the game
+-- (code review 4, #2).
+function Widget.EnableKeyboard(o, v) o._keyboard = v and true or false end
+function Widget.IsKeyboardEnabled(o) return o._keyboard == true end
+function Widget.SetPropagateKeyboardInput(o, v) o._propagate = v and true or false end
+function Widget.GetPropagateKeyboardInput(o) return o._propagate == true end
 function Widget.Play(o) o._playing = true; o._plays = (o._plays or 0) + 1 end
 function Widget.Stop(o) o._playing = false end
 
@@ -210,7 +216,8 @@ function W.install()
     -- W.mouseDown = false to let go without WoW's OnDragStop (review 3, #6).
     W.mouseDown = true
     IsMouseButtonDown = function() return W.mouseDown end
-    InCombatLockdown = function() return false end
+    -- A test sets W.inCombat = true for WoW's combat lockdown (code review 4, #2).
+    InCombatLockdown = function() return W.inCombat == true end
     C_Timer = { After = function(sec, fn) W.timers[#W.timers + 1] = { at = clock + sec, fn = fn } end }
 end
 

@@ -37,28 +37,34 @@ function HelpPanel.sections()
     }
 end
 
-local function addText(font, text, y, width, r, g, b)
-    local fs = child:CreateFontString(nil, "OVERLAY", font)
+-- Text piece n: made the first time Help opens, then reused every time after (WoW never
+-- frees font strings, so making new ones each time piled them up; code review 4, #5).
+local function addText(n, font, text, y, width, r, g, b)
+    local fs = blocks[n]
+    if not fs then
+        fs = child:CreateFontString(nil, "OVERLAY", font)
+        fs:SetJustifyH("LEFT")
+        if fs.SetWordWrap then fs:SetWordWrap(true) end
+        if r then fs:SetTextColor(r, g, b) end
+        blocks[n] = fs
+    end
+    fs:ClearAllPoints()
     fs:SetPoint("TOPLEFT", 0, y)
     fs:SetWidth(width)
-    fs:SetJustifyH("LEFT")
-    if fs.SetWordWrap then fs:SetWordWrap(true) end
     fs:SetText(text)
-    if r then fs:SetTextColor(r, g, b) end
-    blocks[#blocks + 1] = fs
+    fs:Show()
     return y - (fs:GetStringHeight() or 14)
 end
 
 -- Lays the text out top to bottom and sizes the scroll range to it.
 local function layout()
     local width = (panel:GetWidth() or 600) - 2 * PAD - 24
-    for _, fs in ipairs(blocks) do fs:Hide() end
-    blocks = {}
-    local y = 0
-    y = addText("GameFontHighlight", L.helpHoneycombSubtitleWow, y, width, 0.85, 0.85, 0.85) - 14
+    local y, n = 0, 1
+    y = addText(n, "GameFontHighlight", L.helpHoneycombSubtitleWow, y, width, 0.85, 0.85, 0.85) - 14
     for _, s in ipairs(HelpPanel.sections()) do
-        y = addText("GameFontNormalLarge", s[1], y, width) - 6
-        y = addText("GameFontHighlight", s[2], y, width) - 16
+        y = addText(n + 1, "GameFontNormalLarge", s[1], y, width) - 6
+        y = addText(n + 2, "GameFontHighlight", s[2], y, width) - 16
+        n = n + 2
     end
     child:SetSize(width, -y)
     local range = math.max(0, -y - (scroll:GetHeight() or 300))

@@ -323,7 +323,7 @@ local fontDropdown, fontSample
 
 local function showFont(key)
     pendingFont = ns.CardFont.valid(key)
-    fontSample:SetFont(ns.CardFont.file(pendingFont), 20, "")
+    ns.CardFont.apply(fontSample, pendingFont, 20, "")
     fontSample:SetText("A 7 10 K")
     fontDropdown:Refresh()
 end

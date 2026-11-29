@@ -198,14 +198,18 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_DEAD")      -- died
 events:RegisterEvent("PLAYER_ALIVE")     -- released to a ghost, or resurrected before releasing
 events:RegisterEvent("PLAYER_UNGHOST")   -- a ghost back in its body (corpse or spirit healer)
+-- The sleeping bag's spell is only watched on Forever: Retail has no sleeping bag (its choice
+-- is hidden there), and Retail's spell numbers can be "secret" values that can't be compared
+-- (code review 4, #4).
+local watchSpells = not ns.CardView.RETAIL
 if events.RegisterUnitEvent then
     events:RegisterUnitEvent("UNIT_FLAGS", "player")
     events:RegisterUnitEvent("UNIT_AURA", "player")
-    events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+    if watchSpells then events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player") end
 else
     events:RegisterEvent("UNIT_FLAGS")
     events:RegisterEvent("UNIT_AURA")
-    events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+    if watchSpells then events:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED") end
 end
 
 events:SetScript("OnEvent", function(self, event, arg1, arg2, arg3)
