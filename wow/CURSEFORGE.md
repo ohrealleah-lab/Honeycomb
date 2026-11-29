@@ -8,11 +8,11 @@ written by hand; please review it.
 | Field | Value |
 |---|---|
 | Project name | Honeycomb Card Suite |
-| Summary (short line under the name) | Three cosy card games in one window: the Honeycomb card battle, Solitaire and Beecell. |
+| Summary (short line under the name) | Five cosy card games in one window: the Honeycomb card battle, Solitaire, Beecell, Draw Poker and Video Blackjack. |
 | Category | Minigames (and Roleplay / Miscellaneous if it fits) |
 | Game versions | WoW: Forever (Interface 16001) and Retail 12.x |
-| File | `dist/Honeycomb-0.8.0.zip` (made by `make package`) |
-| Release type | **Beta** |
+| File | `dist/Honeycomb-1.0.0.zip` (made by `make package`) |
+| Release type | **Release** |
 | Licence | Custom License: paste the text of `LICENSE.txt` (PolyForm Noncommercial 1.0.0), unless PolyForm is in CurseForge's list |
 
 ---
@@ -21,8 +21,8 @@ written by hand; please review it.
 
 ### English
 
-**Honeycomb Card Suite** brings three relaxing card games into World of Warcraft, all in
-one window. Type **/honeycomb** (or **/hcb**) to play.
+**Honeycomb Card Suite** brings five relaxing card games into World of Warcraft, all in
+one window, switched with tabs. Type **/honeycomb** (or **/hcb**) to play.
 
 **Honeycomb, the card battle game**
 - Place cards on a 3x3 board and capture your opponent's cards by beating their numbers.
@@ -41,6 +41,14 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 - Moves whole runs at once when your free cells and empty columns allow it.
 - Hint, Undo, a timer and autocomplete.
 
+**Draw Poker**
+- Jacks or Better, Deuces Wild and Bonus Poker.
+- Hold the cards you like and draw the rest. Free play, just for fun.
+
+**Video Blackjack**
+- Hit, Stand, Double and Split against the dealer.
+- Free play, just for fun.
+
 **Make it yours**
 - Card backs: Rainbow Bee, SoliBee, Vulpera and Moogle, 18 creatures from Azeroth (the
   models move!), the nine class crests, and the Alliance and Horde crests.
@@ -50,8 +58,9 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 - Themes and Settings tabs of their own, next to the games; changes show straight away.
 
 **Made for life in Azeroth**
-- Can open by itself when you sit by a campfire or unroll a sleeping bag (you choose).
-- Hides in combat and comes back afterwards, and pops up when you take a flight.
+- Pops up when you take a flight, and can also open by a campfire, in your sleeping bag
+  (Forever only) or when you die (you choose).
+- Hides in combat and comes back afterwards.
 - Your game is still there after a /reload or logout.
 - A minimap button (you can hide it).
 - Drag the corner to make the whole window bigger or smaller.
@@ -61,8 +70,7 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 - A Help page for every game: click the **?** by the close button.
 - English and Spanish (follows your WoW language).
 
-**This is a beta.** Everything has been played and tested, but it's the first public
-version. If something looks wrong, please leave a comment.
+If something looks wrong, please leave a comment.
 
 All of the artwork was drawn by friends of the author and is used with permission.
 Card numbers use the Nunito font (SIL Open Font License); suit shapes are drawn from Noto
@@ -70,8 +78,8 @@ Sans Symbols 2 (SIL Open Font License).
 
 ### Español
 
-**Honeycomb Card Suite** trae tres juegos de cartas relajantes a World of Warcraft, todos
-en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
+**Honeycomb Card Suite** trae cinco juegos de cartas relajantes a World of Warcraft, todos
+en una sola ventana, con pestañas para cambiar de juego. Escribe **/honeycomb** (o **/hcb**) para jugar.
 
 **Honeycomb, el juego de batalla de cartas**
 - Coloca cartas en un tablero de 3x3 y captura las de tu rival superando sus números.
@@ -90,6 +98,14 @@ en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
 - Mueve escaleras enteras de una vez cuando tus celdas libres y columnas vacías lo permiten.
 - Pista, Deshacer, cronómetro y autocompletar.
 
+**Póker de Descarte**
+- Jacks or Better, Deuces Wild y Bonus Poker.
+- Retén las cartas que te gusten y roba las demás. Juego libre, solo por diversión.
+
+**Video Blackjack**
+- Pedir, Plantarse, Doblar y Dividir contra el crupier.
+- Juego libre, solo por diversión.
+
 **A tu gusto**
 - Reversos de carta: Abeja Arcoíris, SoliBee, Vulpera y Moogle, 18 criaturas de Azeroth
   (¡los modelos se mueven!), los nueve emblemas de clase y los emblemas de la Alianza y la
@@ -100,9 +116,9 @@ en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
 - Pestañas propias de Temas y Ajustes, junto a los juegos; los cambios se ven al instante.
 
 **Hecho para la vida en Azeroth**
-- Puede abrirse sola cuando te sientas junto a una hoguera o desenrollas un saco de dormir
-  (tú decides).
-- Se oculta en combate y vuelve después, y aparece cuando tomas un vuelo.
+- Aparece cuando tomas un vuelo, y también puede abrirse junto a una hoguera, en tu saco de
+  dormir (solo en Forever) o al morir (tú decides).
+- Se oculta en combate y vuelve después.
 - Tu partida sigue ahí después de un /reload o de cerrar sesión.
 - Un botón en el minimapa (puedes ocultarlo).
 - Arrastra la esquina para hacer toda la ventana más grande o más pequeña.
@@ -110,11 +126,10 @@ en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
 **En todos los juegos**
 - Estadísticas de cada juego, mensajes amistosos y un Modo Sin Estrés sin cronómetros ni
   puntuaciones.
-- Una página de Ayuda para Honeycomb: haz clic en el **?** junto al botón de cerrar.
+- Una página de Ayuda para cada juego: haz clic en el **?** junto al botón de cerrar.
 - En inglés y en español (según el idioma de tu WoW).
 
-**Esto es una beta.** Todo se ha jugado y probado, pero es la primera versión pública. Si
-algo no se ve bien, por favor deja un comentario.
+Si algo no se ve bien, por favor deja un comentario.
 
 Todas las ilustraciones fueron dibujadas por amigos del proyecto y se usan con permiso. Los
 números de las cartas usan la fuente Nunito (SIL Open Font License); los palos están
@@ -123,6 +138,26 @@ dibujados a partir de Noto Sans Symbols 2 (SIL Open Font License).
 ---
 
 ## Changelog
+
+### 1.0.0
+
+**New**
+- Two new games: **Draw Poker** and **Video Blackjack** (free play).
+- A Help guide for every game: click the **?** by the close button.
+- Open the game when you die, and close it when you're alive again (both off by default).
+- Prairie Dog card back.
+- A "None (Use background color)" choice for the background picture.
+
+**Changed**
+- Themes and Settings now have tabs of their own, next to the games.
+- View Stats is on every game's toolbar, and the toolbars are centred.
+- Beecell has a Restart button on its toolbar.
+- A tidier look: round corners on banners and boxes, and warmer card colours.
+- The "close when you leave a campfire or sleeping bag" settings were removed.
+- The sleeping bag setting is hidden on Retail, which has no sleeping bag.
+
+**Fixed**
+- The minimap button could be hidden behind another addon's button.
 
 ### 0.8.0 beta (first public release)
 - Honeycomb, Solitaire and Beecell in one window, switched with tabs.
