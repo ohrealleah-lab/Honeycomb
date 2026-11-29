@@ -580,6 +580,21 @@ public struct HoneycombView: View {
                                 .buttonBorderShape(.capsule)
                             }
                         }
+
+                        // Change Deck (roadmap feature 6, Leah's decisions): its own centred
+                        // row, a quieter outline so New Game/Rematch stay the obvious next
+                        // step. Hidden in No Stress Mode (random deck there) — the current
+                        // setting, like the toolbar's Manage Decks. Opening the sheet leaves
+                        // showPostGamePrompt alone, so this box is still here when it closes.
+                        if !coordinator.noStressMode {
+                            Button(coordinator.L(.changeDeck)) {
+                                showingDecks = true
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.white)
+                            .buttonBorderShape(.capsule)
+                            .padding(.top, 6)
+                        }
                     }
                     .padding(40)
 

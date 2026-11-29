@@ -573,6 +573,25 @@ fun HoneycombMatchUI(
                                 color = Color.White
                             )
                         }
+                        // Change Deck (roadmap feature 6, Leah's decisions; mirrors mac/iOS):
+                        // its own row at the bottom of the box, a quieter white outline,
+                        // opening the same Manage Decks route as the top bar. Hidden in No
+                        // Stress Mode (random deck there; the current setting, like mac/WoW)
+                        // and while picking a card to steal (mac/iOS hide the whole box then).
+                        // showPostGamePrompt lives in the ViewModel, so popping back from
+                        // the Decks route brings this box straight back.
+                        if (!noStressMode && !isStealingCard) {
+                            OutlinedButton(
+                                onClick = onManageDecksTap,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                modifier = Modifier.padding(top = 8.dp)
+                            ) {
+                                Icon(Icons.Default.Style, contentDescription = null)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(Strings.get(StringKey.ChangeDeck, language))
+                            }
+                        }
                     }
                     // Dismiss lives on the card itself (not the screen corner), matching
                     // iOS — it never stacks on top of the top bar's Start/Quit button.

@@ -1080,6 +1080,23 @@ struct HoneycombTouchView: View {
                     }
                     .buttonStyle(.bordered)
                     .tint(.white)
+
+                    // Change Deck (roadmap feature 6, Leah's decisions; mirrors mac): its
+                    // own row under the others, a quieter outline, same icon as the top
+                    // bar's Manage Decks. Hidden in No Stress Mode (random deck there) —
+                    // the current setting, like mac/WoW. The sheet leaves
+                    // showPostGamePrompt alone, so this box is still here when it closes.
+                    if !coordinator.noStressMode {
+                        Button {
+                            showingDecks = true
+                        } label: {
+                            Label(coordinator.L(.changeDeck), systemImage: "rectangle.stack")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.white)
+                        .padding(.top, 6)
+                    }
                 }
                 .frame(maxWidth: 280)
             }

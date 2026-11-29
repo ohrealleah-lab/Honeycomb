@@ -211,6 +211,7 @@ public partial class HoneycombView : UserControl
         NewGameButtonText.Text  = Strings.Get(StringKey.NewGame, _language);
         RematchButtonText.Text  = Strings.Get(StringKey.Rematch, _language);
         StealCardButtonText.Text = Strings.Get(StringKey.StealCard, _language);
+        ChangeDeckButtonText.Text = Strings.Get(StringKey.ChangeDeck, _language);
 
         OverlayLoseTitle.Text = Strings.Get(StringKey.NotTodayPartner, _language);
 
@@ -588,6 +589,9 @@ public partial class HoneycombView : UserControl
             OverlaySubtitle.Text = string.Format(Strings.Get(StringKey.FinalScoreFmt, _language), state.PlayerScore, state.OpponentScore);
             OverlayFlavorText.Text = vm.MatchResultFlavorText ?? "";
             OverlayFlavorText.IsVisible = !string.IsNullOrEmpty(vm.MatchResultFlavorText);
+            // Change Deck: hidden in No Stress Mode (random deck there) — the current
+            // setting, like mac/WoW and the toolbar's Manage Decks button.
+            ChangeDeckButton.IsVisible = !SettingsService.LoadOptions().IsNoStressMode;
 
             if (!_resultSoundPlayed)
             {
@@ -945,6 +949,14 @@ public partial class HoneycombView : UserControl
             _vm.RematchGame();
             SoundService.PlayShuffle();
         }
+    }
+
+    // Change Deck: opens MainWindow's Manage Decks overlay (the toolbar button's). This
+    // box is left as it is, so it's still here when Done closes Manage Decks
+    // (CloseManageDecks_Click refreshes this view, which keeps it showing).
+    private void ChangeDeck_Click(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow mw) mw.OpenManageDecks();
     }
 
     private void CloseOverlay_Click(object? sender, RoutedEventArgs e)

@@ -1223,7 +1223,10 @@ public partial class MainWindow : Window
         this.TopBarBorder.IsEnabled = true;
     }
 
-    private void ManageDecks_Click(object? sender, RoutedEventArgs e)
+    private void ManageDecks_Click(object? sender, RoutedEventArgs e) => OpenManageDecks();
+
+    // Also opened by Honeycomb's end-of-match Change Deck button (HoneycombView).
+    public void OpenManageDecks()
     {
         _manageDecksView = new ManageDecksView();
         _manageDecksView.OnRequestDeckBuilder += (slotIndex) => {
