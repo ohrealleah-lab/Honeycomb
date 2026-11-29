@@ -10,7 +10,9 @@ truth for rules and behavior.
 **Status: 0.8.0 beta, getting ready for the first public upload.** All three games, every
 roadmap feature up to 14 and all code-review fixes are built and tested in game on Forever
 (Retail testing comes later). CurseForge text: [CURSEFORGE.md](CURSEFORGE.md).
-Version 1.0 will add Video Poker and Blackjack (not started).
+Version 1.0 adds Video Poker, called **Draw Poker** like the apps (free play only; built
+2026-11-28, tested in game by Leah on Forever), and Blackjack, called **Video Blackjack**
+like the apps (free play only; built 2026-11-28, not tested in game yet).
 
 ## Layout
 

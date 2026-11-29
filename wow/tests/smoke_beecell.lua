@@ -127,7 +127,7 @@ end
 SlashCmdList.HONEYCOMB("")
 local Games, BP = ns.Games, ns.BeecellPanel
 local P = BP._test
-check(#Games.tabs == 3 and Games.tabs[3]:GetText() == "Beecell", "a third tab: Beecell")
+check(#Games.tabs == 5 and Games.tabs[3]:GetText() == "Beecell", "a third tab: Beecell")
 Games.select("beecell")
 check(Games.currentKey() == "beecell" and P.game(), "Beecell on screen with a deal")
 -- Banners (feature 12): Beecell has its own, starting with its loading banner. A click on

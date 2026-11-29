@@ -17,6 +17,35 @@ Banner.manual = false     -- the Manually Dismiss Banners option (every game's b
 Banner.onChange = nil     -- Honeycomb's: called whenever a banner appears or the last one goes away
 Banner.shownTexts = {}    -- every banner shown, for the offline tests
 
+-- The banner's dark box, with round corners (Leah, 2026-11-28; it was a plain rectangle).
+-- The rules bar's rounded box picture (64 x 32, corner radius 10) in nine pieces: corners
+-- that keep their size, and edges and a middle that stretch, so the corners stay round
+-- whatever size the banner's words make it.
+local CORNER = 20
+function Banner.roundedBox(f, alpha)
+    local function piece(l, r, t, b)
+        local tx = f:CreateTexture(nil, "BACKGROUND")
+        tx:SetTexture(ns.CardView.MEDIA .. "rules_box.tga")
+        tx:SetTexCoord(l, r, t, b)
+        tx:SetVertexColor(0, 0, 0, alpha)
+        return tx
+    end
+    -- Corners are the picture's 16 x 16 corners; the stretchy parts come from its straight
+    -- middle (0.45..0.55 down, where the box is full width).
+    local tl, tr = piece(0, 0.25, 0, 0.5), piece(0.75, 1, 0, 0.5)
+    local bl, br = piece(0, 0.25, 0.5, 1), piece(0.75, 1, 0.5, 1)
+    for _, c in ipairs({ tl, tr, bl, br }) do c:SetSize(CORNER, CORNER) end
+    tl:SetPoint("TOPLEFT"); tr:SetPoint("TOPRIGHT"); bl:SetPoint("BOTTOMLEFT"); br:SetPoint("BOTTOMRIGHT")
+    local function between(t, a, aPoint, b, bPoint)
+        t:SetPoint("TOPLEFT", a, aPoint); t:SetPoint("BOTTOMRIGHT", b, bPoint)
+    end
+    between(piece(0.25, 0.75, 0, 0.5), tl, "TOPRIGHT", tr, "BOTTOMLEFT")         -- top edge
+    between(piece(0.25, 0.75, 0.5, 1), bl, "TOPRIGHT", br, "BOTTOMLEFT")         -- bottom edge
+    between(piece(0, 0.25, 0.45, 0.55), tl, "BOTTOMLEFT", bl, "TOPRIGHT")        -- left edge
+    between(piece(0.75, 1, 0.45, 0.55), tr, "BOTTOMLEFT", br, "TOPRIGHT")        -- right edge
+    between(piece(0.25, 0.75, 0.45, 0.55), tl, "BOTTOMRIGHT", br, "TOPLEFT")     -- middle
+end
+
 -- A banner with its own queue. `b.onChange`, if set, is called whenever a banner
 -- appears or the last one goes away.
 function Banner.new()
@@ -65,9 +94,7 @@ function Banner.new()
         frame:SetHeight(60)
         frame:SetPoint("CENTER", anchor, "CENTER", 0, 0)
         frame:SetFrameLevel(parent:GetFrameLevel() + (level or 40))
-        local bg = frame:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetColorTexture(0, 0, 0, 0.8)
+        Banner.roundedBox(frame, 0.8)
         text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
         text:SetPoint("CENTER")
         text:SetWidth(width - 24)

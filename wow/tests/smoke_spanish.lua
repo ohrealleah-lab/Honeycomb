@@ -44,7 +44,8 @@ for _, locale in ipairs({ "esES", "esMX" }) do
     -- fine as long as the generated file really sets them.
     local generated = io.open("Honeycomb/Locale/esES.lua"):read("*a")
     for _, k in ipairs({ "ruleLineNormal", "ruleStateAuto", "starCountFmt", "ruleNameColonFmt",
-                         "statCardsUnlockedValueFmt", "gamemodeBeecellDisplay" }) do
+                         "statCardsUnlockedValueFmt", "gamemodeBeecellDisplay", "handFullHouse",
+                         "helpBlackjackTitle", "vsDivider", "statBlackjacks" }) do
         check(generated:find("\nL%." .. k .. " = "), "Spanish file sets " .. k)
         englishOnPurpose[k] = true
     end

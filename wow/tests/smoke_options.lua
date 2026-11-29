@@ -464,6 +464,26 @@ do
     check(not HP.isOpen(), "Help: the ? closes it again too")
 end
 
+---------------------------------------------------------------------------
+-- Banners have round corners (Leah, 2026-11-28)
+---------------------------------------------------------------------------
+do
+    local function pieces(f)
+        local n = 0
+        for _, c in ipairs(f and f._children or {}) do
+            if c:GetTexture() == ns.CardView.MEDIA .. "rules_box.tga" then n = n + 1 end
+        end
+        return n
+    end
+    -- Honeycomb's banner (Solitaire's, Beecell's, Video Poker's and Blackjack's are made the same way)
+    check(pieces(ns.Banner.main.frame) == 9, "the banner is the rounded box in nine pieces")
+    -- Video Poker's and Blackjack's result boxes too (Leah, 2026-11-28)
+    for _, name in ipairs({ "VideoPokerPanel", "BlackjackPanel" }) do
+        local box = ns[name] and ns[name]._test and ns[name]._test.resultBox()
+        check(pieces(box) == 9, name .. ": the result box has round corners")
+    end
+end
+
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print(("Options tests passed (%d checks)"):format(checks))
 print("OPTIONS SMOKE TEST PASSED")

@@ -498,6 +498,88 @@ near a graveyard), with no other addons that move WoW's pop-ups.
 7. An ordinary campfire (Cozy Fire) still opens it; walking away leaves it open.
 8. Tick **In Sleeping Bag**, unroll your bag: it opens; walk off: it **stays open**.
 
+## F22. Draw Poker (Video Poker, feature 15, 2026-11-28)
+
+No file or picture needed. Jacks or Better wins about half the hands, so a few deals show
+both a win and a loss.
+
+1. `make install`, then `/reload` on Forever and `/hcb`. A fourth tab, **Draw Poker**, sits
+   after Beecell. Click it: a loading banner, five face-down cards, a **Deal** button, and
+   the faint bee and vignette on the table.
+2. Click **Deal**: the cards deal one by one, and the buttons change to **Hold All**,
+   **Clear** and **Draw**.
+3. Click two cards: each **lifts up**. Click one again: it drops. **Hold All** lifts all
+   five; **Clear** drops them all.
+4. Hold any pair (or high cards) and click **Draw**: held cards stay, the others change. A
+   second later the table darkens and a box names the hand, like **"Jacks or Better!"**, or
+   says **"Not today, partner!"**. Play until you've seen both.
+5. Win two in a row: the box adds **"2 wins in a row!"**.
+6. Leave the box: after about five seconds it goes and the cards turn face down. Next time,
+   click the box straight away: it deals the next hand.
+7. Between hands, Options > Settings > Variant: pick **Deuces Wild**, OK (no question).
+   Deal and play a few: a pair alone is "Not today, partner!", Three of a Kind wins, and
+   every 2 is wild (hold your 2s).
+8. Pick **Bonus Poker** the same way and play a few: a pair of Jacks or better wins again.
+9. Deal, then Options, pick **Jacks or Better**, OK: it asks **"Start a new game?"**.
+   Cancel: the hand is still there and the type hasn't changed. Do it again and click
+   **New Game**: the hand goes, the cards are face down, and Jacks or Better is picked.
+10. **Tabs mid-hand:** Deal, hold two cards, click the Solitaire tab, then Draw Poker
+    again: the same five cards, the same two held.
+11. **/reload mid-hand:** Deal, hold two cards, `/reload`, `/hcb`: the same hand comes back
+    with the same two held, and Draw works.
+12. `/reload` while the result box shows: it comes back with face-down cards, ready to Deal.
+13. **Banners:** wait a full minute on Draw Poker without clicking: an idle banner. While
+    a banner shows, clicking a card only dismisses it.
+14. Options > **View Stats**: "Draw Poker Statistics" with Hands Played, Hands Won, Win
+    Rate, Cur. Streak, Best Streak and Royal Flushes, and no credits or bets. Reset Stats
+    asks first.
+15. **Shared look:** change the card back, Card Font or Hide the Bee in Options > Look:
+    Draw Poker's cards and bee follow. Zoom with the corner grip; combat hides the window,
+    a flight pops it up.
+
+## F23. Video Blackjack (Blackjack, feature 15, 2026-11-28)
+
+No file or picture needed. Blackjacks and splits come up by chance, so steps 6 and 7 may
+take a few hands; keep dealing until you see them.
+
+1. `make install`, then `/reload` on Forever and `/hcb`. A fifth tab, **Video Blackjack**,
+   sits after Draw Poker. Click it: a loading banner, two face-down cards for the dealer
+   and two for you, a **Deal** button, and the faint bee and vignette on the table.
+2. Click **Deal**: the cards fade in one by one. The dealer's second card stays face down.
+   **DEALER** shows the total of the face-up card only; **PLAYER** shows your total.
+3. The buttons are **Hit** and **Stand**, plus **Double** when your two cards make 9, 10
+   or 11, and **Split** when they're the same rank (two 8s, two Kings).
+4. Click **Hit** until you pass 21: the hand ends by itself, the dealer's card turns
+   over, and a second later the table darkens and the box says **"Bust!"** with both
+   totals ("Dealer: 17", "Player: 24"). The dealer didn't draw any cards.
+5. Deal again and **Stand** on a good total: the dealer draws until 17 or more, then the
+   box says **"You Win!"**, **"Push"** (same total) or **"Not today, partner!"**. Win two
+   in a row: the box adds **"2 wins in a row!"**.
+6. **Blackjack:** when you're dealt an Ace and a 10, J, Q or K, Hit and Stand go grey, and
+   after a moment the box says **"Blackjack!"**. If the dealer gets one instead, Hit and
+   Stand go grey and a second later the hand ends.
+7. **Split:** with two of a kind, click **Split**: two hands side by side, the first one
+   outlined in yellow, and PLAYER shows both totals ("11 / 18"). Finish the first hand:
+   the outline moves to the second. Split Aces get one card each and finish by
+   themselves.
+8. **Double:** on 9, 10 or 11 click **Double**: exactly one more card, then the dealer
+   plays.
+9. Leave the box: after about five seconds it goes and the cards turn face down. Next
+   time, click the box (or the cards) straight away: it deals the next hand.
+10. **Tabs mid-hand:** Deal, Hit once, click the Draw Poker tab, then Video Blackjack
+    again: the same cards, still your turn.
+11. **/reload mid-hand:** Deal, `/reload`, `/hcb`: the same hand comes back with the
+    dealer's card still face down, and Hit and Stand work. Try it after a Split too.
+12. `/reload` while the result box shows: it comes back with face-down cards, ready to Deal.
+13. **Banners:** wait a full minute on Video Blackjack without clicking: an idle banner.
+    While a banner shows, clicking a card only dismisses it.
+14. Options: no Blackjack settings of its own. **View Stats**: "Blackjack Statistics"
+    with Hands Played, Hands Won, Hands Lost, Pushes, Blackjacks, Win Rate, Cur. Streak
+    and Best Streak, and no credits or bets. Reset Stats asks first.
+15. **Shared look:** change the card back, Card Font or Hide the Bee in Options > Look:
+    Blackjack's cards and bee follow. Zoom with the corner grip; combat hides the window,
+    a flight pops it up. All five tabs fit along the bottom of the window.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

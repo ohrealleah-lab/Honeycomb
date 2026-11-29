@@ -6,7 +6,16 @@ A World of Warcraft addon of the **Honeycomb Card Suite**: **Honeycomb, the card
 **Solitaire (Klondike)** and **Beecell (Freecell, 1 deck only)**, in one window switched with
 tabs (`UI/Games.lua`; `roadmap.MD` 7–9). Solitaire and Beecell follow the Mac's
 `shared/ViewModels/GameViewModel.swift` and `shared/Beecell/` the same way Honeycomb does. **Video Poker and
-Blackjack are planned for 1.0**, to be started later (Leah, 2026-11-27; `roadmap.MD` 15).
+Blackjack are planned for 1.0** (Leah, 2026-11-27; `roadmap.MD` 15). **Video Poker** is built
+(2026-11-28) as `Game/VideoPoker.lua` + `UI/VideoPokerPanel.lua`, called **Draw Poker** on
+screen like the apps; it is **free play only** (like iOS: no credits, bets, payouts, Rebuy or
+money stats; no bet/credit/payout/jackpot wording), Single Play only, no pay table and no
+help panel. Its scoring must pass `shared/VideoPoker/TestVectors/` (`tests/smoke_videopoker.lua`).
+**Blackjack** is built (2026-11-28) as `Game/Blackjack.lua` + `UI/BlackjackPanel.lua`,
+called **Video Blackjack** on its tab like the apps; also **free play only** (no credits,
+bets, chips, payouts, Rebuy or money stats), the Mac's rules exactly (`mac/CLAUDE.md` →
+"Game behaviour"), iOS's eight stats rows, no settings of its own. There are no shared
+Blackjack vectors; `tests/smoke_blackjack.lua` checks the rules hand by hand.
 **Spider and Beekeeper are out of scope for WoW** (Leah, 2026-11-25): don't plan or build them.
 It runs on **WoW: Forever** (Interface 16001) and **Retail** (12.x) from one
 `Honeycomb_Mainline.toc`. Solo play, no real stakes (Solitaire's Vegas scoring is points only).

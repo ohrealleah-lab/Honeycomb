@@ -1,8 +1,8 @@
 ## Interface: 120001, 120005, 120007, 120100, 120105, 16001
 ## Title: Honeycomb Card Suite
-## Notes: Honeycomb's card battle game, Solitaire and Beecell in one window. Type /honeycomb to play.
-## Notes-esES: El juego de cartas de Honeycomb, Solitario y Beecell en una sola ventana. Escribe /honeycomb para jugar.
-## Notes-esMX: El juego de cartas de Honeycomb, Solitario y Beecell en una sola ventana. Escribe /honeycomb para jugar.
+## Notes: Honeycomb's card battle game, Solitaire, Beecell, Draw Poker and Video Blackjack in one window. Type /honeycomb to play.
+## Notes-esES: El juego de cartas de Honeycomb, Solitario, Beecell, Póker de Descarte y Video Blackjack en una sola ventana. Escribe /honeycomb para jugar.
+## Notes-esMX: El juego de cartas de Honeycomb, Solitario, Beecell, Póker de Descarte y Video Blackjack en una sola ventana. Escribe /honeycomb para jugar.
 ## Version: 0.8.0
 ## IconTexture: Interface\AddOns\Honeycomb\Media\icon
 ## AddonCompartmentFunc: Honeycomb_OnAddonCompartmentClick
@@ -26,6 +26,8 @@ Game\Session.lua
 Game\Resume.lua
 Game\Klondike.lua
 Game\Beecell.lua
+Game\VideoPoker.lua
+Game\Blackjack.lua
 Game\MatchBanners.lua
 Game\AIRunner.lua
 UI\Sound.lua
@@ -48,6 +50,8 @@ UI\StatsWindow.lua
 UI\Games.lua
 UI\SolitairePanel.lua
 UI\BeecellPanel.lua
+UI\VideoPokerPanel.lua
+UI\BlackjackPanel.lua
 UI\MinimapButton.lua
 UI\MainFrame.lua
 Honeycomb.lua

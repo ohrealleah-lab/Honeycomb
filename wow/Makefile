@@ -17,6 +17,8 @@ test:
 	luajit tests/smoke_review.lua
 	luajit tests/smoke_solitaire.lua
 	luajit tests/smoke_beecell.lua
+	luajit tests/smoke_videopoker.lua
+	luajit tests/smoke_blackjack.lua
 	luajit tests/smoke_zoom.lua
 	luajit tests/smoke_leftovers.lua
 	luajit tests/smoke_options.lua

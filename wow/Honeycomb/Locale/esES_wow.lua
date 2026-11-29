@@ -94,3 +94,7 @@ L.helpHoneycombCardBankWow = "• Mecánica de Robo: Después de ganar una parti
 L.helpWowTitle = "En World of Warcraft"
 L.helpWowText = "• Abrir: escribe /honeycomb o /hcb, usa el menú de accesorios de WoW o activa el botón del minimapa (Opciones > Ajustes > Mostrar Botón del Minimapa).\n• Jugar una carta: haz clic en una carta de tu mano y luego en una casilla vacía, o arrástrala al tablero.\n• Abrir solo y Cerrar solo (Opciones > Ajustes): abren el juego al empezar un vuelo, junto a una hoguera, en tu saco de dormir o al morir, y lo cierran al aterrizar o al revivir. Por defecto el juego se oculta en combate y vuelve después; la computadora también espera.\n• Tu partida te espera: cambia de pestaña, cierra la ventana, usa /reload o cierra sesión, y seguirá ahí cuando vuelvas.\n• Tamaño: arrastra la esquina inferior derecha de la ventana para hacerla más grande o más pequeña; Opciones > Ajustes > Restablecer Tamaño la deja como estaba."
 L.helpButtonTooltip = "Ayuda de Honeycomb"
+-- Draw Poker (feature 15): the app's buttons carry keyboard keys ("ROBAR", "Borrar  [C]"),
+-- so WoW's mouse-only buttons have their own words, from the app's Spanish.
+L.vpDraw = "Robar"
+L.vpClear = "Borrar"

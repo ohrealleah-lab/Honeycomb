@@ -317,4 +317,61 @@ ns.L = {
     victoryGuaranteed = "Victory is guaranteed!",
     autocompleteBodyOther = "All remaining cards can be sorted into foundations.",
     beecellStatisticsTitle = "Beecell Statistics",
+
+    -- Video Poker, called Draw Poker like the apps; worded like the app's betting-free
+    -- text (Spanish comes from the app). Free play only: no bet, credit or payout words.
+    helpVideopokerTitle = "Draw Poker",   -- the tab
+    videoPokerStatistics = "Draw Poker Statistics",
+    dealButton = "Deal",
+    holdAll = "Hold All",
+    vpDraw = "Draw",     -- WoW-only: the app's buttons carry keyboard keys (Spanish in esES_wow.lua)
+    vpClear = "Clear",   -- WoW-only, as above
+    pickerVariantLabel = "Variant:",
+    resultHandNameFmt = "%s!",
+    notTodayPartner = "Not today, partner!",
+    streakText5plusFmt = "*** %d WIN STREAK ***",
+    streakText3to4Fmt = "** %d WIN STREAK **",
+    streakText2Fmt = "%d wins in a row!",
+    handsPlayed = "Hands Played",
+    handsWon = "Hands Won",
+    winRate = "Win Rate",
+    statCurStreakShort = "Cur. Streak",
+    statBestStreak = "Best Streak",
+    royalFlushes = "Royal Flushes",
+    handRoyalFlush = "Royal Flush",
+    handJacksOrBetter = "Jacks or Better",
+    handTwoPair = "Two Pair",
+    handThreeOfAKind = "Three of a Kind",
+    handStraightFlush = "Straight Flush",
+    handFlush = "Flush",
+    handStraight = "Straight",
+    handFourOfAKind = "Four of a Kind",
+    handFullHouse = "Full House",
+    handFiveOfAKind = "Five of a Kind",
+    handFourAces = "Four Aces",
+    handFour2s4s = "Four 2s–4s",
+    handFourDeuces = "Four Deuces",
+    handNaturalRoyalFlush = "Natural Royal Flush",
+    handWildRoyalFlush = "Wild Royal Flush",
+    handNoWin = "No Win",
+
+    -- Blackjack, called Video Blackjack like the apps; free play only, so no bet, credit
+    -- or payout words. All from the app's text (Spanish comes from the app too).
+    helpBlackjackTitle = "Video Blackjack",   -- the tab
+    blackjackStatistics = "Blackjack Statistics",
+    dealerLabel = "DEALER",
+    playerLabel = "PLAYER",
+    vsDivider = "VS",
+    touchActionHit = "Hit",
+    touchActionStand = "Stand",
+    touchActionDouble = "Double",
+    touchActionSplit = "Split",
+    resultHeadlineBlackjack = "Blackjack!",
+    resultHeadlinePush = "Push",
+    resultHeadlineBust = "Bust!",
+    resultDealerValueFmt = "Dealer: %d",
+    resultPlayerValueFmt = "Player: %d",
+    statHandsLost = "Hands Lost",
+    statPushes = "Pushes",
+    statBlackjacks = "Blackjacks",
 }

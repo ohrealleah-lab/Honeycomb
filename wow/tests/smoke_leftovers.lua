@@ -28,7 +28,7 @@ local function check(cond, msg)
 end
 
 SlashCmdList.HONEYCOMB("")
-check(#Games.tabs == 3, "three tabs")
+check(#Games.tabs == 5, "five tabs")
 check(madeWith.HoneycombFrameTab1 == "UIPanelButtonTemplate" and Games.tabs[1].plain,
       "#10: unknown tab templates aren't used; a plain button tab instead")
 check(Games.tabs[2]:GetText() == L.gameSolitaire, "#10: and it has its name")

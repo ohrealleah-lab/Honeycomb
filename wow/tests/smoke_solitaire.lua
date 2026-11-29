@@ -236,7 +236,7 @@ local Games, SP = ns.Games, ns.SolitairePanel
 local P = SP._test
 check(Games.currentKey() == "solitaire" and not ns.UI._test.mainButton():IsVisible(), "opens on the game played last")
 check(ns.AIRunner.isHidden(), "opened on Solitaire: Honeycomb's computer waits (review 3, #3)")
-check(#Games.tabs == 3 or #Games.tabs == 2, "tabs show with two games or more")
+check(#Games.tabs >= 2, "tabs show with two games or more")
 check(Games.tabs[2]:GetText() == L.gameSolitaire, "the second tab is Solitaire")
 Games.select("solitaire")
 check(Games.currentKey() == "solitaire" and P.game(), "Solitaire is on screen with a deal")

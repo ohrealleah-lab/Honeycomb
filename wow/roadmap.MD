@@ -353,12 +353,78 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Later extra:** "Use my target": target any creature in the world, press a button, and it
   becomes your back (same idea for your summoned pet or mount).
 
-### 15. Video Poker and Blackjack (for 1.0, later)
+### 15. Video Poker and Blackjack (for 1.0; Video Poker built 2026-11-28, tested in game by Leah on Forever; Blackjack built 2026-11-28, not tested in game yet)
+- **Blackjack built as (2026-11-28, not tested in game yet; TESTING.md F23):**
+  `Game/Blackjack.lua` (a port of `BlackjackViewModel.swift` and `BlackjackState.swift`
+  without the money: deal, Hit, Stand, Double on 9-11, one Split with split Aces getting
+  one card, the dealer's Blackjack checked at the deal, the dealer standing on all 17s
+  and only drawing while a hand is live, every result, streaks, stats, saving a hand being
+  played) and `UI/BlackjackPanel.lua` (the screen). Called **Video Blackjack** on its tab
+  like the apps (Spanish "Video Blackjack", from the xlsx). Dealer row, VS line, player
+  row (two hands after a split, the one being played outlined in yellow), totals beside
+  DEALER and PLAYER; Deal, or Hit / Stand (+ Double / Split when allowed); Options in the
+  toolbar. The Mac's result box a second after the hand ends ("Blackjack!", "You Win!",
+  "Push", "Bust!", "Not today, partner!", both totals, the streak line), face-down cards
+  five seconds later; a click on the box or the cards deals again. Its own tab (order 5),
+  banners like Draw Poker's (a split round that jumps 9 to 11 wins still gets the
+  10-wins banner), the table bee. Blackjack Statistics: iOS's eight rows plus Reset
+  Stats. No settings of its own. All text and Spanish come from the app (the touch
+  buttons' Hit / Stand / Double / Split, which carry no keyboard keys).
+- **Blackjack, decided (Leah, 2026-11-28):** **free play only** like Draw Poker (no
+  credits, bets, chips, Rebuy or money stats); a hand being played **comes back after
+  `/reload`**; built on top of the uncommitted Draw Poker work, to be committed together.
+- **No shared Blackjack vectors** exist (unlike Draw Poker), so `tests/smoke_blackjack.lua`
+  checks the Mac's rules hand by hand and plays 3,000 random rounds checking that no card
+  is lost, the dealer draws to 17 only while a hand is live, and every hand is a win,
+  loss or push.
+- **Video Poker built as (2026-11-28, tested in game by Leah on Forever; TESTING.md F22):**
+  `Game/VideoPoker.lua` (a port of `VideoPokerViewModel.swift` and the shared
+  `PokerHandEvaluator.swift`: deal, hold, draw, the three types' winning hands, Deuces Wild's
+  wild 2s, streaks, stats, saving a held hand) and `UI/VideoPokerPanel.lua` (the screen).
+  Five 100-wide cards; Deal, or Hold All / Clear / Draw while holding; Options in the
+  toolbar. The result box a second after the draw, face-down cards five seconds later.
+  The type is in Options > Settings (Variant). Draw Poker Statistics (iOS's six rows) with
+  Reset Stats. Its own tab (order 4), banners like Solitaire's (loading, idle, first hand
+  ever, 10/100/1,000 wins), the table bee (380 px, from the Mac's 600-point watermark).
+  `tests/smoke_videopoker.lua` replays all 3,000 shared hands in the three types (all
+  match the Mac) and plays the screen. Text and Spanish come from the app; only Draw and
+  Clear are WoW-only (`esES_wow.lua`: "Robar", "Borrar"). The TOC's description now
+  names Draw Poker.
 - **Decided (Leah, 2026-11-27):** version **1.0** will add **Video Poker** and **Blackjack**,
   like the apps. Not started; Leah will say when. This replaces the 2026-11-25 decision that
   they were out of scope.
 - The first public upload is **0.8.0 beta** (Honeycomb, Solitaire and Beecell); 1.0 comes
   with these two games.
+- **No CurseForge upload until the whole roadmap is done (Leah, 2026-11-28),** including both
+  games and feature 6 on the other platforms. The next upload is 1.0.
+- **Video Poker first, then Blackjack (Leah, 2026-11-28).** Video Poker is the simpler one,
+  so it sets the pattern for adding a game.
+- **Video Poker, decided (Leah, 2026-11-28), not built yet:**
+  - **Free play only**, like the iOS app: no credits, bets, payouts, Rebuy or money stats.
+    You just see the hand's name. Use the betting-free `*_ios` text where the app has it
+    (see `mac/CLAUDE.md`), and no bet/credit/payout/jackpot wording in anything new.
+  - **All three types**, picked in Options: Jacks or Better, Deuces Wild, Bonus Poker.
+  - **Banners like the Mac's Video Poker**, built the same way as Solitaire's and Beecell's
+    (feature 12).
+  - Single Play only: the Mac hides Triple Play too (`tripleEnabled = false`).
+  - Otherwise a port of the Mac's (`shared/VideoPoker/` + `mac/src/VideoPoker/`), with its own
+    tab, its own stats, mouse only, and an unfinished hand coming back after `/reload`, like
+    the other games.
+- **Video Poker, more decisions (Leah, 2026-11-28):**
+  - **Called "Draw Poker"** on its tab and stats, like every app now (Spanish "Póker de
+    Descarte" from the xlsx). "Video Poker" stays the name in the code and this roadmap.
+  - **No pay table and no list of winning hands**, exactly like the Mac and iOS in free play:
+    just the cards and the buttons.
+  - **No "?" help panel:** Help stays Honeycomb only (feature 18).
+  - **Changing the type mid-hand asks "Start a new game?"** like Solitaire; yes throws the
+    hand away and ends the win streak (the Mac's rule). Between hands the change just applies.
+  - Following the Mac without asking (shown to Leah): Deal, Draw, Hold All and Clear buttons
+    without the keyboard hints; a held card lifts; the Mac's result box ("Flush!" or "Not
+    today, partner!" with the streak line), a click on it deals again; iOS's six stats rows
+    plus Reset Stats; no New Game button (desktop Video Poker has none); a held hand comes
+    back after `/reload`, a finished one goes back to Deal.
+  - The shared vectors (`videopoker_hand_vectors.json`, 3,000 hands) are replayed by
+    `make test`, like Honeycomb's.
 
 ### 16. WoW's own pictures as card backs and backgrounds (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
 - **Decided (Leah, 2026-11-27):** no separate test: pictures go straight into the dropdowns
