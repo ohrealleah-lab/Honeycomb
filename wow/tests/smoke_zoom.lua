@@ -142,17 +142,17 @@ do
 end
 ns.Games.select("honeycomb")
 
--- Reset Size in Options: normal size and the middle, right away (no OK needed).
+-- Reset Size on the Settings tab: normal size and the middle, right away.
 ns.StatsWindow.open()
-ns.OptionsPanel.open()
+ns.Games.select("settings")
 local reset = ns.OptionsPanel._test.resetSize
 check(reset and reset:GetText() == ns.L.resetSize, "Options has Reset Size")
 reset._scripts.OnClick(reset)
 check(near(frame:GetScale(), 1) and frame._point.point == "CENTER", "Reset Size: normal size, in the middle")
 check(HoneycombDB.zoom == nil and HoneycombDB.windowPos == nil, "Reset Size forgets the saved size and place")
 check(near(stats:GetScale(), 1), "Reset Size resets Statistics too")
-check(ns.OptionsPanel.isOpen(), "Options stays open (it didn't need OK)")
-ns.OptionsPanel._test.cancel._scripts.OnClick()
+check(ns.Games.currentKey() == "settings", "the Settings tab stays on screen")
+ns.Games.select("honeycomb")
 stats:Hide()
 
 -- Next login: the window comes back at its saved size and place; bad saves are ignored.

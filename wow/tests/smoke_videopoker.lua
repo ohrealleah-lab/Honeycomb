@@ -163,7 +163,7 @@ end
 SlashCmdList.HONEYCOMB("")
 local Games, VPP = ns.Games, ns.VideoPokerPanel
 local P = VPP._test
-check(#Games.tabs == 5 and Games.tabs[4]:GetText() == L.helpVideopokerTitle and L.helpVideopokerTitle == "Draw Poker",
+check(#Games.tabs == 7 and Games.tabs[4]:GetText() == L.helpVideopokerTitle and L.helpVideopokerTitle == "Draw Poker",
       "a fourth tab: Draw Poker")
 Games.select("videopoker")
 check(Games.currentKey() == "videopoker" and P.game() and P.game().state.phase == "deal", "Draw Poker on screen, waiting for Deal")
@@ -312,9 +312,9 @@ do
 end
 -- View Stats: Draw Poker Statistics, no money rows; Reset Stats asks.
 do
-    local O = ns.OptionsPanel
-    O.open()
-    O._test.stats:GetScript("OnClick")()
+    check(P.buttons.stats:GetText() == L.viewStats and P.buttons.options,
+          "Draw Poker's toolbar: Options, then View Stats (Leah, 2026-11-28)")
+    P.buttons.stats:GetScript("OnClick")()
     local box = P.statsBox()
     check(box:IsShown(), "View Stats: Draw Poker Statistics")
     local labels = {}
@@ -325,7 +325,6 @@ do
     end
     check(box.rows[3].value:GetText():find("%%$"), "win rate as a percentage")
     Games.byKey.videopoker.hideStats()
-    O._test.cancel:GetScript("OnClick")()
     VPP.showStats()
     check(VP.stats().handsPlayed > 0, "there are stats to reset")
     ns.Confirm.show("HONEYCOMB_VIDEOPOKER_RESET_STATS")

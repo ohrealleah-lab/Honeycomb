@@ -187,6 +187,19 @@ def card_window_fill():
     return on_tall_texture(img)
 
 
+def card_window_fill_edge():
+    """The class crests' window (Leah, 2026-11-28): the other way round, black in the middle
+    with the colour glowing round the edges, in greys so WoW tints it."""
+    w, h = CARD_W, CARD_H
+    glow = Image.new("L", (w, h), 220)
+    ImageDraw.Draw(glow).ellipse((w * 0.04, h * 0.06, w * 0.96, h * 0.94), fill=6)
+    glow = glow.filter(ImageFilter.GaussianBlur(w * 0.09))
+    rgb = Image.merge("RGB", (glow, glow, glow))
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    img.paste(rgb.convert("RGBA"), (0, 0), rounded_mask(w, h, WINDOW_RADIUS + 2, inset=WINDOW_INSET - 2))
+    return on_tall_texture(img)
+
+
 def watermark():
     """The whole SoliBee picture, fitted into 512 x 512, for faint window backgrounds
     (the app shows it at 15% behind Manage Decks and Stats; Hide the Bee turns it off).
@@ -425,6 +438,7 @@ def main():
     save(card_back_moogle(), "card_back_moogle.tga")
     save(card_window_frame(), "card_window.tga")
     save(card_window_fill(), "card_window_fill.tga")
+    save(card_window_fill_edge(), "card_window_fill_edge.tga")
     save(watermark(), "solibee_watermark.tga")
     save(board_bee(), "board_bee.tga")
     for letter in SUITS:

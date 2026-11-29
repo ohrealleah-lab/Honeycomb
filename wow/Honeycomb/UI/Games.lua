@@ -6,12 +6,14 @@
 local _, ns = ...
 local L = ns.L
 
-local Games = { list = {}, byKey = {}, current = nil }
+local Games = { list = {}, byKey = {}, current = nil, lastPlayed = nil }
 ns.Games = Games
 
 -- A game: { key, label, order, create = function(stage) return panel end } (its panel is
 -- made when the window is built) or { key, label, order, panel } for one already made,
--- plus optional save() -> table and load(table) for unfinished games.
+-- plus optional save() -> table and load(table) for unfinished games. `page = true` marks a
+-- tab that isn't a game (Themes and Settings, after the games; Leah, 2026-11-28): it's never
+-- remembered as the game played last.
 function Games.register(g)
     if Games.byKey[g.key] then return end
     Games.list[#Games.list + 1] = g
@@ -134,12 +136,44 @@ function Games.select(key)
         if other == g then tabSelected(i) end
     end
     Games.current = g.key
-    if HoneycombDB then HoneycombDB.lastGame = g.key end
+    if not g.page then
+        Games.lastPlayed = g.key
+        if HoneycombDB then HoneycombDB.lastGame = g.key end
+    end
     if g.panel then g.panel:Show() end
     if g.onSelect then g.onSelect() end
     if Games.onSelected then Games.onSelected(g) end   -- the table bee follows the game
 end
 
 function Games.currentKey() return Games.current end
+
+-- Lays a game's toolbar out as one row centred along the bottom of its panel (Leah,
+-- 2026-11-28), `y` up from the bottom. Hidden buttons (Hint with Hide Hint Button on) take
+-- no room, so call it again when one is shown or hidden.
+function Games.centerRow(buttons, y, gap)
+    if not buttons then return end   -- not built yet
+    gap = gap or 6
+    local shown, total = {}, 0
+    for _, b in ipairs(buttons) do
+        if b:IsShown() then
+            shown[#shown + 1] = b
+            total = total + (b:GetWidth() or 0)
+        end
+    end
+    if #shown == 0 then return end
+    total = total + gap * (#shown - 1)
+    local parent = shown[1]:GetParent()
+    for k, b in ipairs(shown) do
+        b:ClearAllPoints()
+        if k == 1 then
+            b:SetPoint("BOTTOMLEFT", parent, "BOTTOM", -total / 2, y or 10)
+        else
+            b:SetPoint("LEFT", shown[k - 1], "RIGHT", gap, 0)
+        end
+    end
+end
+
+-- The game played last (never the Themes or Settings tab).
+function Games.lastPlayedKey() return Games.lastPlayed end
 
 Games.tabs = tabs

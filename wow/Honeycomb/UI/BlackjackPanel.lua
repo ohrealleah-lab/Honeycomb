@@ -360,10 +360,11 @@ function BJP.create(stage)
     buttons.stand:SetScript("OnClick", BJP.stand)
     buttons.double:SetScript("OnClick", BJP.double)
     buttons.split:SetScript("OnClick", BJP.split)
-    -- Toolbar: Options only (desktop Blackjack has no New Game or Restart).
-    buttons.options = button(L.options, 84)
-    buttons.options:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 140, 10)
-    buttons.options:SetScript("OnClick", function() ns.OptionsPanel.open() end)
+    -- Toolbar: View Stats only. Desktop Blackjack has no New Game or Restart, and no variants
+    -- for an Options button; it sits where Options was (Leah, 2026-11-28).
+    buttons.stats = button(L.viewStats, 120)
+    ns.Games.centerRow({ buttons.stats }, 10)   -- centred along the bottom (Leah, 2026-11-28)
+    buttons.stats:SetScript("OnClick", function() BJP.showStats() end)
 
     -- The result box over a darkened table (the Mac's 45% black); clicks go through the
     -- darkening to the buttons, as on the Mac.

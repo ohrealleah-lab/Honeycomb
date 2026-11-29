@@ -106,8 +106,11 @@ end
 CardView.WOW_PICTURES = {}
 for _, class in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
     local coords = (CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]) or CLASS_COORDS[class]
+    -- Class crests: black in the middle, the class colour glowing round the edges (Leah,
+    -- 2026-11-28; the other way round from the rest).
     CardView.WOW_PICTURES[#CardView.WOW_PICTURES + 1] = { key = "class" .. class,
-        label = "cardBackClass" .. class, tex = CLASS_SHEET, coords = coords, window = classColor(class) }
+        label = "cardBackClass" .. class, tex = CLASS_SHEET, coords = coords, window = classColor(class),
+        fill = "card_window_fill_edge.tga" }
 end
 CardView.WOW_PICTURES[#CardView.WOW_PICTURES + 1] = { key = "alliance", label = "cardBackAlliance",
     tex = ICON .. "INV_BannerPVP_02", window = { 0.15, 0.35, 0.85 } }
@@ -115,13 +118,14 @@ CardView.WOW_PICTURES[#CardView.WOW_PICTURES + 1] = { key = "horde", label = "ca
     tex = ICON .. "INV_BannerPVP_01", window = { 0.8, 0.12, 0.1 } }
 -- Crest and creature backs share one look (Leah's pick "D", 2026-11-27): the cream card's
 -- edge, a thin gold line, and a coloured window inside, light in the middle and dark at
--- the edges: the class colour for a class crest, Alliance blue, Horde red, and a very dark
+-- the edges (class crests the other way round: black in the middle, glowing round the edges;
+-- Leah, 2026-11-28): the class colour for a class crest, Alliance blue, Horde red, and a very dark
 -- blue behind creatures. The window picture is grey so WoW tints it (card_window_fill.tga under
 -- card_window.tga, made by make_textures.py).
 CardView.CREATURE_WINDOW = { 0.13, 0.16, 0.23 }   -- nearly black, a hint of blue (Leah: darker, 2026-11-27)
 for _, p in ipairs(CardView.WOW_PICTURES) do
     CardView.BACKS[#CardView.BACKS + 1] = { key = "wow:" .. p.key, label = p.label, file = "card_window.tga",
-        emblem = { tex = p.tex, coords = p.coords or TRIM }, window = p.window }
+        emblem = { tex = p.tex, coords = p.coords or TRIM }, window = p.window, fill = p.fill }
 end
 
 -- A creature back's key is "creature:<key>". With no creature showing (the split second of a
@@ -132,9 +136,11 @@ for _, c in ipairs(CardView.CREATURES) do
 end
 CardView.DEFAULT_BACK = "rainbow"
 local backFiles, backDisplay, backEmblem, backWindow, backCamera = {}, {}, {}, {}, {}
+local backFill = {}   -- the window picture, if not the usual light-middle one
 for _, bk in ipairs(CardView.BACKS) do
     backFiles[bk.key], backDisplay[bk.key], backEmblem[bk.key] = bk.file, bk.display, bk.emblem
     backWindow[bk.key], backCamera[bk.key] = bk.window, bk.camera
+    backFill[bk.key] = bk.fill
 end
 local currentBack = CardView.DEFAULT_BACK
 local allBacks = setmetatable({}, { __mode = "k" })     -- every card's back texture
@@ -165,8 +171,13 @@ end
 
 -- Puts back `key`'s coloured window (if it has one) on texture `t`; returns whether it has.
 function CardView.applyFill(t, key)
-    local c = backWindow[CardView.validBack(key)]
-    if c then t:SetVertexColor(c[1], c[2], c[3]) end
+    key = CardView.validBack(key)
+    local c = backWindow[key]
+    if c then
+        t:SetTexture(MEDIA .. (backFill[key] or "card_window_fill.tga"))
+        t:SetTexCoord(0, 1, 0, CARD_TEX_BOTTOM)
+        t:SetVertexColor(c[1], c[2], c[3])
+    end
     t.hasWindow = c ~= nil
     return c ~= nil
 end

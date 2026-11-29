@@ -99,6 +99,7 @@ function BP.refresh()
     end
     buttons.undo:SetEnabled(game:canUndo())
     buttons.hint:SetShown(not ns.Profile.settings().hideHintButton)
+    ns.Games.centerRow(BP.toolbar, 10)   -- re-centred when Hint comes or goes
     buttons.hint:SetEnabled(not s.won)
     -- The app's boxes.
     boxes.win:SetShown(s.won)
@@ -390,9 +391,7 @@ local function makeBox(title, height)
     b:SetPoint("CENTER", panel, "CENTER", 0, 10)
     b:SetFrameLevel(panel:GetFrameLevel() + 45)
     b:EnableMouse(true)
-    local bg = b:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.8)
+    ns.Banner.roundedBox(b, 0.8)   -- round corners, like the banners (Leah, 2026-11-28)
     b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
     b.title:SetPoint("TOP", 0, -18)
     b.title:SetText(title)
@@ -463,16 +462,16 @@ function BP.create(stage)
         b:SetText(text)
         return b
     end
+    -- No Options button: Beecell has no variants; View Stats instead (Leah, 2026-11-28).
     buttons.new = toolButton(L.newGame, 100)
-    buttons.options = toolButton(L.options, 84)
+    buttons.stats = toolButton(L.viewStats, 120)
     buttons.hint = toolButton(L.hint, 64)
     buttons.undo = toolButton(L.undo, 64)
-    buttons.new:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 140, 10)
-    buttons.options:SetPoint("LEFT", buttons.new, "RIGHT", 6, 0)
-    buttons.hint:SetPoint("LEFT", buttons.options, "RIGHT", 6, 0)
-    buttons.undo:SetPoint("LEFT", buttons.hint, "RIGHT", 6, 0)
+    -- One row, centred along the bottom (Leah, 2026-11-28).
+    BP.toolbar = { buttons.new, buttons.stats, buttons.hint, buttons.undo }
+    ns.Games.centerRow(BP.toolbar, 10)
     buttons.new:SetScript("OnClick", BP.newGame)
-    buttons.options:SetScript("OnClick", function() ns.OptionsPanel.open() end)
+    buttons.stats:SetScript("OnClick", function() BP.showStats() end)
     buttons.hint:SetScript("OnClick", BP.hint)
     buttons.undo:SetScript("OnClick", BP.undo)
 

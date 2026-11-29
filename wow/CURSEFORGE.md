@@ -47,7 +47,7 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 - Backgrounds: felt colours (including Pink), your own colour, WoW's class talent
   backdrops, marble, rock or parchment, or a see-through table so you can watch the world.
 - Card font: Friz Quadrata, Morpheus, Arial Narrow or Honeycomb Bold.
-- A tidy Options window with a Look page and a Settings page.
+- Themes and Settings tabs of their own, next to the games; changes show straight away.
 
 **Made for life in Azeroth**
 - Can open by itself when you sit by a campfire or unroll a sleeping bag (you choose).
@@ -97,7 +97,7 @@ en una sola ventana. Escribe **/honeycomb** (o **/hcb**) para jugar.
 - Fondos: colores de fieltro (incluido Rosa), un color a tu gusto, los fondos de talentos
   de cada clase, mármol, roca o pergamino, o una mesa transparente para ver el mundo.
 - Fuente de las cartas: Friz Quadrata, Morpheus, Arial Narrow o Honeycomb Bold.
-- Una ventana de Opciones ordenada, con una página de Aspecto y otra de Ajustes.
+- Pestañas propias de Temas y Ajustes, junto a los juegos; los cambios se ven al instante.
 
 **Hecho para la vida en Azeroth**
 - Puede abrirse sola cuando te sientas junto a una hoguera o desenrollas un saco de dormir
@@ -129,7 +129,7 @@ dibujados a partir de Noto Sans Symbols 2 (SIL Open Font License).
 - Card backs: four drawn backs, 17 moving creatures, class crests, Alliance and Horde.
 - Backgrounds: felt colours (including Pink), class talent backdrops, marble, rock,
   parchment and see-through, with a felt vignette.
-- Card font choice; Options in Look and Settings pages.
+- Card font choice; Themes and Settings tabs.
 - Auto-open by a campfire or sleeping bag, auto-close when you move; minimap button.
 - Honeycomb Help (the ? by the close button).
 - Window zoom with a corner grip; size and place remembered.

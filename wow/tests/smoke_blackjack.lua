@@ -237,7 +237,7 @@ end
 SlashCmdList.HONEYCOMB("")
 local Games, BJP = ns.Games, ns.BlackjackPanel
 local P = BJP._test
-check(#Games.tabs == 5 and Games.tabs[5]:GetText() == L.helpBlackjackTitle and L.helpBlackjackTitle == "Video Blackjack",
+check(#Games.tabs == 7 and Games.tabs[5]:GetText() == L.helpBlackjackTitle and L.helpBlackjackTitle == "Video Blackjack",
       "a fifth tab: Video Blackjack")
 Games.select("blackjack")
 check(Games.currentKey() == "blackjack" and P.game() and P.game().state.phase == "deal", "Blackjack on screen, waiting for Deal")
@@ -386,8 +386,10 @@ end
 do
     local O = ns.OptionsPanel
     O.open()
-    check(Games.byKey.blackjack.optionsFrame == nil, "Blackjack has no settings of its own")
-    O._test.stats:GetScript("OnClick")()
+    check(Games.byKey.blackjack.optionsFrame == nil and not O.isOpen(), "Blackjack has no settings of its own")
+    check(P.buttons.stats:GetText() == L.viewStats and not P.buttons.options,
+          "Blackjack's toolbar: View Stats, no Options (Leah, 2026-11-28)")
+    P.buttons.stats:GetScript("OnClick")()
     local box = P.statsBox()
     check(box:IsShown(), "View Stats: Blackjack Statistics")
     local labels = {}

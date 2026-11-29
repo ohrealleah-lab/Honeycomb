@@ -69,7 +69,7 @@ local revealed = {}          -- hand cards that have turned face up after the de
 local heldOwners = nil       -- captured cells still showing their old owner (banner pause)
 local holdBoard = false      -- the board isn't redrawn until a pending reveal commits
 local pointHighlight = nil   -- Honey Mode: {cell, dirs} stats that just captured, in gold
-local hintButton, undoButton, optionsButton
+local hintButton, undoButton, statsButton
 local undoStack = {}         -- snapshots from before each of your moves this round
 local lastPlayerMove, pendingUndoRepeat = nil, nil
 local hintRunner = AIRunner.new()
@@ -230,6 +230,7 @@ function UI.refresh()
     local settings = Profile.settings()
     local difficulty = (m and m.difficulty) or Profile.options().difficulty
     if difficulty == "ultraHard" or settings.hideHintButton then hintButton:Hide() else hintButton:Show() end
+    ns.Games.centerRow(UI.toolbar, 10)
     hintButton:SetEnabled(UI.hintsAvailable() and true or false)
     undoButton:SetEnabled(UI.canUndo() and true or false)
 
@@ -1070,14 +1071,10 @@ local function createGames()
         end,
     })
     ns.Games.buildPanels(UI.stage)
-    -- View Stats shows the stats of the game on screen.
-    OptionsPanel.onViewStats = function()
-        local g = ns.Games.byKey[ns.Games.currentKey() or ""]
-        if g and g.showStats then g.showStats() else StatsWindow.open() end
-    end
     ns.Games.createTabs(frame)
     ns.Games.onSelected = UI.updateTableBee
-    ns.Games.select(HoneycombDB.lastGame or "honeycomb")
+    local last = ns.Games.byKey[HoneycombDB.lastGame or ""]
+    ns.Games.select(last and not last.page and last.key or "honeycomb")
 end
 
 -- The table bee (see createBackground): shown for a game with a `bee` ({ size, y }: the
@@ -1206,9 +1203,14 @@ local function createToolbar()
     decksButton = toolButton(L.manageDecks, 110)
     decksButton:SetPoint("LEFT", mainButton, "RIGHT", 6, 0)
     decksButton:SetScript("OnClick", function() DecksWindow.open() end)
-    optionsButton = toolButton(L.options, 72)
-    optionsButton:SetPoint("LEFT", decksButton, "RIGHT", 6, 0)
-    optionsButton:SetScript("OnClick", function() OptionsPanel.open() end)
+    -- No Options button: Honeycomb has no variants; its settings are on the Themes and
+    -- Settings tabs. View Stats sits where Options was (Leah, 2026-11-28).
+    statsButton = toolButton(L.viewStats, 120)
+    statsButton:SetScript("OnClick", function() StatsWindow.open() end)
+    -- One row, centred along the bottom (Leah, 2026-11-28); UI.refresh re-centres it when
+    -- Hint comes or goes.
+    UI.toolbar = { rulesButton, hintButton, undoButton, mainButton, decksButton, statsButton }
+    ns.Games.centerRow(UI.toolbar, 10)
     DecksWindow.onChange = UI.refresh
     DecksWindow.onShownChanged = UI.onDecksShownChanged
 end
@@ -1220,9 +1222,7 @@ local function createPostGame(boardArea)
     postGame:SetPoint("CENTER", boardArea, "CENTER")
     postGame:SetFrameLevel(content:GetFrameLevel() + 45)
     postGame:EnableMouse(true)
-    local pgBg = postGame:CreateTexture(nil, "BACKGROUND")
-    pgBg:SetAllPoints()
-    pgBg:SetColorTexture(0, 0, 0, 0.8)
+    ns.Banner.roundedBox(postGame, 0.8)   -- round corners, like the banners (Leah, 2026-11-28)
     postGame.title = postGame:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
     postGame.title:SetPoint("TOP", 0, -22)
     postGame.lines = postGame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -1268,9 +1268,7 @@ local function createStealStrip()
     stealStrip:SetHeight(HEADER_H - 6)
     stealStrip:SetFrameLevel(content:GetFrameLevel() + 20)
     stealStrip:EnableMouse(true)
-    local ssBg = stealStrip:CreateTexture(nil, "BACKGROUND")
-    ssBg:SetAllPoints()
-    ssBg:SetColorTexture(0, 0, 0, 0.85)
+    ns.Banner.roundedBox(stealStrip, 0.85)   -- round corners, like the banners (Leah, 2026-11-28)
     local ssText = stealStrip:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     ssText:SetPoint("LEFT", 12, 0)
     ssText:SetJustifyH("LEFT")
@@ -1372,7 +1370,6 @@ local function create()
     createHelp()
     OptionsPanel.create(UI.stage)
     OptionsPanel.onApply = UI.applySettings
-    OptionsPanel.onViewStats = function() StatsWindow.open() end
     UI.applySettings()
 
     -- Hidden (Escape, the close button, combat): a card being dragged goes back to your
@@ -1500,6 +1497,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              showPostGame = function() showPostGame() end,
              getButtonText = function() return mainButton:GetText() end,
              postGame = function() return postGame end,
+             statsButton = function() return statsButton end,
              flyers = flyers,
              boardBee = function() return boardBee end,
              felt = function() return felt end,

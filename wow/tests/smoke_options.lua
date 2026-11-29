@@ -1,4 +1,4 @@
--- Feature 17: Options in two tabs (Look and Settings), Card Font, background Pictures
+-- Feature 17: Options as Themes and Settings tabs (2026-11-28), Card Font, background Pictures
 -- (feature 16), Auto-Open / Auto-Close, and the minimap button.
 -- Run from wow/:  luajit tests/smoke_options.lua
 package.path = "tests/?.lua;" .. package.path
@@ -50,40 +50,97 @@ local function box(key)
 end
 
 ---------------------------------------------------------------------------
--- Two tabs
+-- Themes and Settings tabs, after the games (Leah, 2026-11-28)
 ---------------------------------------------------------------------------
-OP.open()
-check(P.currentTab() == "look" and P.lookPage():IsShown() and not P.settingsPage():IsShown(),
-      "Options opens on the Look tab")
-check(P.tabs[1].label:GetText() == L.optionsTabLook and P.tabs[2].label:GetText() == L.optionsTabSettings,
-      "the tabs say Look and Settings")
-check(box("feltVignette"):GetParent() == P.lookPage() and box("hideBee"):GetParent() == P.lookPage(),
-      "Felt Vignette and Hide the Bee are on the Look tab")
+local G = ns.Games
+do
+    local n = #G.list
+    check(G.list[n - 1].key == "themes" and G.list[n].key == "settings", "Themes and Settings are the last two tabs")
+    check(G.tabs[n - 1]:GetText() == L.optionsTabThemes and G.tabs[n]:GetText() == L.optionsTabSettings
+          and L.optionsTabThemes == "Themes", "the tabs say Themes and Settings")
+    for k = 1, n - 2 do check(not G.list[k].page, G.list[k].key .. " is a game, before them") end
+end
+check(box("feltVignette"):GetParent() == P.themesPage() and box("hideBee"):GetParent() == P.themesPage(),
+      "Felt Vignette and Hide the Bee are on the Themes tab")
 for _, key in ipairs({ "sound", "noStressMode", "honeyMode", "hideHintButton", "manuallyDismissBanners",
                        "minimapButton", "autoOpen", "autoOpenFlight", "autoCloseCombat",
                        "autoOpenDead", "autoCloseAlive" }) do
     check(box(key) and box(key):GetParent() == P.settingsPage(), key .. " is on the Settings tab")
 end
-P.tabs[2]:GetScript("OnClick")()
-check(P.currentTab() == "settings" and P.settingsPage():IsShown() and not P.lookPage():IsShown(),
-      "clicking Settings shows the Settings tab")
-P.cancel:GetScript("OnClick")()
-OP.open()
-check(P.currentTab() == "settings", "Options reopens on the tab used last")
+G.tabs[#G.list]:GetScript("OnClick")()
+check(G.currentKey() == "settings" and P.settingsPage():IsShown() and not P.themesPage():IsShown()
+      and not G.byKey.honeycomb.panel:IsShown(), "clicking Settings shows the Settings tab instead of the game")
+check(HoneycombDB.lastGame == "honeycomb" and G.lastPlayedKey() == "honeycomb",
+      "the game played last is still Honeycomb, not Settings")
+-- Changes take effect straight away: no OK.
+box("sound"):SetChecked(false)
+box("sound"):GetScript("OnClick")(box("sound"))
+check(s.sound == false and not ns.Sound.enabled, "Sound Effects off: saved and used straight away")
+box("sound"):SetChecked(true)
+box("sound"):GetScript("OnClick")(box("sound"))
+check(s.sound and ns.Sound.enabled, "and back on")
 -- A main switch greys its choices.
 box("autoOpen"):SetChecked(false)
 box("autoOpen"):GetScript("OnClick")(box("autoOpen"))
-check(not box("autoOpenCampfire"):IsEnabled() and box("autoCloseCombat"):IsEnabled(),
-      "Auto-Open off greys its choices only")
-P.cancel:GetScript("OnClick")()
-check(s.autoOpen, "Cancel keeps Auto-Open on")
--- Solitaire's own options sit on the Settings tab.
-ns.Games.select("solitaire")
+check(not box("autoOpenCampfire"):IsEnabled() and box("autoCloseCombat"):IsEnabled() and s.autoOpen == false,
+      "Auto-Open off greys its choices only, and is saved")
+box("autoOpen"):SetChecked(true)
+box("autoOpen"):GetScript("OnClick")(box("autoOpen"))
+check(s.autoOpen and box("autoOpenCampfire"):IsEnabled(), "Auto-Open back on")
+G.select("themes")
+check(P.themesPage():IsShown() and not P.settingsPage():IsShown(), "the Themes tab")
+-- The game options box: only Solitaire and Video Poker have an Options button.
+G.select("solitaire")
+check(ns.SolitairePanel._test.buttons.options:IsShown(), "Solitaire has an Options button")
+check(not ns.BeecellPanel._test.buttons.options, "Beecell has no Options button")
+check(not (ns.BlackjackPanel._test.buttons or {}).options, "Blackjack has no Options button")
 OP.open()
-local g = ns.Games.byKey.solitaire
-check(g.optionsFrame and g.optionsFrame:GetParent() == P.settingsPage(), "Solitaire's options are on the Settings tab")
+local g = G.byKey.solitaire
+check(OP.isOpen() and g.optionsFrame and g.optionsFrame:GetParent() == P.gameBox(), "Solitaire's options in their own box")
 P.cancel:GetScript("OnClick")()
-ns.Games.select("honeycomb")
+check(not OP.isOpen(), "Cancel closes it")
+G.select("blackjack")
+OP.open()
+check(not OP.isOpen(), "a game with no options opens no box")
+G.select("honeycomb")
+-- View Stats is on each game's toolbar, not the Settings tab (Leah, 2026-11-28).
+do
+    local sb = UI._test.statsButton()
+    check(sb and sb:GetText() == L.viewStats and sb:IsShown(), "Honeycomb's toolbar has View Stats")
+    sb:GetScript("OnClick")()
+    check(_G.HoneycombStatsFrame and _G.HoneycombStatsFrame:IsShown(), "it opens Honeycomb's Statistics")
+    _G.HoneycombStatsFrame:Hide()
+    check(P.stats == nil, "the Settings tab has no View Stats")
+end
+-- Every game's toolbar is one row centred along the bottom (Leah, 2026-11-28).
+do
+    local function centred(list, name)
+        local shown, total = {}, 0
+        for _, b in ipairs(list) do
+            if b:IsShown() then shown[#shown + 1] = b; total = total + b:GetWidth() end
+        end
+        total = total + 6 * (#shown - 1)
+        local p = shown[1]._point
+        check(p.point == "BOTTOMLEFT" and p.relPoint == "BOTTOM" and math.abs(p.x + total / 2) < 0.01,
+              name .. ": its toolbar is centred")
+        for k = 2, #shown do
+            check(shown[k]._point.rel == shown[k - 1], name .. ": one row, in order")
+        end
+    end
+    centred(UI.toolbar, "Honeycomb")
+    centred(ns.SolitairePanel.toolbar, "Solitaire")
+    centred(ns.BeecellPanel.toolbar, "Beecell")
+    local vb, bb = ns.VideoPokerPanel._test.buttons, ns.BlackjackPanel._test.buttons
+    centred({ vb.options, vb.stats }, "Draw Poker")
+    centred({ bb.stats }, "Video Blackjack")
+    -- Hide Hint Button: the row closes up and stays centred.
+    s.hideHintButton = true
+    ns.SolitairePanel.refresh()
+    check(not ns.SolitairePanel._test.buttons.hint:IsShown(), "Hide Hint Button hides Solitaire's Hint")
+    centred(ns.SolitairePanel.toolbar, "Solitaire without Hint")
+    s.hideHintButton = false
+    ns.SolitairePanel.refresh()
+end
 
 ---------------------------------------------------------------------------
 -- Card Font
@@ -99,13 +156,11 @@ do
     UI.applySettings()
     pc:SetCard({ id = 3, suit = "H", rank = 12, up = true })
     check(pc.cornerTL:IsShown() and not pc.rankTL:IsShown(), "Honeycomb Bold: the picture corners")
-    OP.open()
+    G.select("themes")
     OP.pickFont("morpheus")
     check(P.fontDropdown().shownText == L.cardFontMorpheus and P.fontSample():GetFont() == "Fonts\\MORPHEUS.TTF",
           "Card Font: the dropdown and sample follow the pick")
-    check(hc.nums[1]:GetFont() ~= "Fonts\\MORPHEUS.TTF", "the cards wait for OK")
-    P.ok:GetScript("OnClick")()
-    check(s.cardFont == "morpheus" and hc.nums[1]:GetFont() == "Fonts\\MORPHEUS.TTF", "OK: Honeycomb numbers in Morpheus")
+    check(s.cardFont == "morpheus" and hc.nums[1]:GetFont() == "Fonts\\MORPHEUS.TTF", "straight away: Honeycomb numbers in Morpheus")
     pc:SetCard({ id = 3, suit = "H", rank = 12, up = true })
     check(not pc.cornerTL:IsShown() and pc.rankTL:IsShown() and pc.rankTL:GetText() == "Q"
           and pc.rankTL:GetFont() == "Fonts\\MORPHEUS.TTF" and pc.suitTL:IsShown(),
@@ -141,7 +196,7 @@ do
     check(#Felt.PICTURES == 14 and Felt.PICTURES[1].key == "none" and Felt.PICTURES[2].key == "transparent",
           "None, Transparent, three tiles and nine class backdrops")
     check(UI._test.feltPictures()[1]:IsShown() and not UI._test.felt():IsShown(), "Warrior: Arms shows from the start")
-    OP.open()
+    G.select("themes")
     OP.pickPicture("marble")
     local set, color = P.picturePreview()
     check(P.pictureDropdown().shownText == L.pictureMarble and set[1]:IsShown()
@@ -150,8 +205,7 @@ do
     OP.pickPicture("none")
     check(not set[1]:IsShown() and color:IsShown(), "None: the preview shows the colour")
     OP.pickPicture("talentMAGE")
-    P.ok:GetScript("OnClick")()
-    check(s.feltPicture == "talentMAGE", "OK saves the picture")
+    check(s.feltPicture == "talentMAGE", "the picture is saved straight away")
     check(not UI._test.felt():IsShown(), "a picture covers the felt colour")
     -- The class backdrop covers the whole table, keeping its shape.
     local pics = UI._test.feltPictures()
@@ -162,10 +216,9 @@ do
     check(pics[1]:GetTexture() == "Interface\\TalentFrame\\MageFrost-TopLeft", "the Mage backdrop's pieces")
     check(math.abs(covered - 600 * 430) < 1, "its pieces exactly cover the table: " .. covered)
     -- Transparent is in the Picture list: no felt, no picture, no vignette.
-    OP.open()
+    G.select("themes")
     OP.pickPicture("transparent")
     check(not set[1]:IsShown() and not color:IsShown(), "Transparent: the preview shows a checkerboard")
-    P.ok:GetScript("OnClick")()
     check(not pics[1]:IsShown() and not UI._test.felt():IsShown() and not UI._test.vignette():IsShown(),
           "Transparent: no felt, picture or vignette")
     -- An old save with the Transparent swatch moves it to the Picture list.
@@ -482,6 +535,36 @@ do
         local box = ns[name] and ns[name]._test and ns[name]._test.resultBox()
         check(pieces(box) == 9, name .. ": the result box has round corners")
     end
+    -- And every other dark box (Leah, 2026-11-28): Honeycomb's after-match box, and
+    -- Solitaire's and Beecell's win, stuck and autocomplete boxes.
+    check(pieces(UI._test.postGame()) == 9, "Honeycomb's after-match box has round corners")
+    for _, name in ipairs({ "SolitairePanel", "BeecellPanel" }) do
+        local n = 0
+        for key, box in pairs(ns[name]._test.boxes) do
+            n = n + 1
+            check(pieces(box) == 9, name .. ": the " .. key .. " box has round corners")
+        end
+        check(n > 0, name .. ": has its boxes")
+    end
+end
+
+---------------------------------------------------------------------------
+-- Class crest backs: black in the middle, the class colour round the edges (Leah, 2026-11-28)
+---------------------------------------------------------------------------
+do
+    local CV = ns.CardView
+    local t = CV.makeFill(UIParent, 0)
+    CV.applyFill(t, "wow:classMAGE")
+    check(t:GetTexture() == CV.MEDIA .. "card_window_fill_edge.tga", "Mage crest: the edge-glow window")
+    local c = t._vertex
+    check(c and c[1] < c[3], "tinted the Mage's blue")
+    CV.applyFill(t, "wow:horde")
+    check(t:GetTexture() == CV.MEDIA .. "card_window_fill.tga", "Horde crest: the usual window")
+    CV.applyFill(t, "creature:murloc")
+    check(t:GetTexture() == CV.MEDIA .. "card_window_fill.tga", "creatures: the usual window")
+    local f = io.open("Honeycomb/Media/card_window_fill_edge.tga", "rb")
+    check(f, "the edge-glow picture exists")
+    if f then f:close() end
 end
 
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)

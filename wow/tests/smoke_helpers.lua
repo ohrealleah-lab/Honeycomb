@@ -186,17 +186,23 @@ do
     check(tried, "never tried undo")
 end
 
+-- Ticks or unticks an Options box, as a click does (saved straight away since 2026-11-28).
+local function tick(cb, on)
+    cb:SetChecked(on)
+    cb:GetScript("OnClick")(cb)
+end
+
 -- Options: Sound off silences; Manually Dismiss keeps a banner up; No Stress deck.
 do
     UI.quitMatch()
     local P = ns.OptionsPanel._test
-    ns.OptionsPanel.open()
+    ns.Games.select("settings")
     for _, cb in ipairs(P.boxes) do
-        if cb.key == "sound" then cb:SetChecked(false) end
-        if cb.key == "manuallyDismissBanners" then cb:SetChecked(true) end
-        if cb.key == "noStressMode" then cb:SetChecked(true) end
+        if cb.key == "sound" then tick(cb, false) end
+        if cb.key == "manuallyDismissBanners" then tick(cb, true) end
+        if cb.key == "noStressMode" then tick(cb, true) end
     end
-    P.ok:GetScript("OnClick")()
+    ns.Games.select("honeycomb")
     check(not Profile.settings().sound and not Sound.enabled, "Sound off")
     local before = #Sound.played
     UI.newMatch()
@@ -211,11 +217,11 @@ do
     W.advance(5)
     check(Banner.isShowing(), "a banner stays up with Manually Dismiss Banners")
     Banner.dismiss()
-    -- Cancel throws changes away.
-    ns.OptionsPanel.open()
-    for _, cb in ipairs(P.boxes) do if cb.key == "sound" then cb:SetChecked(true) end end
-    P.cancel:GetScript("OnClick")()
-    check(not Profile.settings().sound, "Cancel keeps the old settings")
+    -- A tick takes effect straight away: there's no Cancel (Leah, 2026-11-28).
+    ns.Games.select("settings")
+    for _, cb in ipairs(P.boxes) do if cb.key == "sound" then tick(cb, true) end end
+    check(Profile.settings().sound and Sound.enabled, "Sound back on straight away")
+    ns.Games.select("honeycomb")
     -- Back to normal.
     local s = Profile.settings()
     s.sound, s.manuallyDismissBanners, s.noStressMode = true, false, false
@@ -228,9 +234,9 @@ do
     local bee = UI._test.boardBee()
     check(bee:IsShown(), "the bee is behind the board")
     local function setBee(hide)
-        ns.OptionsPanel.open()
-        for _, cb in ipairs(P.boxes) do if cb.key == "hideBee" then cb:SetChecked(hide) end end
-        P.ok:GetScript("OnClick")()
+        ns.Games.select("themes")
+        for _, cb in ipairs(P.boxes) do if cb.key == "hideBee" then tick(cb, hide) end end
+        ns.Games.select("honeycomb")
     end
     setBee(true)
     check(not bee:IsShown(), "Hide the Bee hides the board bee")
@@ -256,45 +262,40 @@ do
     end
     check(#P.swatches == 7, "seven swatches: the app's five colours, Pink and Custom (Transparent is a picture now)")
     check(Profile.settings().felt == "feltGreen" and near(felt._color, 0, 0.5, 0), "Felt Green to start")
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     check(P.feltName() == L.feltGreen and swatch("feltGreen").selected:IsShown(), "Felt Green is chosen")
     -- Crimson, then Cancel: nothing changes.
     swatch("crimson"):GetScript("OnClick")()
     check(P.feltName() == L.feltCrimson and swatch("crimson").selected:IsShown()
           and not swatch("feltGreen").selected:IsShown(), "Crimson is picked")
-    P.cancel:GetScript("OnClick")()
-    check(Profile.settings().felt == "feltGreen" and near(felt._color, 0, 0.5, 0), "Cancel keeps Felt Green")
-    -- Each colour on OK.
+    check(Profile.settings().felt == "crimson", "Crimson is saved straight away")
+    -- Each colour, straight away.
     for _, f in ipairs(ns.Felt.LIST) do
         if f.color then
-            ns.OptionsPanel.open()
+            ns.Games.select("themes")
             swatch(f.key):GetScript("OnClick")()
-            P.ok:GetScript("OnClick")()
-            check(near(felt._color, f.color[1], f.color[2], f.color[3]) and felt:IsShown(), "felt " .. f.key)
+                    check(near(felt._color, f.color[1], f.color[2], f.color[3]) and felt:IsShown(), "felt " .. f.key)
         end
     end
     -- Pink: Leah's pink, #FF5FE5, a swatch of its own (2026-11-26; named Pride until 2026-11-27).
     local pink = ns.Felt.get("pride")
     check(pink.key == "pride" and near(pink.color, 1, 95 / 255, 229 / 255) and L.feltPride == "Pink",
           "Pink is #FF5FE5")
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     swatch("pride"):GetScript("OnClick")()
     check(P.feltName() == "Pink", "the Pink swatch shows its name")
-    P.ok:GetScript("OnClick")()
     check(Profile.settings().felt == "pride", "Pink is saved")
     -- Transparent (Picture list): no felt, no dark window fill, outlined text; None undoes it.
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     ns.OptionsPanel.pickPicture("transparent")
-    P.ok:GetScript("OnClick")()
     check(not felt:IsShown(), "Transparent hides the felt")
     check(not HoneycombFrame.Bg:IsShown() and not HoneycombFrame.Inset:IsShown(), "and the window's dark fill and inner panel")
     check(not HoneycombFrame.InsetBg:IsShown() and not HoneycombFrame.InsetBorderTop:IsShown()
           and not HoneycombFrameInsetBorderLeft:IsShown(), "and Forever's inner panel picture and lines")
     check(select(3, status:GetFont()) == "OUTLINE", "text is outlined on Transparent")
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     ns.OptionsPanel.pickPicture("none")
     swatch("royalBlue"):GetScript("OnClick")()
-    P.ok:GetScript("OnClick")()
     check(felt:IsShown() and HoneycombFrame.Bg:IsShown() and HoneycombFrame.Inset:IsShown(), "fill and inner panel come back")
     check(HoneycombFrame.InsetBg:IsShown() and HoneycombFrameInsetBorderLeft:IsShown(), "Forever's come back too")
     check(select(3, status:GetFont()) == "", "outline goes away")
@@ -308,7 +309,7 @@ do
         self:Show()
     end
     ColorPickerFrame.GetColorRGB = function() return 0.2, 0.6, 0.9 end
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     swatch("custom"):GetScript("OnClick")()
     check(picked and near({ picked.r, picked.g, picked.b }, 0.35, 0.15, 0.45), "picker starts at the app's purple")
     picked.swatchFunc()
@@ -319,14 +320,14 @@ do
     swatch("crimson"):GetScript("OnClick")()
     picked.swatchFunc()
     check(P.feltName() == L.feltCustomColor and swatch("custom").selected:IsShown(), "the picker picks Custom")
-    P.ok:GetScript("OnClick")()
-    check(not ColorPickerFrame:IsShown(), "closing Options closes the picker")
-    check(Profile.settings().felt == "custom" and near(felt._color, 0.2, 0.6, 0.9), "Custom colour on OK")
+    ns.Games.select("honeycomb")
+    check(not ColorPickerFrame:IsShown(), "leaving the Themes tab closes the picker")
+    check(Profile.settings().felt == "custom" and near(felt._color, 0.2, 0.6, 0.9), "Custom colour saved")
     -- Another addon's picker isn't closed by Options (review 2, #8).
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     swatch("custom"):GetScript("OnClick")()
     ColorPickerFrame.swatchFunc = function() end   -- someone else opened it since
-    P.cancel:GetScript("OnClick")()
+    ns.Games.select("honeycomb")
     check(ColorPickerFrame:IsShown(), "another addon's picker stays open")
     ColorPickerFrame:Hide()
     -- Older clients: the picker's fields and ShowUIPanel. (A plain table: fake widgets
@@ -336,11 +337,11 @@ do
                          IsShown = function() return shown end, SetColorRGB = function() end,
                          GetColorRGB = function() return 0.2, 0.6, 0.9 end }
     ShowUIPanel = function(f) f:Show() end
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     swatch("custom"):GetScript("OnClick")()
     check(ColorPickerFrame:IsShown() and ColorPickerFrame.func and ColorPickerFrame.cancelFunc, "older picker opens")
     ColorPickerFrame.cancelFunc()
-    P.cancel:GetScript("OnClick")()
+    ns.Games.select("honeycomb")
     ColorPickerFrame, ShowUIPanel = nil, nil
     -- A broken saved value falls back to Felt Green / the app's purple.
     Profile.settings().felt, Profile.settings().customFelt = "plaid", "oops"
@@ -446,35 +447,27 @@ do
         for _, sw in ipairs(P.swatches) do if sw.key == key then return sw end end
     end
     check(Profile.settings().feltVignette == true and v:IsShown(), "vignette on by default")
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     check(box:GetChecked() and box:IsEnabled(), "switch ticked and usable")
-    box:SetChecked(false)
-    P.cancel:GetScript("OnClick")()
-    check(v:IsShown() and Profile.settings().feltVignette, "Cancel keeps it on")
-    ns.OptionsPanel.open()
-    box:SetChecked(false)
-    P.ok:GetScript("OnClick")()
-    check(not v:IsShown() and Profile.settings().feltVignette == false, "OK turns it off")
-    ns.OptionsPanel.open()
-    box:SetChecked(true)
+    tick(box, false)
+    check(not v:IsShown() and Profile.settings().feltVignette == false, "unticking turns it off straight away")
+    tick(box, true)
     ns.OptionsPanel.pickPicture("transparent")
     check(not box:IsEnabled() and box:GetChecked(), "greyed out on Transparent, tick kept")
-    P.ok:GetScript("OnClick")()
     check(not v:IsShown() and Profile.settings().feltVignette == true, "no vignette on Transparent")
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     check(not box:IsEnabled(), "still greyed when Options reopens on Transparent")
     ns.OptionsPanel.pickPicture("none")
     swatch("desert"):GetScript("OnClick")()
     check(box:IsEnabled(), "usable again after leaving Transparent")
-    P.ok:GetScript("OnClick")()
     check(v:IsShown(), "vignette comes back with a colour")
     Profile.settings().felt = "feltGreen"
     UI.applySettings()
 end
 
--- Card Back: Rainbow Bee first for everyone; the others in Options' dropdown (with a
--- preview card); OK switches every card (hands, board, the drag ghost, and cards made
--- later), Cancel doesn't.
+-- Card Back: Rainbow Bee first for everyone; the others in the Themes tab's dropdown (with a
+-- preview card); a pick switches every card straight away (hands, board, the drag ghost,
+-- and cards made later).
 do
     P = ns.OptionsPanel._test
     local CV = ns.CardView
@@ -490,7 +483,7 @@ do
     check(table.concat(order, ",", 1, 5) == "rainbow,solibee,vulpera,moogle,wow:classWARRIOR"
           and order[16] == "creature:murloc",
           "one list: our pictures, then WoW's pictures (feature 16), then the creatures (feature 14)")
-    ns.OptionsPanel.open()
+    ns.Games.select("themes")
     check(P.pendingBack() == "rainbow" and P.backDropdown().shownText == ns.L.cardBackRainbow,
           "the dropdown shows the chosen back")
     local pic, creature = P.backPreview()
@@ -499,12 +492,10 @@ do
     pick("solibee")
     check(P.backDropdown().shownText == ns.L.cardBackSoliBee and pic:GetTexture() == CV.MEDIA .. "card_back.tga",
           "picking SoliBee updates the dropdown and preview")
-    P.cancel:GetScript("OnClick")()
-    check(hand.back:GetTexture() == CV.MEDIA .. "card_back_rainbow.tga", "Cancel keeps Rainbow Bee")
-    ns.OptionsPanel.open()
-    check(P.pendingBack() == "rainbow", "opening Options again shows the saved back")
+    check(hand.back:GetTexture() == CV.MEDIA .. "card_back.tga", "the cards change straight away")
+    ns.Games.select("themes")
+    check(P.pendingBack() == "solibee", "the Themes tab shows the saved back")
     pick("solibee")
-    P.ok:GetScript("OnClick")()
     local soli = CV.MEDIA .. "card_back.tga"
     check(Profile.settings().cardBack == "solibee", "SoliBee saved")
     check(hand.back:GetTexture() == soli and T.opponentCards[3].back:GetTexture() == soli
@@ -512,11 +503,10 @@ do
     check(CV.create(UIParent, 72, 102).back:GetTexture() == soli, "new cards show SoliBee too")
     -- Vulpera and Moogle (feature 13): picked, saved and shown like the others.
     for _, key in ipairs({ "vulpera", "moogle" }) do
-        ns.OptionsPanel.open()
+        ns.Games.select("themes")
         pick(key)
         check(P.backDropdown().shownText == ns.L[key == "vulpera" and "cardBackVulpera" or "cardBackMoogle"], key .. ": its name shows")
-        P.ok:GetScript("OnClick")()
-        local file = CV.MEDIA .. "card_back_" .. key .. ".tga"
+            local file = CV.MEDIA .. "card_back_" .. key .. ".tga"
         check(Profile.settings().cardBack == key, key .. " saved")
         check(hand.back:GetTexture() == file and T.cells[5].card.back:GetTexture() == file, key .. ": every card shows it")
         local f = io.open("Honeycomb/Media/card_back_" .. key .. ".tga", "rb")
@@ -564,8 +554,9 @@ end
 
 -- Stats window: rows, and Reset Stats asks first.
 do
-    P = ns.OptionsPanel._test
-    P.stats:GetScript("OnClick")()
+    ns.Games.select("honeycomb")
+    local sb = UI._test.statsButton()   -- on Honeycomb's toolbar (Leah, 2026-11-28)
+    sb:GetScript("OnClick")(sb)
     check(HoneycombStatsFrame:IsShown(), "View Stats opens the Stats window")
     local S = ns.StatsWindow._test
     check(S.rows[1][1].label:GetText() == L.gamesPlayed, "first row")

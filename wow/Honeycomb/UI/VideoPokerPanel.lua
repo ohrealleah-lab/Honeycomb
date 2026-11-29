@@ -240,10 +240,12 @@ function VPP.create(stage)
     buttons.holdAll:SetScript("OnClick", VPP.holdAll)
     buttons.clear:SetScript("OnClick", VPP.clearHolds)
     buttons.draw:SetScript("OnClick", VPP.draw)
-    -- Toolbar: Options only (desktop Video Poker has no New Game or Restart).
+    -- Toolbar: Options and View Stats (desktop Video Poker has no New Game or Restart).
     buttons.options = button(L.options, 84)
-    buttons.options:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 140, 10)
     buttons.options:SetScript("OnClick", function() ns.OptionsPanel.open() end)
+    buttons.stats = button(L.viewStats, 120)   -- next to Options (Leah, 2026-11-28)
+    ns.Games.centerRow({ buttons.options, buttons.stats }, 10)   -- centred along the bottom
+    buttons.stats:SetScript("OnClick", function() VPP.showStats() end)
 
     -- The result box over a darkened table (the Mac's 45% black); clicks go through the
     -- darkening to the buttons, as on the Mac.

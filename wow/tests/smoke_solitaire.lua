@@ -436,12 +436,12 @@ do
     check(P.status() == "", "No Stress Mode hides the status bar")
     Profile.settings().noStressMode = false
     ns.UI.applySettings()
-    -- View Stats shows Solitaire's stats.
-    ns.OptionsPanel.open()
-    ns.OptionsPanel._test.stats:GetScript("OnClick")()
+    -- View Stats (on the toolbar, after Options; Leah, 2026-11-28) shows Solitaire's stats.
+    local stats = SP._test.buttons.stats
+    check(stats:GetText() == L.viewStats and stats._point.rel == SP._test.buttons.options, "View Stats sits after Options")
+    stats:GetScript("OnClick")()
     check(SP.statsBox:IsShown() and SP.statsBox.rows[1].label:GetText() == L.gamesPlayedColon, "Klondike Statistics")
     SP.statsBox:Hide()
-    ns.OptionsPanel._test.cancel:GetScript("OnClick")()
 end
 -- Saving on logout, and the card back reaching playing cards.
 do

@@ -28,7 +28,7 @@ local function check(cond, msg)
 end
 
 SlashCmdList.HONEYCOMB("")
-check(#Games.tabs == 5, "five tabs")
+check(#Games.tabs == 7, "seven tabs: five games, Themes and Settings")
 check(madeWith.HoneycombFrameTab1 == "UIPanelButtonTemplate" and Games.tabs[1].plain,
       "#10: unknown tab templates aren't used; a plain button tab instead")
 check(Games.tabs[2]:GetText() == L.gameSolitaire, "#10: and it has its name")
@@ -385,16 +385,15 @@ do
     check(CB._test.model(hc).shownId == 505 and CB._test.model(hc).camera == 1.5,
           "creature: the whelp's camera is pulled back so its wings fit the window")
     choose("creature:hogger")
-    -- The preview card in Options follows the dropdown, before OK.
-    ns.OptionsPanel.open()
+    -- The preview card on the Themes tab follows the dropdown.
+    ns.Games.select("themes")
     local OP = ns.OptionsPanel._test
     local _, preview = OP.backPreview()
     check(preview:IsShown() and preview.shownId == 384, "creature: the preview card shows the chosen creature")
     ns.OptionsPanel.pickBack("creature:onyxia")
-    check(preview.shownId == 8570 and CB.displayId == 384, "creature: the preview changes at once; the cards wait for OK")
+    check(preview.shownId == 8570 and CB.displayId == 8570, "creature: the preview and the cards change at once")
     ns.OptionsPanel.pickBack("moogle")
     check(not preview:IsShown(), "creature: a picture back hides the preview's creature")
-    OP.cancel:GetScript("OnClick")()
     choose("rainbow")
     check(not CB.displayId and not shown(hc) and not shown(pc), "creature: a picture back hides them all")
     -- The bee: a Retail bee, or a silithid wasp on Forever (this test client says Forever).
@@ -434,14 +433,13 @@ do
     pc.covered = true
     pc:SetCard({ id = 2, suit = "S", rank = 5, up = false })
     check(pc.emblem:IsShown(), "WoW picture: on playing cards too")
-    -- Options' preview card shows it before OK.
-    ns.OptionsPanel.open()
+    -- The Themes tab's preview card shows it.
+    ns.Games.select("themes")
     local _, _, emblem = ns.OptionsPanel._test.backPreview()
     ns.OptionsPanel.pickBack("wow:horde")
     check(emblem:IsShown() and emblem:GetTexture() == "Interface\\Icons\\INV_BannerPVP_01", "WoW picture: the preview shows the Horde crest")
     ns.OptionsPanel.pickBack("creature:murloc")
     check(not emblem:IsShown(), "WoW picture: a creature hides the preview's emblem")
-    ns.OptionsPanel._test.cancel:GetScript("OnClick")()
     choose("rainbow")
     check(not hc.emblem:IsShown() and not pc.emblem:IsShown(), "WoW picture: back to Rainbow Bee, no emblems")
 end

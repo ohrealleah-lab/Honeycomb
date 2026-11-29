@@ -580,6 +580,32 @@ take a few hands; keep dealing until you see them.
     Blackjack's cards and bee follow. Zoom with the corner grip; combat hides the window,
     a flight pops it up. All five tabs fit along the bottom of the window.
 
+## F24. Themes and Settings tabs; Options only for variants (2026-11-28)
+
+1. Open Honeycomb. Under the window, after the games' tabs, there are two more: **Themes**
+   and **Settings**.
+2. Click **Themes**: Background, Picture, Felt Vignette, Hide the Bee, Card Back and Card
+   Font. Pick another background colour and card back: they change straight away. There's no
+   OK or Cancel.
+3. Click **Settings**: the check boxes, Reset Size, and Auto-Open / Auto-Close (no View
+   Stats). Untick Sound Effects, go to Solitaire and move a card: no sound. Tick it again.
+4. **View Stats is on each game's toolbar:** Honeycomb (after Manage Decks), Solitaire
+   (after Options), Beecell (after New Game), Video Poker (after Options) and Blackjack
+   (bottom left). Each shows that game's Statistics. In Spanish, "Ver Estadísticas" fits
+   its button.
+5. Close the window and type /honeycomb: it opens on the game you played last, not on Themes
+   or Settings.
+6. **Solitaire:** click Options. A small box shows only Draw Mode and Vegas Scoring. Change
+   one and press OK: it's used. Open it again and press Cancel: nothing changes.
+7. **Video Poker:** Options shows only its game choice.
+8. **Honeycomb, Beecell and Blackjack:** no Options button.
+9. (Optional, Spanish) the tabs say **Temas** and **Ajustes**.
+10. **Centred toolbars:** in every game the buttons along the bottom sit in one row in the
+    middle. Tick Hide Hint Button: Solitaire's and Beecell's rows close up and stay centred.
+11. **Class crest backs:** pick a class crest (e.g. Mage) on Themes. Its window is black in
+    the middle with the class colour glowing round the edges. Alliance and Horde keep the
+    light middle.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

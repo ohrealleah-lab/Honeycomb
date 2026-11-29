@@ -127,7 +127,7 @@ end
 SlashCmdList.HONEYCOMB("")
 local Games, BP = ns.Games, ns.BeecellPanel
 local P = BP._test
-check(#Games.tabs == 5 and Games.tabs[3]:GetText() == "Beecell", "a third tab: Beecell")
+check(#Games.tabs == 7 and Games.tabs[3]:GetText() == "Beecell", "a third tab: Beecell")
 Games.select("beecell")
 check(Games.currentKey() == "beecell" and P.game(), "Beecell on screen with a deal")
 -- Banners (feature 12): Beecell has its own, starting with its loading banner. A click on
@@ -233,11 +233,11 @@ do
     P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
     BP.newGame()
     check(W.acceptPopup("HONEYCOMB_BEECELL_NEW") and P.game().state.moves == 0, "New Game asks first mid-game")
-    ns.OptionsPanel.open()
-    ns.OptionsPanel._test.stats:GetScript("OnClick")()
+    -- View Stats on the toolbar, after New Game (Leah, 2026-11-28).
+    check(P.buttons.stats._point.rel == P.buttons.new, "View Stats sits after New Game")
+    P.buttons.stats:GetScript("OnClick")()
     check(BP.statsBox:IsShown(), "View Stats: Beecell Statistics")
     BP.statsBox:Hide()
-    ns.OptionsPanel._test.cancel:GetScript("OnClick")()
     P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
     Games.saveAll()
     check(HoneycombDB.resume.beecell and HoneycombDB.resume.beecell.v == 1, "saved on logout")

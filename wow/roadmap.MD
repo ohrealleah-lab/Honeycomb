@@ -427,6 +427,10 @@ layout but look thinner and flatter. Four changes, all following the Mac:
     `make test`, like Honeycomb's.
 
 ### 16. WoW's own pictures as card backs and backgrounds (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
+- **Class crests the other way round (Leah, 2026-11-28; tested in game by Leah on Forever):** the
+  nine class crest backs now have a window that's black in the middle with the class colour
+  glowing round the edges (`card_window_fill_edge.tga`). Alliance, Horde and the creatures
+  keep the light middle.
 - **Decided (Leah, 2026-11-27):** no separate test: pictures go straight into the dropdowns
   and Leah checks them with the preview card. **Card backs:** Darkmoon Faire cards, class
   crests, Alliance and Horde crests (not spell/item icons). **Backgrounds:** repeating
@@ -462,6 +466,15 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   just left out of that flavor's dropdown.
 
 ### 17. Options redesign: a Look page and a Settings page, plus new settings (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
+- **Moved to tabs of their own (Leah, 2026-11-28; tested in game by Leah on Forever):** the Look
+  page is now a **Themes** tab (Spanish: Temas) and the Settings page a **Settings** tab,
+  after the games' tabs. Changes take effect straight away (no OK or Cancel). They're never
+  remembered as the game played last. **View Stats** moved from the Settings tab to each
+  game's toolbar (Leah, 2026-11-28): after Options in Solitaire and Video Poker, after
+  Manage Decks in Honeycomb, after New Game in Beecell, and on its own in Blackjack. A
+  game's **Options** button now opens a small box with only that game's
+  variants (Solitaire's Draw Mode and Vegas, Video Poker's game), saved on OK. Honeycomb,
+  Beecell and Blackjack have no variants, so no Options button.
 - **Decided (Leah, 2026-11-27):** **no Mac-style themes on WoW** (no saved theme bundles):
   the goal is a tidier Options page. The tabs are **Look** and **Settings** (Spanish:
   Aspecto / Ajustes). **Everything below is built at once.**

@@ -51,8 +51,8 @@ L.cardBackBee = "Abeja"
 L.cardBackWasp = "Avispa silítida"
 L.feltPride = "Rosa"
 L.resetSize = "Restablecer Tamaño"
--- Options in two tabs and its new settings (feature 17), hand-written for review.
-L.optionsTabLook = "Aspecto"
+-- Options as the Themes and Settings tabs and its new settings (feature 17), hand-written for review.
+L.optionsTabThemes = "Temas"
 L.optionsTabSettings = "Ajustes"
 L.cardFontLabel = "Fuente de Cartas:"
 L.cardFontDefault = "Honeycomb Negrita"
@@ -92,7 +92,7 @@ L.gameSolitaire = "Solitario"
 L.helpHoneycombSubtitleWow = "Una batalla de cartas táctica en una cuadrícula de 3×3."
 L.helpHoneycombCardBankWow = "• Mecánica de Robo: Después de ganar una partida, elige Roba una Carta y haz doble clic en una de las cartas del oponente que capturaste, ¡para añadirla a tu Banco de Cartas para siempre! Solo se permite un robo por partida.\n• Límites de Rareza de Mazo: Los mazos personalizados están limitados a: como máximo una carta de 5★, y como máximo una carta de 4★ si hay una de 5★ presente (o hasta dos cartas de 4★ sin una de 5★).\n• Mazos de Oponente Inteligentes: La IA selecciona automáticamente mazos que contienen cartas que aún no tienes para maximizar las recompensas de robo.\n• Protección Anti-Robo: ¿Atrapado en una cadena de Revanchas contra un oponente cuyas cartas parece que no puedes capturar? Gana dos Revanchas seguidas contra el mismo oponente sin que haya nada elegible para robar, y cualquier carta aún no desbloqueada que quede en el tablero se vuelve robable en esa segunda victoria — capturada o no. Una vez activada, se mantiene activa para el resto de esa cadena de Revanchas, para que cada victoria futura siga ofreciendo un robo — no tendrás que volver a ganarlo. Esto se desactiva al comenzar una Nueva Partida (contra un nuevo oponente)."
 L.helpWowTitle = "En World of Warcraft"
-L.helpWowText = "• Abrir: escribe /honeycomb o /hcb, usa el menú de accesorios de WoW o activa el botón del minimapa (Opciones > Ajustes > Mostrar Botón del Minimapa).\n• Jugar una carta: haz clic en una carta de tu mano y luego en una casilla vacía, o arrástrala al tablero.\n• Abrir solo y Cerrar solo (Opciones > Ajustes): abren el juego al empezar un vuelo, junto a una hoguera, en tu saco de dormir o al morir, y lo cierran al aterrizar o al revivir. Por defecto el juego se oculta en combate y vuelve después; la computadora también espera.\n• Tu partida te espera: cambia de pestaña, cierra la ventana, usa /reload o cierra sesión, y seguirá ahí cuando vuelvas.\n• Tamaño: arrastra la esquina inferior derecha de la ventana para hacerla más grande o más pequeña; Opciones > Ajustes > Restablecer Tamaño la deja como estaba."
+L.helpWowText = "• Abrir: escribe /honeycomb o /hcb, usa el menú de accesorios de WoW o activa el botón del minimapa (pestaña Ajustes > Mostrar Botón del Minimapa).\n• Jugar una carta: haz clic en una carta de tu mano y luego en una casilla vacía, o arrástrala al tablero.\n• Abrir solo y Cerrar solo (pestaña Ajustes): abren el juego al empezar un vuelo, junto a una hoguera, en tu saco de dormir o al morir, y lo cierran al aterrizar o al revivir. Por defecto el juego se oculta en combate y vuelve después; la computadora también espera.\n• Tu partida te espera: cambia de pestaña, cierra la ventana, usa /reload o cierra sesión, y seguirá ahí cuando vuelvas.\n• Tamaño: arrastra la esquina inferior derecha de la ventana para hacerla más grande o más pequeña; pestaña Ajustes > Restablecer Tamaño la deja como estaba."
 L.helpButtonTooltip = "Ayuda de Honeycomb"
 -- Draw Poker (feature 15): the app's buttons carry keyboard keys ("ROBAR", "Borrar  [C]"),
 -- so WoW's mouse-only buttons have their own words, from the app's Spanish.
