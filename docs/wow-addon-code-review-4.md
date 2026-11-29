@@ -15,7 +15,7 @@ review test causing an error on purpose.*
 > `smoke_options.lua`), and `make test` passes. #1 was confirmed in game by Leah on Forever.
 > #2 did **not** happen in Leah's in-game test (keys still worked with a question up in a
 > fight); it got the safety guard anyway at Leah's request. #3 and #4 can't be seen on
-> English or Spanish Forever. Not yet re-tested in game.
+> English or Spanish Forever. The fixes were tested in game by Leah on Forever (2026-11-29).
 
 ## 1. Summary
 
