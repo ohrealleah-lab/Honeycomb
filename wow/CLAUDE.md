@@ -9,8 +9,8 @@ tabs (`UI/Games.lua`; `roadmap.MD` 7–9). Solitaire and Beecell follow the Mac'
 Blackjack are planned for 1.0** (Leah, 2026-11-27; `roadmap.MD` 15). **Video Poker** is built
 (2026-11-28) as `Game/VideoPoker.lua` + `UI/VideoPokerPanel.lua`, called **Draw Poker** on
 screen like the apps; it is **free play only** (like iOS: no credits, bets, payouts, Rebuy or
-money stats; no bet/credit/payout/jackpot wording), Single Play only, no pay table and no
-help panel. Its scoring must pass `shared/VideoPoker/TestVectors/` (`tests/smoke_videopoker.lua`).
+money stats; no bet/credit/payout/jackpot wording), Single Play only, no pay table. **Every game has a "?" Help guide**
+(`UI/HelpPanel.lua`, `roadmap.MD` 18 and 20). Its scoring must pass `shared/VideoPoker/TestVectors/` (`tests/smoke_videopoker.lua`).
 **Blackjack** is built (2026-11-28) as `Game/Blackjack.lua` + `UI/BlackjackPanel.lua`,
 called **Video Blackjack** on its tab like the apps; also **free play only** (no credits,
 bets, chips, payouts, Rebuy or money stats), the Mac's rules exactly (`mac/CLAUDE.md` →

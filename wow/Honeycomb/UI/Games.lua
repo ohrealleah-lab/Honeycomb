@@ -126,9 +126,11 @@ function Games.select(key)
     if not g then return end
     -- Moving to another game closes Options and the Statistics boxes on the shared stage,
     -- so one game's boxes never sit over another, and Options' OK can't drop the changes
-    -- of a game that's no longer on screen (review 3, #14).
+    -- of a game that's no longer on screen (review 3, #14). Help closes too: it was the
+    -- other game's guide.
     if Games.current and Games.current ~= g.key then
         if ns.OptionsPanel and ns.OptionsPanel.close then ns.OptionsPanel.close() end
+        if ns.HelpPanel then ns.HelpPanel.close() end
         for _, other in ipairs(Games.list) do if other.hideStats then other.hideStats() end end
     end
     for i, other in ipairs(Games.list) do

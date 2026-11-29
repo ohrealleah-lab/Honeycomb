@@ -609,6 +609,19 @@ take a few hands; keep dealing until you see them.
     the WoW section says the sleeping bag is "Forever only".
 13. **Retail (later):** on Settings, Auto-Open has no In Sleeping Bag; Forever still has it.
 
+## F20. Help for every game (feature 20, 2026-11-29)
+
+1. Run `make install` in `wow/`, then `/reload` in game.
+2. On **Solitaire**, click the **?** by the close button: "Klondike Solitaire Help" covers the
+   game. Scroll to the bottom: Overview, Setup, Rules, Strategy, No Stress Mode, In World of
+   Warcraft. **Done** closes it.
+3. Do the same on **Beecell** ("Beecell Help"), **Draw Poker** and **Video Blackjack** (these
+   two have no No Stress Mode section and no betting words).
+4. With Help open, click another tab: Help closes. Click **?** again: that game's guide.
+5. **Themes** and **Settings** have no **?**. Honeycomb's Help is as before.
+6. Open **View Stats**, then **?**: Help covers the statistics; Done shows them again.
+7. (Optional) In Spanish, read the guides and check the wording.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

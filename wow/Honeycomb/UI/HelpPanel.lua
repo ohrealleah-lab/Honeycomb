@@ -1,16 +1,18 @@
--- Honeycomb Help (Leah, 2026-11-27): opened with the "?" by the window's close button while
--- Honeycomb is on screen. The app's HoneycombHelpView, fitted to WoW: the same sections
--- (overview, how it plays, every rule, Card Bank and stealing, No Stress Mode) without the
--- Mac's keyboard shortcuts or the phone note, a WoW-only subtitle (the app's names a game
--- we must not name), and a short "In World of Warcraft" section. Text comes from the app
--- (Spanish too); the section titles' emoji are left out, since WoW's fonts have none.
+-- Help for every game (Leah, 2026-11-27 Honeycomb; 2026-11-29 the rest): opened with the
+-- "?" by the window's close button, it shows the guide for the game on screen. Each is the
+-- app's Help guide fitted to WoW, without the Mac's keyboard shortcuts, ending in a short
+-- "In World of Warcraft" section. Draw Poker and Blackjack use iOS's betting-free text (no
+-- No Stress section). Honeycomb's has a WoW-only subtitle (the app's names a game we must
+-- not name). Text comes from the app (Spanish too); the section titles' emoji are left
+-- out, since WoW's fonts have none.
 local _, ns = ...
 local L = ns.L
 
 local HelpPanel = {}
 ns.HelpPanel = HelpPanel
 
-local panel, scroll, child, slider
+local panel, scroll, child, slider, title
+local current            -- the game whose guide is showing
 local blocks = {}       -- the font strings, in order
 local PAD = 16
 
@@ -26,15 +28,67 @@ local function rulesText()
     return table.concat(lines, "\n")
 end
 
-function HelpPanel.sections()
-    return {
-        { plainTitle(L.helpOverviewObjectiveTitle), L.helpHoneycombObjective },
-        { plainTitle(L.helpCoreGameplayMechanicsTitle), L.helpHoneycombMechanics },
-        { plainTitle(L.helpMatchModifiersTitle), rulesText() },
-        { plainTitle(L.helpCardBankStealingTitle), L.helpHoneycombCardBankWow },
-        { plainTitle(L.helpNoStressModeTitle), L.helpHoneycombNoStressWow },
-        { L.helpWowTitle, L.helpWowText },
-    }
+-- "In World of Warcraft": the game's own lines, then the ones every game shares.
+local function wowText(key)
+    return function() return L[key] .. "\n" .. L.helpWowCommonText end
+end
+
+local OBJECTIVE, SETUP, RULES, STRATEGY, NOSTRESS =
+    "helpOverviewObjectiveTitle", "helpSetupLayoutTitle", "helpRulesHowToPlayTitle",
+    "helpStrategyProTipsTitle", "helpNoStressModeTitle"
+
+-- Per game (the keys of UI/Games.lua): { title, subtitle, sections = { { heading, body } } },
+-- all of them L keys; a body may be a function.
+local GUIDES = {
+    honeycomb = { title = "helpHoneycomb", subtitle = "helpHoneycombSubtitleWow", sections = {
+        { OBJECTIVE, "helpHoneycombObjective" },
+        { "helpCoreGameplayMechanicsTitle", "helpHoneycombMechanics" },
+        { "helpMatchModifiersTitle", rulesText },
+        { "helpCardBankStealingTitle", "helpHoneycombCardBankWow" },
+        { NOSTRESS, "helpHoneycombNoStressWow" },
+        { "helpWowTitle", "helpWowText" },
+    } },
+    solitaire = { title = "helpKlondike", subtitle = "helpKlondikeSubtitle", sections = {
+        { OBJECTIVE, "helpKlondikeObjective" },
+        { SETUP, "helpKlondikeLayout" },
+        { RULES, "helpKlondikeRulesWow" },
+        { STRATEGY, "helpKlondikeStrategy" },
+        { NOSTRESS, "helpKlondikeNoStressWow" },
+        { "helpWowTitle", wowText("helpSolitaireWowText") },
+    } },
+    beecell = { title = "helpBeecell", subtitle = "helpBeecellSubtitle", sections = {
+        { OBJECTIVE, "helpBeecellObjective" },
+        { SETUP, "helpBeecellLayout" },
+        { RULES, "helpBeecellRules" },
+        { STRATEGY, "helpBeecellStrategy" },
+        { NOSTRESS, "helpKlondikeNoStressWow" },   -- as the app, Solitaire's line
+        { "helpWowTitle", wowText("helpBeecellWowText") },
+    } },
+    videopoker = { title = "helpVideopoker", subtitle = "helpVideopokerSubtitleIos", sections = {
+        { OBJECTIVE, "helpVideopokerObjectiveIos" },
+        { "helpHowToPlayVariantsTitle", "helpVideopokerHowToPlayWow" },
+        { STRATEGY, "helpVideopokerStrategyIos" },
+        { "helpWowTitle", wowText("helpVideopokerWowText") },
+    } },
+    blackjack = { title = "helpBlackjack", subtitle = "helpBlackjackSubtitle", sections = {
+        { OBJECTIVE, "helpBlackjackObjective" },
+        { "helpRulesOptionsTitle", "helpBlackjackRulesWow" },
+        { STRATEGY, "helpBlackjackStrategyIos" },
+        { "helpWowTitle", wowText("helpBlackjackWowText") },
+    } },
+}
+
+function HelpPanel.has(key) return GUIDES[key] ~= nil end
+function HelpPanel.titleFor(key) return GUIDES[key] and L[GUIDES[key].title] end
+
+-- The guide's { title, text } pairs; Honeycomb's if no game is named.
+function HelpPanel.sections(key)
+    local out = {}
+    for _, s in ipairs(GUIDES[key or "honeycomb"].sections) do
+        local body = type(s[2]) == "function" and s[2]() or L[s[2]]
+        out[#out + 1] = { plainTitle(L[s[1]]), body }
+    end
+    return out
 end
 
 -- Text piece n: made the first time Help opens, then reused every time after (WoW never
@@ -60,12 +114,14 @@ end
 local function layout()
     local width = (panel:GetWidth() or 600) - 2 * PAD - 24
     local y, n = 0, 1
-    y = addText(n, "GameFontHighlight", L.helpHoneycombSubtitleWow, y, width, 0.85, 0.85, 0.85) - 14
-    for _, s in ipairs(HelpPanel.sections()) do
+    y = addText(n, "GameFontHighlight", L[GUIDES[current].subtitle], y, width, 0.85, 0.85, 0.85) - 14
+    for _, s in ipairs(HelpPanel.sections(current)) do
         y = addText(n + 1, "GameFontNormalLarge", s[1], y, width) - 6
         y = addText(n + 2, "GameFontHighlight", s[2], y, width) - 16
         n = n + 2
     end
+    -- A shorter guide than the last one: the spare pieces are put away.
+    for k = n + 1, #blocks do blocks[k]:Hide() end
     child:SetSize(width, -y)
     local range = math.max(0, -y - (scroll:GetHeight() or 300))
     slider:SetMinMaxValues(0, range)
@@ -73,20 +129,20 @@ local function layout()
     slider:SetShown(range > 0)
 end
 
--- Builds the panel covering `parent` (Honeycomb's panel), over the board and Rules.
+-- Builds the panel covering `parent` (the window's stage), over whichever game is there:
+-- above its boxes and banners, Options (+50) and the Statistics boxes (+60).
 function HelpPanel.create(parent)
     panel = CreateFrame("Frame", nil, parent)
     panel:SetAllPoints()
-    panel:SetFrameLevel(parent:GetFrameLevel() + 55)
-    panel:EnableMouse(true)   -- keep clicks off the board underneath
+    panel:SetFrameLevel(parent:GetFrameLevel() + 70)
+    panel:EnableMouse(true)   -- keep clicks off the game underneath
     local bg = panel:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(0.05, 0.05, 0.05, 0.95)
     panel:Hide()
 
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", PAD, -12)
-    title:SetText(L.helpHoneycomb)
 
     -- The text scrolls with the mouse wheel or the bar on the right.
     scroll = CreateFrame("ScrollFrame", nil, panel)
@@ -122,8 +178,12 @@ function HelpPanel.create(parent)
                         slider = slider, title = title }
 end
 
-function HelpPanel.open()
-    if not panel then return end
+-- Opens the guide for game `key` (the one on screen if not given).
+function HelpPanel.open(key)
+    key = key or ns.Games.currentKey()
+    if not (panel and HelpPanel.has(key)) then return end
+    current = key
+    title:SetText(HelpPanel.titleFor(key))
     panel:Show()
     layout()
 end

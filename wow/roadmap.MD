@@ -425,7 +425,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
     Descarte" from the xlsx). "Video Poker" stays the name in the code and this roadmap.
   - **No pay table and no list of winning hands**, exactly like the Mac and iOS in free play:
     just the cards and the buttons.
-  - **No "?" help panel:** Help stays Honeycomb only (feature 18).
+  - **No "?" help panel** at first; every game got one on 2026-11-29 (feature 20).
   - **Changing the type mid-hand asks "Start a new game?"** like Solitaire; yes throws the
     hand away and ends the win streak (the Mac's rule). Between hands the change just applies.
   - Following the Mac without asking (shown to Leah): Deal, Draw, Hold All and Clear buttons
@@ -630,6 +630,19 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **To check in a test:** that dying, releasing, running back and being resurrected are
   noticed the same way on Forever and Retail.
 - Help (feature 18) gets a line for the new triggers.
+
+### 20. Help for every game (✅ done 2026-11-29, tested in game by Leah on Forever; Retail later)
+- **Decided (Leah, 2026-11-29):** Solitaire, Beecell, Draw Poker and Video Blackjack get Help
+  like Honeycomb's (feature 18), from the same **"?"**, which shows the guide for the tab on
+  screen. No "?" on Themes and Settings. Honeycomb's guide is unchanged.
+- **Sections:** the Mac's guides without keyboard shortcuts, strategy tips kept, then "In World
+  of Warcraft". Draw Poker and Video Blackjack use iOS's betting-free text, with no No Stress
+  Mode section. Spanish comes from the app; WoW-only and reworded lines are in `esES_wow.lua`,
+  for review.
+- **Built as:** one panel on the window's stage (`UI/HelpPanel.lua`, `GUIDES`); switching tabs
+  closes it. `Locale/Glyphs.lua` turns the app's long minus sign into a hyphen. Tests in
+  `smoke_options.lua`.
+- **Timers (Leah, 2026-11-29):** Solitaire's and Beecell's keep running while Help is open.
 
 ### Out of scope (Leah, 2026-11-25)
 Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.

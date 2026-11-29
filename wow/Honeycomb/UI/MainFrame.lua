@@ -1048,6 +1048,11 @@ local function createRulesBar()
     rulesBar:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+local helpButton
+local function updateHelpButton()
+    if helpButton then helpButton:SetShown(ns.HelpPanel.has(ns.Games.currentKey())) end
+end
+
 -- The games (Games.lua): Honeycomb's panel first, then Solitaire and Beecell, their tabs,
 -- and the game played last. Each picks up a game saved at the last logout or /reload.
 local function createGames()
@@ -1072,7 +1077,11 @@ local function createGames()
     })
     ns.Games.buildPanels(UI.stage)
     ns.Games.createTabs(frame)
-    ns.Games.onSelected = UI.updateTableBee
+    -- The table bee and the "?" follow the game.
+    ns.Games.onSelected = function()
+        UI.updateTableBee()
+        updateHelpButton()
+    end
     local last = ns.Games.byKey[HoneycombDB.lastGame or ""]
     ns.Games.select(last and not last.page and last.key or "honeycomb")
 end
@@ -1302,11 +1311,10 @@ local function registerQuestions()
     })
 end
 
--- Honeycomb Help (UI/HelpPanel.lua) and its "?" by the window's close button, shown while
--- Honeycomb is on screen (Leah, 2026-11-27: Honeycomb only).
-local helpButton
+-- Help (UI/HelpPanel.lua) and its "?" by the window's close button: the guide for the game
+-- on screen; no "?" on the Themes and Settings tabs (Leah, 2026-11-29).
 local function createHelp()
-    ns.HelpPanel.create(content)
+    ns.HelpPanel.create(UI.stage)
     helpButton = CreateFrame("Button", nil, frame)
     helpButton:SetSize(20, 20)
     local close = rawget(frame, "CloseButton")
@@ -1323,7 +1331,7 @@ local function createHelp()
     helpButton:SetScript("OnClick", function() ns.HelpPanel.toggle() end)
     helpButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(L.helpButtonTooltip, 1, 1, 1)
+        GameTooltip:SetText(ns.HelpPanel.titleFor(ns.Games.currentKey()) or "", 1, 1, 1)
         GameTooltip:Show()
     end)
     helpButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1385,10 +1393,8 @@ local function create()
         end
         Banner.pause()
         idleToken = idleToken + 1   -- the idle minute only counts while Honeycomb is on screen
-        helpButton:Hide()           -- Help is Honeycomb's only
     end)
     content:SetScript("OnShow", function()
-        helpButton:Show()
         Banner.resume()
         UI.loadingBanner()
         -- Back on screen on your turn: a fresh minute, so the nudge doesn't greet you
@@ -1397,7 +1403,6 @@ local function create()
         if m and m.state == "playing" and m:isPlayerTurn() and not busy then startIdleMinute(m) end
     end)
     createGames()
-    helpButton:SetShown(content:IsShown())   -- built on another tab: no "?" until Honeycomb
 
     UI.refresh()
 end

@@ -470,7 +470,7 @@ do
 end
 
 ---------------------------------------------------------------------------
--- Honeycomb Help (the "?" by the close button)
+-- Help (the "?" by the close button): Honeycomb's guide first, then the other games'
 ---------------------------------------------------------------------------
 do
     local HP = ns.HelpPanel
@@ -479,7 +479,7 @@ do
     if not isOpen() then SlashCmdList.HONEYCOMB("") end
     check(help:IsShown(), "Help: a ? by the close button on the Honeycomb tab")
     ns.Games.select("solitaire")
-    check(not help:IsShown(), "Help: no ? on Solitaire (Honeycomb only)")
+    check(help:IsShown(), "Help: a ? on Solitaire too")
     ns.Games.select("honeycomb")
     check(help:IsShown(), "Help: back on Honeycomb, the ? is back")
     help:GetScript("OnClick")(help)
@@ -533,6 +533,53 @@ do
     check(all:find("on the Settings tab deals you", 1, true) and not all:find("in Options", 1, true),
           "Help: No Stress Mode is on the Settings tab, not in Options")
     check(all:find("sleeping bag (Forever only)", 1, true), "Help: the sleeping bag is Forever only")
+
+    -- Every other game's guide (Leah, 2026-11-29).
+    local function shownText()
+        local t, n = {}, 0
+        for _, fs in ipairs(HP._test.blocks()) do
+            if fs:IsShown() then n = n + 1; t[n] = fs:GetText() or "" end
+        end
+        return table.concat(t, "\n"), n
+    end
+    for _, g in ipairs({ { "solitaire", 13, "Klondike Solitaire Help" }, { "beecell", 13, "Beecell Help" },
+                         { "videopoker", 9, "Draw Poker Help" }, { "blackjack", 9, "Video Blackjack Help" } }) do
+        local key = g[1]
+        ns.Games.select(key)
+        check(help:IsShown() and not HP.isOpen(), key .. " Help: a ?, closed to start")
+        help:GetScript("OnClick")(help)
+        check(HP.isOpen() and HP._test.title:GetText() == g[3], key .. " Help: its own title")
+        local text, n = shownText()
+        check(n == g[2], key .. " Help: " .. g[2] .. " pieces shown, got " .. n)
+        for _, s in ipairs(HP.sections(key)) do
+            check(s[1]:find("^%a") and s[2] ~= nil and s[2] ~= "", key .. " Help: section " .. s[1])
+            check(not s[1]:find("[\240-\244]"), key .. " Help: no emoji in " .. s[1])
+        end
+        check(text:find("/honeycomb", 1, true), key .. " Help: the WoW section")
+        check(not text:find("Tap ") and not text:find("phone") and not text:find("\226\140\152")
+              and not text:find("in Options", 1, true) and not text:find("\226\136\146"),
+              key .. " Help: worded for WoW")
+        if key == "videopoker" or key == "blackjack" then
+            local low = text:lower()
+            for _, w in ipairs({ "%f[%a]bets?%f[%A]", "betting", "wager", "credit", "payout", "jackpot", "coin", "chips" }) do
+                check(not low:find(w), key .. " Help: free play, no " .. w)
+            end
+        end
+    end
+    -- Switching games closes Help; no "?" on Themes and Settings.
+    help:GetScript("OnClick")(help)
+    HP.open()
+    ns.Games.select("beecell")
+    check(not HP.isOpen(), "Help: switching games closes it")
+    for _, page in ipairs({ "themes", "settings" }) do
+        ns.Games.select(page)
+        check(not help:IsShown(), "Help: no ? on " .. page)
+    end
+    ns.Games.select("honeycomb")
+    help:GetScript("OnClick")(help)
+    check(HP._test.title:GetText() == L.helpHoneycomb and select(2, shownText()) == 13,
+          "Help: back to Honeycomb's guide")
+    HP.close()
 end
 
 -- In Sleeping Bag is Forever only (Leah, 2026-11-29): this test client is Forever, so it's there.

@@ -58,7 +58,7 @@ one window. Type **/honeycomb** (or **/hcb**) to play.
 
 **For every game**
 - Statistics for each game, friendly banners, and a No Stress Mode with no timers or scores.
-- A Help page for Honeycomb: click the **?** by the close button.
+- A Help page for every game: click the **?** by the close button.
 - English and Spanish (follows your WoW language).
 
 **This is a beta.** Everything has been played and tested, but it's the first public
