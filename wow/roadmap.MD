@@ -64,13 +64,19 @@ Started 2026-11-25 with Leah.
 - Today it always stretches edge to edge. The Mac's box also hugs its text, but stacks one
   rule per line; WoW stays on one line so the board doesn't move down.
 
-### 6. Change Deck button on the results box (✅ WoW done 2026-11-25, tested in game by Leah; other platforms to do)
+### 6. Change Deck button on the results box (✅ done everywhere: WoW 2026-11-25; Mac, iOS, Android and Windows 2026-11-29; all tested by Leah)
 - **Built as (WoW):** its own row under New Game / Rematch / Steal a Card, centred; the box
   grows one row taller (Leah's choice). **Hidden in No Stress Mode**, where the deck is
   random (Leah's choice). The result box waits while Manage Decks is open, whichever button
   opened it. "Change Deck" / "Cambiar Mazo" is in the shared xlsx (key `change_deck`) and
   generated for every platform; Title Case "Mazo" to match the app's other buttons.
-  Mac, Windows, iOS and Android still need the button itself.
+- **Built as (apps, 2026-11-29, tested by Leah on all four):** a quieter white-outline button
+  on Mac, iOS, Android and Windows (Leah's choice), hidden in No Stress Mode (the current
+  setting, as on WoW), opening each app's existing Manage Decks; the box is still there when
+  Manage Decks closes. Mac and Windows: its own centred row under the other buttons. iOS: a
+  fourth full-width button under New Match. Android: the box has no New Game / Rematch (they're
+  in the top bar), so Change Deck sits alone at the bottom of the box (Leah's choice), and it
+  hides while picking a card to steal.
 - **Decided (Leah, 2026-11-25):** a **Change Deck** button on the box that shows after every
   match (win, lose or tie), next to New Game, Rematch and Steal a Card.
 - It opens the existing Manage Decks window (the same one as the toolbar button).
