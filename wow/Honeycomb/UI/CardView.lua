@@ -52,6 +52,7 @@ CardView.BACKS = {
 -- back on wide creatures (wings, long bodies) so they fit inside the card's window: WoW
 -- draws a whole model even past its frame (Leah, 2026-11-27).
 local RETAIL = GetBuildInfo ~= nil and (select(4, GetBuildInfo()) or 0) >= 100000
+CardView.RETAIL = RETAIL   -- also used by Options (In Sleeping Bag is Forever only)
 CardView.CREATURES = {
     { key = "murloc", label = "cardBackMurloc", display = 31 },
     { key = "hogger", label = "cardBackHogger", display = 384 },

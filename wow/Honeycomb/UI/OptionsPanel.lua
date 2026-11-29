@@ -28,7 +28,8 @@ local AUTO_GROUPS = {
     { key = "autoOpen", label = "autoOpen", items = {
         { key = "autoOpenFlight", label = "autoOpenFlight" },
         { key = "autoOpenCampfire", label = "autoOpenCampfire" },
-        { key = "autoOpenSleepingBag", label = "autoOpenSleepingBag" },
+        -- Forever's Unroll Bag; Retail has no sleeping bag, so it's hidden there (Leah, 2026-11-29).
+        { key = "autoOpenSleepingBag", label = "autoOpenSleepingBag", forever = true },
         { key = "autoOpenDead", label = "autoOpenDead" } } },        -- feature 19
     { key = "autoClose", label = "autoClose", items = {
         { key = "autoCloseFlight", label = "autoCloseFlight" },
@@ -437,8 +438,10 @@ local function createSettingsPage(stage)
         g.main:HookScript("OnClick", refreshAutoGroups)
         y = y - 26
         for _, item in ipairs(group.items) do
-            g.subs[#g.subs + 1] = checkBox(page, item.key, item.label, { anchor = "TOP", x = 64 }, y, true)
-            y = y - 24
+            if not (item.forever and ns.CardView.RETAIL) then
+                g.subs[#g.subs + 1] = checkBox(page, item.key, item.label, { anchor = "TOP", x = 64 }, y, true)
+                y = y - 24
+            end
         end
         y = y - 10
         autoGroups[#autoGroups + 1] = g

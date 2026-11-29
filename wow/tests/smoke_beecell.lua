@@ -233,8 +233,37 @@ do
     P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
     BP.newGame()
     check(W.acceptPopup("HONEYCOMB_BEECELL_NEW") and P.game().state.moves == 0, "New Game asks first mid-game")
-    -- View Stats on the toolbar, after New Game (Leah, 2026-11-28).
-    check(P.buttons.stats._point.rel == P.buttons.new, "View Stats sits after New Game")
+    -- Restart on the toolbar, after New Game, always asking first (Leah, 2026-11-29).
+    check(P.buttons.restart._point.rel == P.buttons.new, "Restart sits after New Game")
+    local function deal(gm)
+        local ids = {}
+        for i, col in ipairs(gm.state.tableau) do
+            for k, c in ipairs(col) do ids[#ids + 1] = i .. ":" .. k .. ":" .. c.id end
+        end
+        return table.concat(ids, ",")
+    end
+    local fresh = deal(P.game())
+    P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
+    P.buttons.restart:GetScript("OnClick")()
+    check(ns.Confirm.isShown("HONEYCOMB_BEECELL_RESTART") and P.game().state.moves == 1, "Restart asks first")
+    ns.Confirm.cancel()
+    check(P.game().state.moves == 1, "Cancel keeps the game")
+    P.buttons.restart:GetScript("OnClick")()
+    check(W.acceptPopup("HONEYCOMB_BEECELL_RESTART") and P.game().state.moves == 0, "Restart Game: back to the start")
+    check(deal(P.game()) == fresh and #P.game().state.cells[1] == 0, "the same deal")
+    check(not P.game():canUndo(), "nothing to undo after Restart")
+    local played = B.stats().gamesPlayed
+    P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
+    P.buttons.restart:GetScript("OnClick")()
+    W.acceptPopup("HONEYCOMB_BEECELL_RESTART")
+    check(B.stats().gamesPlayed == played, "restarting an unwon game isn't a new game played")
+    P.game().state.won = true
+    P.buttons.restart:GetScript("OnClick")()
+    W.acceptPopup("HONEYCOMB_BEECELL_RESTART")
+    check(B.stats().gamesPlayed == played + 1 and not P.game().state.won and deal(P.game()) == fresh,
+        "restarting a won game: the same deal, counted as a new game played")
+    -- View Stats on the toolbar, after Restart (Leah, 2026-11-28 / 2026-11-29).
+    check(P.buttons.stats._point.rel == P.buttons.restart, "View Stats sits after Restart")
     P.buttons.stats:GetScript("OnClick")()
     check(BP.statsBox:IsShown(), "View Stats: Beecell Statistics")
     BP.statsBox:Hide()

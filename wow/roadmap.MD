@@ -168,6 +168,10 @@ Started 2026-11-25 with Leah.
   (New Game, Options, Hint, Undo; no Restart button, but the Game Over box offers Restart
   Game). "Victory is guaranteed!" autocomplete box. Beecell Statistics. Its own tab (order
   3); timer waits off screen; an unfinished deal comes back after `/reload`.
+- **Restart on the toolbar (Leah, 2026-11-29; built 2026-11-29, not tested in game yet):**
+  the Mac's Beecell gained a toolbar Restart, so WoW's did too: right after New Game, always
+  asking "Restart this game from the beginning?" first, like Solitaire's. The Game Over box's
+  Restart Game still restarts without asking, like the Mac's.
 - **Chosen overnight (check with Leah):** no Beecell options at all (1 deck only, so the
   Mac's deck picker has nothing to choose); stats title "Beecell Statistics" rather than the
   Mac's "Freecell Statistics (1 Deck)"; no banners yet, like Solitaire.
@@ -359,8 +363,8 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Later extra:** "Use my target": target any creature in the world, press a button, and it
   becomes your back (same idea for your summoned pet or mount).
 
-### 15. Video Poker and Blackjack (for 1.0; Video Poker built 2026-11-28, tested in game by Leah on Forever; Blackjack built 2026-11-28, not tested in game yet)
-- **Blackjack built as (2026-11-28, not tested in game yet; TESTING.md F23):**
+### 15. Video Poker and Blackjack (✅ done 2026-11-28, both tested in game by Leah on Forever; Retail later)
+- **Blackjack built as (2026-11-28, tested in game by Leah on Forever 2026-11-29; TESTING.md F23):**
   `Game/Blackjack.lua` (a port of `BlackjackViewModel.swift` and `BlackjackState.swift`
   without the money: deal, Hit, Stand, Double on 9-11, one Split with split Aces getting
   one card, the dealer's Blackjack checked at the deal, the dealer standing on all 17s
@@ -472,6 +476,8 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   just left out of that flavor's dropdown.
 
 ### 17. Options redesign: a Look page and a Settings page, plus new settings (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
+- **In Sleeping Bag is Forever only (Leah, 2026-11-29; tested in game by Leah on Forever,
+  Retail later):** Retail has no sleeping bag, so the box is hidden there.
 - **Moved to tabs of their own (Leah, 2026-11-28; tested in game by Leah on Forever):** the Look
   page is now a **Themes** tab (Spanish: Temas) and the Settings page a **Settings** tab,
   after the games' tabs. Changes take effect straight away (no OK or Cancel). They're never
@@ -578,6 +584,9 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   dropdown and minimap tools.
 
 ### 18. Honeycomb Help (built 2026-11-27, tested in game by Leah on Forever; Retail later)
+- **Wording fitted to WoW (Leah, 2026-11-29; tested in game by Leah on Forever):** No Stress
+  Mode says "on the Settings tab" (WoW's own line, `helpHoneycombNoStressWow`), and the WoW
+  section says the sleeping bag is Forever only.
 - **Asked for by Leah (2026-11-27)** while the CurseForge listing awaited approval.
 - **Decided:** **Honeycomb only** (not Solitaire or Beecell); a **"?" by the window's close
   button**, shown while Honeycomb is on screen; **the Mac's text fitted to WoW**, plus a

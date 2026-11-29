@@ -32,7 +32,7 @@ function HelpPanel.sections()
         { plainTitle(L.helpCoreGameplayMechanicsTitle), L.helpHoneycombMechanics },
         { plainTitle(L.helpMatchModifiersTitle), rulesText() },
         { plainTitle(L.helpCardBankStealingTitle), L.helpHoneycombCardBankWow },
-        { plainTitle(L.helpNoStressModeTitle), L.helpHoneycombNoStress },
+        { plainTitle(L.helpNoStressModeTitle), L.helpHoneycombNoStressWow },
         { L.helpWowTitle, L.helpWowText },
     }
 end

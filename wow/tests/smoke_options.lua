@@ -515,7 +515,17 @@ do
     help:GetScript("OnClick")(help)
     help:GetScript("OnClick")(help)
     check(not HP.isOpen(), "Help: the ? closes it again too")
+    -- Wording fitted to WoW (Leah, 2026-11-29).
+    local all = {}
+    for _, sec in ipairs(HP.sections()) do all[#all + 1] = sec[2] end
+    all = table.concat(all, "\n")
+    check(all:find("on the Settings tab deals you", 1, true) and not all:find("in Options", 1, true),
+          "Help: No Stress Mode is on the Settings tab, not in Options")
+    check(all:find("sleeping bag (Forever only)", 1, true), "Help: the sleeping bag is Forever only")
 end
+
+-- In Sleeping Bag is Forever only (Leah, 2026-11-29): this test client is Forever, so it's there.
+check(not ns.CardView.RETAIL and box("autoOpenSleepingBag") ~= nil, "Forever: In Sleeping Bag is on the Settings tab")
 
 ---------------------------------------------------------------------------
 -- Banners have round corners (Leah, 2026-11-28)

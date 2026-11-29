@@ -1,6 +1,6 @@
 -- Beecell's screen (feature 9), like the Mac's BeecellView: four free cells and four
 -- foundations along the top, eight columns below, a status bar (score, moves, time;
--- hidden in No Stress Mode) and the toolbar (New Game, Options, Hint, Undo). Click a card
+-- hidden in No Stress Mode) and the toolbar (New Game, Restart, View Stats, Hint, Undo). Click a card
 -- then where it goes, or drag it; double-click sends a card up, else to a free cell, else
 -- to a column. The rules are Game/Beecell.lua. 1 deck only on WoW, so no Beecell options.
 --
@@ -302,6 +302,12 @@ function BP.restart()
     afterChange()
 end
 
+-- The toolbar's Restart always asks first, like Solitaire's (Leah, 2026-11-29). The Game
+-- Over box's Restart doesn't ask, like the Mac's.
+function BP.askRestart()
+    ns.Confirm.show("HONEYCOMB_BEECELL_RESTART")
+end
+
 function BP.undo()
     if game:undoMove() then
         BP.autoRunning = false
@@ -455,7 +461,7 @@ function BP.create(stage)
     popup = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     popup:Hide()
 
-    -- Toolbar, like the app's Beecell: New Game, Options, Hint, Undo.
+    -- Toolbar, like the app's Beecell: New Game, Restart, Options, Hint, Undo.
     local function toolButton(text, w)
         local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
         b:SetSize(w, 26)
@@ -464,13 +470,15 @@ function BP.create(stage)
     end
     -- No Options button: Beecell has no variants; View Stats instead (Leah, 2026-11-28).
     buttons.new = toolButton(L.newGame, 100)
+    buttons.restart = toolButton(L.restart, 84)   -- after New Game, like Solitaire (Leah, 2026-11-29)
     buttons.stats = toolButton(L.viewStats, 120)
     buttons.hint = toolButton(L.hint, 64)
     buttons.undo = toolButton(L.undo, 64)
     -- One row, centred along the bottom (Leah, 2026-11-28).
-    BP.toolbar = { buttons.new, buttons.stats, buttons.hint, buttons.undo }
+    BP.toolbar = { buttons.new, buttons.restart, buttons.stats, buttons.hint, buttons.undo }
     ns.Games.centerRow(BP.toolbar, 10)
     buttons.new:SetScript("OnClick", BP.newGame)
+    buttons.restart:SetScript("OnClick", BP.askRestart)
     buttons.stats:SetScript("OnClick", function() BP.showStats() end)
     buttons.hint:SetScript("OnClick", BP.hint)
     buttons.undo:SetScript("OnClick", BP.undo)
@@ -491,6 +499,10 @@ function BP.create(stage)
     ns.Confirm.register("HONEYCOMB_BEECELL_NEW", {
         parent = panel, title = L.newGameConfirmTitle, accept = L.newGame, cancel = L.cancel,
         onAccept = function() BP.deal() end,
+    })
+    ns.Confirm.register("HONEYCOMB_BEECELL_RESTART", {
+        parent = panel, title = L.restartConfirmTitle, accept = L.restartGame, cancel = L.cancel,
+        onAccept = function() BP.restart() end,
     })
     panel:SetScript("OnUpdate", function(_, elapsed)
         if not game then return end

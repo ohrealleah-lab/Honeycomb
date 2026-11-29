@@ -605,6 +605,9 @@ take a few hands; keep dealing until you see them.
 11. **Class crest backs:** pick a class crest (e.g. Mage) on Themes. Its window is black in
     the middle with the class colour glowing round the edges. Alliance and Horde keep the
     light middle.
+12. **Help wording:** open Honeycomb's ? Help. No Stress Mode says "on the Settings tab", and
+    the WoW section says the sleeping bag is "Forever only".
+13. **Retail (later):** on Settings, Auto-Open has no In Sleeping Bag; Forever still has it.
 
 ## G. WoW life
 

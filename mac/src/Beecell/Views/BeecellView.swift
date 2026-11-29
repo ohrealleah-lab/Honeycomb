@@ -47,6 +47,7 @@ public struct BeecellView: View {
     @State private var isShowingOptions: Bool = false
     @State private var isShowingStats: Bool = false
     @State private var isShowingNewGameConfirm: Bool = false
+    @State private var isShowingRestartConfirm: Bool = false
     @State private var pendingDeckCount: Int? = nil
     @State private var dismissedAutocompleteBanner: Bool = false
     @State private var dismissedStuckBanner: Bool = false
@@ -114,6 +115,12 @@ public struct BeecellView: View {
                         label: coordinator.L(.newGame), systemImage: "arrow.triangle.2.circlepath",
                         isCompact: toolbarWidth < Self.compactToolbarWidthThreshold
                     ) { requestNewGame() }
+
+                    // Restart Button — always asks first, like Klondike's (Leah, 2026-11-29)
+                    GameToolbarButton(
+                        label: coordinator.L(.restart), systemImage: "arrow.counterclockwise",
+                        isCompact: toolbarWidth < Self.compactToolbarWidthThreshold
+                    ) { isShowingRestartConfirm = true }
 
                     // Options
                     GameToolbarButton(
@@ -594,6 +601,60 @@ public struct BeecellView: View {
                 WinParticleView(active: showParticles)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
+            }
+
+            // Same box as Klondike's restart confirm (GameView.swift).
+            if isShowingRestartConfirm {
+                Color.black.opacity(0.45)
+
+                VStack {
+                    Spacer(minLength: 8)
+                    ZStack(alignment: .topTrailing) {
+                        VStack(spacing: 12) {
+                            Text(coordinator.L(.restartConfirmTitle))
+                                .font(.system(size: 36, weight: .black))
+                                .foregroundColor(.yellow)
+                                .shadow(radius: 3)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            HStack(spacing: 12) {
+                                Button(coordinator.L(.restartGame)) {
+                                    isShowingRestartConfirm = false
+                                    viewModel.restartCurrentGame()
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.blue)
+                                .buttonBorderShape(.capsule)
+
+                                Button(coordinator.L(.cancel)) {
+                                    isShowingRestartConfirm = false
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.gray)
+                                .buttonBorderShape(.capsule)
+                            }
+                        }
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 24)
+                        .frame(maxWidth: 420)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background(Color.black.opacity(0.75))
+                        .cornerRadius(12)
+                        .compositingGroup() // flatten before the shadow — shadow-on-clipped-content otherwise re-rasterizes every frame (see CardView)
+                        .shadow(color: Color(red: 1.0, green: 0.84, blue: 0.0).opacity(0.5), radius: 16)
+
+                        Button(action: { isShowingRestartConfirm = false }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 20))
+                                .foregroundColor(.white.opacity(0.7))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(10)
+                    }
+                    Spacer(minLength: 8)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
             if showNoHintsBanner {
