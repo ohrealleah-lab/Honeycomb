@@ -355,7 +355,7 @@ do
     check(hc.back:GetTexture() == CV.MEDIA .. "card_window.tga" and hc.backFill:IsShown(),
           "creature: under it (flips, covered cards) is the empty window (Leah's pick D)")
     local v = hc.backFill._vertex
-    check(v and v[1] == 0.13 and v[2] == 0.16 and v[3] == 0.23, "creature: the window is nearly black")
+    check(v and v[1] == 0 and v[2] == 0 and v[3] == 0, "creature: the window is pure black")
     hc:Flip(function() hc:SetCard(hc.data, ns.Board.OPPONENT, false) end)
     check(not shown(hc), "creature: the picture back shows during a flip")
     W.advance(0.5)

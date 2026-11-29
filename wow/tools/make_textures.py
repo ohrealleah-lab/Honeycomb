@@ -32,7 +32,7 @@ NUMBER_FONT_FILE = os.path.join(OUT, "Fonts", "Nunito-ExtraBold.ttf")  # made by
 
 # Leah's cream card colour (#FDF8E6, from her Mac's Custom Card Colors): every card face
 # and the card under each back. A WoW-only look; the app's default cards are white.
-CREAM = (253, 248, 230, 255)
+CREAM = (250, 240, 214, 255)  # a little warmer (Leah, 2026-11-29; was 253, 248, 230)
 
 SS = 4  # supersampling factor for smooth edges
 
@@ -189,11 +189,13 @@ def card_window_fill():
 
 def card_window_fill_edge():
     """The class crests' window (Leah, 2026-11-28): the other way round, black in the middle
-    with the colour glowing round the edges, in greys so WoW tints it."""
+    with the colour glowing round the edges, in greys so WoW tints it. Softened (Leah's pick
+    "I", 2026-11-29): a smaller dark middle that fades out slowly, and a dimmer colour (150,
+    was 220) so the class colour is less bright."""
     w, h = CARD_W, CARD_H
-    glow = Image.new("L", (w, h), 220)
-    ImageDraw.Draw(glow).ellipse((w * 0.04, h * 0.06, w * 0.96, h * 0.94), fill=6)
-    glow = glow.filter(ImageFilter.GaussianBlur(w * 0.09))
+    glow = Image.new("L", (w, h), 150)
+    ImageDraw.Draw(glow).ellipse((w * 0.09, h * 0.12, w * 0.91, h * 0.88), fill=8)
+    glow = glow.filter(ImageFilter.GaussianBlur(w * 0.11))
     rgb = Image.merge("RGB", (glow, glow, glow))
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     img.paste(rgb.convert("RGBA"), (0, 0), rounded_mask(w, h, WINDOW_RADIUS + 2, inset=WINDOW_INSET - 2))

@@ -120,10 +120,10 @@ CardView.WOW_PICTURES[#CardView.WOW_PICTURES + 1] = { key = "horde", label = "ca
 -- Crest and creature backs share one look (Leah's pick "D", 2026-11-27): the cream card's
 -- edge, a thin gold line, and a coloured window inside, light in the middle and dark at
 -- the edges (class crests the other way round: black in the middle, glowing round the edges;
--- Leah, 2026-11-28): the class colour for a class crest, Alliance blue, Horde red, and a very dark
--- blue behind creatures. The window picture is grey so WoW tints it (card_window_fill.tga under
+-- Leah, 2026-11-28): the class colour for a class crest, Alliance blue, Horde red, and pure
+-- black behind creatures. The window picture is grey so WoW tints it (card_window_fill.tga under
 -- card_window.tga, made by make_textures.py).
-CardView.CREATURE_WINDOW = { 0.13, 0.16, 0.23 }   -- nearly black, a hint of blue (Leah: darker, 2026-11-27)
+CardView.CREATURE_WINDOW = { 0, 0, 0 }   -- pure black (Leah, 2026-11-29; was nearly black with a hint of blue)
 for _, p in ipairs(CardView.WOW_PICTURES) do
     CardView.BACKS[#CardView.BACKS + 1] = { key = "wow:" .. p.key, label = p.label, file = "card_window.tga",
         emblem = { tex = p.tex, coords = p.coords or TRIM }, window = p.window, fill = p.fill }

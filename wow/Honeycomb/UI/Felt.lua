@@ -62,7 +62,10 @@ Felt.PICTURES = {
     { key = "transparent", label = "feltTransparent", clear = true },
     { key = "marble", label = "pictureMarble", tile = "Interface\\FrameGeneral\\UI-Background-Marble" },
     { key = "rock", label = "pictureRock", tile = "Interface\\FrameGeneral\\UI-Background-Rock" },
-    { key = "parchment", label = "pictureParchment", stretch = "Interface\\QuestFrame\\QuestBG" },
+    -- The parchment fills only the top-left 300 x 336 of WoW's 512 x 512 file, so only that
+    -- part is stretched over the window, torn edges kept (Leah, 2026-11-29).
+    { key = "parchment", label = "pictureParchment", stretch = "Interface\\QuestFrame\\QuestBG",
+      coords = { 0, 300 / 512, 0, 336 / 512 } },
 }
 -- A class's talent-tree backdrop: four pieces (256x256, 64x256, 256x128, 64x128) making one
 -- 320 x 384 picture, as WoW's talent window draws it. One tree per class.
@@ -112,7 +115,8 @@ function Felt.drawPicture(set, key, w, h)
         t:SetTexture(p.stretch)
         if t.SetHorizTile then t:SetHorizTile(false) end
         if t.SetVertTile then t:SetVertTile(false) end
-        t:SetTexCoord(0, 1, 0, 1)
+        local c = p.coords or { 0, 1, 0, 1 }
+        t:SetTexCoord(c[1], c[2], c[3], c[4])
         t:Show()
     elseif p.talent then
         local scale = math.max(w / 320, h / 384)
