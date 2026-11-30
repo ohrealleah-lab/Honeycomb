@@ -225,6 +225,13 @@ do
     badNumber.state.moves = "lots"
     check(K.load(badNumber) == nil, "a counter that isn't a number is refused")
     check(K.load(K.save(g2)), "and a good save still loads")
+    -- The idle stock glow isn't forgotten across /reload (code review 6, #4).
+    g2.hasDrawn, g2.nudged = false, false
+    local fresh = K.load(K.save(g2))
+    check(not fresh.hasDrawn and not fresh.nudged, "a deal that hasn't glowed still can")
+    g2.hasDrawn, g2.nudged = true, true
+    local used = K.load(K.save(g2))
+    check(used.hasDrawn and used.nudged, "a used stock and a shown glow are remembered")
 end
 
 ---------------------------------------------------------------------------

@@ -683,6 +683,27 @@ do
     GameFontNormal = savedNormal
 end
 
+---------------------------------------------------------------------------
+-- What draws on top of what (code review 6, #1-3)
+---------------------------------------------------------------------------
+do
+    if not isOpen() then ns.toggle() end
+    local stage = UI.stage:GetFrameLevel()
+    local function above(f) return f:GetFrameLevel() - stage end
+    local options = above(OP._test.gameBox():GetParent())
+    -- A game's panel is one level over the stage, so its celebrations are one higher still.
+    local C = ns.Celebrate
+    check(options > math.max(C.BOX_LEVEL, C.BANNER_LEVEL, C.CONFETTI_LEVEL) + 1,
+        "Options is over the win box, banners and confetti")
+    local help = above(ns.HelpPanel._test.panel)
+    for _, name in ipairs({ "SolitairePanel", "BeecellPanel", "VideoPokerPanel", "BlackjackPanel" }) do
+        local stats = above(ns[name].statsBox)
+        check(stats > options, name .. ": Statistics is over Options, banners and confetti")
+        check(help > stats + 3, name .. ": Help is over Statistics")
+    end
+    check(help + 4 < 220, "Help is still under the questions")
+end
+
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print(("Options tests passed (%d checks)"):format(checks))
 print("OPTIONS SMOKE TEST PASSED")

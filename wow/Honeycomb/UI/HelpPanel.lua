@@ -130,11 +130,11 @@ local function layout()
 end
 
 -- Builds the panel covering `parent` (the window's stage), over whichever game is there:
--- above its boxes and banners, Options (+50) and the Statistics boxes (+60).
+-- above its boxes and banners, Options (+190) and the Statistics boxes (+200).
 function HelpPanel.create(parent)
     panel = CreateFrame("Frame", nil, parent)
     panel:SetAllPoints()
-    panel:SetFrameLevel(parent:GetFrameLevel() + 200)
+    panel:SetFrameLevel(parent:GetFrameLevel() + 210)
     panel:EnableMouse(true)   -- keep clicks off the game underneath
     local bg = panel:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()

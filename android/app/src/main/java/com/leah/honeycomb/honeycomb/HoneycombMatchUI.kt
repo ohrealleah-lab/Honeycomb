@@ -526,7 +526,12 @@ fun HoneycombMatchUI(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .shadow(16.dp, RoundedCornerShape(16.dp), spotColor = Color(0xFFFFD700).copy(alpha = 0.5f))
+                            // The gold glow is for wins only, like mac.
+                            .then(
+                                if (state.matchOutcome == HoneycombMatchOutcome.Win)
+                                    Modifier.shadow(16.dp, RoundedCornerShape(16.dp), spotColor = Color(0xFFFFD700).copy(alpha = 0.5f))
+                                else Modifier
+                            )
                             .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(16.dp))
                             .padding(horizontal = 28.dp, vertical = 20.dp)
                     ) {

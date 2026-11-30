@@ -22,11 +22,41 @@ local function emptyDecks()
     return decks
 end
 
+-- A damaged save (the wrong kind of value) falls back to the default instead of erroring,
+-- like the Mac; everything else in it is kept.
+local function tableAt(t, k)
+    if type(t[k]) ~= "table" then t[k] = {} end
+    return t[k]
+end
+Profile.tableAt = tableAt
+
+local DIFFICULTIES = { easy = true, medium = true, hard = true, ultraHard = true }
+
+-- The Card Bank without anything that isn't a card id, or nil if no card is left.
+local function readableBank(bank)
+    if type(bank) ~= "table" then return nil end
+    for id, v in pairs(bank) do
+        if type(id) ~= "number" or v ~= true then bank[id] = nil end
+    end
+    return next(bank) and bank or nil
+end
+
+-- A saved deck slot as it is, or emptied if its cards can't be read.
+local function readableDeck(deck)
+    if type(deck) ~= "table" or type(deck.cardIds) ~= "table" then return { name = "", cardIds = {} } end
+    if type(deck.name) ~= "string" then deck.name = "" end
+    for _, id in pairs(deck.cardIds) do
+        if type(id) ~= "number" then deck.cardIds = {} break end
+    end
+    return deck
+end
+
 -- Called once HoneycombDB has been loaded by WoW (ADDON_LOADED).
 function Profile.load()
-    HoneycombDB = HoneycombDB or {}
+    if type(HoneycombDB) ~= "table" then HoneycombDB = {} end
     local db = HoneycombDB
     db.version = db.version or 1
+    db.unlocked = readableBank(db.unlocked)
     if not db.unlocked then
         -- Starter cards: three 1-star and two 2-star cards.
         local ids = {}
@@ -40,29 +70,31 @@ function Profile.load()
         db.activeDeck = 1
     end
     -- The card pool this data belongs to (card ids only mean something in that pool).
-    db.cardPoolSeed = db.cardPoolSeed or ns.CARD_POOL_SEED
+    db.cardPoolSeed = tonumber(db.cardPoolSeed) or ns.CARD_POOL_SEED
     if db.cardPoolSeed ~= ns.CARD_POOL_SEED then
         Profile.poolMismatch = true
         if DEFAULT_CHAT_FRAME then
             DEFAULT_CHAT_FRAME:AddMessage("|cffff4040Honeycomb: this saved data was made with a different card pool.|r")
         end
     end
-    db.decks = db.decks or emptyDecks()
-    for k = 1, Profile.DECK_SLOTS do db.decks[k] = db.decks[k] or { name = "", cardIds = {} } end
-    db.activeDeck = db.activeDeck or 1
-    db.favorites = db.favorites or {}
-    db.window = db.window or {}
-    db.resume = db.resume or {}   -- unfinished games by game key (Games.saveAll / Resume.lua)
+    local decks = tableAt(db, "decks")
+    for k = 1, Profile.DECK_SLOTS do decks[k] = readableDeck(decks[k]) end
+    local active = db.activeDeck
+    if not (type(active) == "number" and decks[active] and active >= 1 and active <= Profile.DECK_SLOTS) then
+        db.activeDeck = 1
+    end
+    tableAt(db, "favorites")
+    tableAt(db, "window")
+    tableAt(db, "resume")   -- unfinished games by game key (Games.saveAll / Resume.lua)
+    if type(db.firstPlayed) ~= "number" then db.firstPlayed = nil end   -- set again when you play
     -- Match options from the Rules screen (the app's HoneycombOptions).
-    db.options = db.options or {}
-    local o = db.options
-    o.difficulty = o.difficulty or "medium"
-    o.forceNormalMode = o.forceNormalMode or false
-    o.selectedRules = o.selectedRules or {}
-    o.bannedRules = o.bannedRules or {}
+    local o = tableAt(db, "options")
+    if not DIFFICULTIES[o.difficulty] then o.difficulty = "medium" end
+    o.forceNormalMode = o.forceNormalMode == true
+    tableAt(o, "selectedRules")
+    tableAt(o, "bannedRules")
     -- The Options screen (the app's SharedGameOptions), with the app's defaults.
-    db.settings = db.settings or {}
-    local st = db.settings
+    local st = tableAt(db, "settings")
     local defaults = { sound = true, noStressMode = false, honeyMode = true, manuallyDismissBanners = false,
                        hideHintButton = false, hideBee = false,
                        felt = "feltGreen",   -- the background (UI/Felt.lua); customFelt = {r, g, b}
@@ -87,7 +119,7 @@ function Profile.load()
     if st.felt == "transparent" then st.felt, st.feltPicture = "feltGreen", "transparent" end
     -- Leaving Campfire and Leaving Sleeping Bag were removed (Leah, 2026-11-28).
     st.autoCloseCampfire, st.autoCloseSleepingBag = nil, nil
-    for k, v in pairs(defaults) do if st[k] == nil then st[k] = v end end
+    for k, v in pairs(defaults) do if type(st[k]) ~= type(v) then st[k] = v end end
 end
 
 function Profile.settings() return HoneycombDB.settings end

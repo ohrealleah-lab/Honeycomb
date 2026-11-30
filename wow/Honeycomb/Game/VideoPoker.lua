@@ -242,11 +242,10 @@ local STAT_FIELDS = { "handsPlayed", "handsWon", "currentStreak", "longestStreak
 local function validVariant(v) return VP.TABLES[v] ~= nil end
 
 function VP.db()
-    HoneycombDB.videopoker = HoneycombDB.videopoker or {}
-    local d = HoneycombDB.videopoker
-    d.options = d.options or {}
+    local d = ns.Profile.tableAt(HoneycombDB, "videopoker")
+    ns.Profile.tableAt(d, "options")
     if not validVariant(d.options.variant) then d.options.variant = "jacksOrBetter" end
-    d.stats = d.stats or {}
+    ns.Profile.tableAt(d, "stats")
     for _, k in ipairs(STAT_FIELDS) do d.stats[k] = tonumber(d.stats[k]) or 0 end
     return d
 end

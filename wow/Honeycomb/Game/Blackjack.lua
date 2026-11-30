@@ -61,9 +61,8 @@ BJ.isBust, BJ.isNatural = isBust, isNatural
 local STAT_FIELDS = { "handsPlayed", "handsWon", "handsLost", "pushes", "blackjacks", "currentStreak", "longestStreak" }
 
 function BJ.db()
-    HoneycombDB.blackjack = HoneycombDB.blackjack or {}
-    local d = HoneycombDB.blackjack
-    d.stats = d.stats or {}
+    local d = ns.Profile.tableAt(HoneycombDB, "blackjack")
+    ns.Profile.tableAt(d, "stats")
     for _, k in ipairs(STAT_FIELDS) do d.stats[k] = tonumber(d.stats[k]) or 0 end
     return d
 end

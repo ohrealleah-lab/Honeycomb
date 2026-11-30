@@ -40,12 +40,11 @@ end
 -- Saved data: options, statistics, high scores (HoneycombDB.klondike)
 ---------------------------------------------------------------------------
 function K.db()
-    HoneycombDB.klondike = HoneycombDB.klondike or {}
-    local d = HoneycombDB.klondike
-    d.options = d.options or {}
+    local d = ns.Profile.tableAt(HoneycombDB, "klondike")
+    ns.Profile.tableAt(d, "options")
     if d.options.drawMode ~= "one" and d.options.drawMode ~= "three" then d.options.drawMode = "three" end
     d.options.vegas = d.options.vegas == true
-    d.stats = d.stats or {}
+    ns.Profile.tableAt(d, "stats")
     for _, k in ipairs({ "gamesPlayed", "gamesWon", "currentStreak", "longestStreak", "totalWinningTime",
                          "winningGamesCount", "shortestWinTime" }) do
         d.stats[k] = tonumber(d.stats[k]) or 0
@@ -749,7 +748,7 @@ function K.save(g)
     if not g or not g:inProgress() then return nil end
     return { v = K.SAVE_VERSION, state = K.copyState(g.state), initial = K.copyState(g.initial),
              moved = g.movedThisDeal, untimed = g.untimed, recyclesAtStuck = g.recyclesAtStuck,
-             vegas = g:vegas() }
+             vegas = g:vegas(), hasDrawn = g.hasDrawn, nudged = g.nudged }
 end
 
 local function validState(s)
@@ -791,6 +790,7 @@ function K.load(t, random)
     g.initial = K.copyState(t.initial)
     g.movedThisDeal = t.moved and true or false
     g.untimed = t.untimed and true or false
+    g.hasDrawn, g.nudged = t.hasDrawn == true, t.nudged == true   -- the idle stock glow
     g.recyclesAtStuck = tonumber(t.recyclesAtStuck)
     g.generation = 1
     if g:vegas() then

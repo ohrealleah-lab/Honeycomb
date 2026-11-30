@@ -11,8 +11,8 @@ local FIELDS = {
 }
 
 function Stats.load()
-    HoneycombDB.stats = HoneycombDB.stats or {}
-    for _, f in ipairs(FIELDS) do HoneycombDB.stats[f] = HoneycombDB.stats[f] or 0 end
+    local s = ns.Profile.tableAt(HoneycombDB, "stats")
+    for _, f in ipairs(FIELDS) do s[f] = tonumber(s[f]) or 0 end
 end
 
 function Stats.get() return HoneycombDB.stats end

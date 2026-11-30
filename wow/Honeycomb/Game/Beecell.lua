@@ -33,9 +33,8 @@ end
 -- Saved data (HoneycombDB.beecell): statistics and high score
 ---------------------------------------------------------------------------
 function B.db()
-    HoneycombDB.beecell = HoneycombDB.beecell or {}
-    local d = HoneycombDB.beecell
-    d.stats = d.stats or {}
+    local d = ns.Profile.tableAt(HoneycombDB, "beecell")
+    ns.Profile.tableAt(d, "stats")
     for _, k in ipairs({ "gamesPlayed", "gamesWon", "currentStreak", "longestStreak", "highScore",
                          "shortestWinTime", "totalWinningTime", "winningGamesCount" }) do
         d.stats[k] = tonumber(d.stats[k]) or 0

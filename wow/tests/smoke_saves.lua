@@ -1,6 +1,7 @@
 -- Old and damaged saved data (the Mac's CorruptSavedSettingsFallBackToDefaults and
 -- ...DecodeOldSaves tests). Players' saves carry over into every update, so the addon must
--- open and play with a save from an earlier version, or with any one value gone.
+-- open and play with a save from an earlier version, with any one value gone, or with values
+-- of the wrong kind (a damaged or hand-edited file).
 -- Run from wow/:  luajit tests/smoke_saves.lua
 package.path = "tests/?.lua;" .. package.path
 math.randomseed(5)
@@ -152,6 +153,39 @@ for _, p in ipairs(paths) do
     local db = copy(base)
     if p[2] == nil then db[p[1]] = nil else db[p[1]][p[2]] = nil end
     opensAndPlays(db, "without " .. tostring(p[1]) .. (p[2] and "." .. tostring(p[2]) or ""))
+end
+
+---------------------------------------------------------------------------
+-- Values of the wrong kind fall back to the defaults, like the Mac
+---------------------------------------------------------------------------
+-- Everything at once, one boot for each kind of junk: every top-level value, then every
+-- value one level further in, then two levels further in.
+local function damage(t, depth, junk)
+    for k, v in pairs(t) do
+        if depth > 1 and type(v) == "table" then damage(v, depth - 1, junk) else t[k] = copy(junk) end
+    end
+end
+for _, junk in ipairs({ "x", -3, true, {} }) do
+    for depth = 1, 3 do
+        local db = copy(base)
+        damage(db, depth, junk)
+        opensAndPlays(db, ("every value %d deep replaced with a %s"):format(depth, type(junk)))
+    end
+end
+opensAndPlays("x", "the whole save replaced with text")
+
+-- Only the damaged value is reset; the rest of the save stays.
+do
+    local db = copy(base)
+    db.klondike, db.settings.sound, db.options.difficulty = "x", "loud", "impossible"
+    db.stats.gamesPlayed, db.decks[3], db.activeDeck, db.unlocked.junk = "many", 5, 99, true
+    opensAndPlays(db, "a few damaged values", function(ns, after)
+        keepsProgress(after, "a few damaged values")
+        check(after.settings.sound == true and after.options.difficulty == "medium", "settings go back to defaults")
+        check(type(after.stats.gamesPlayed) == "number" and after.activeDeck == 1, "so do counts and the active deck")
+        check(#after.decks[3].cardIds == 0 and after.unlocked.junk == nil, "unreadable deck and card entries are emptied")
+        check(ns.Klondike.stats().gamesWon == 0 and ns.Beecell.stats().gamesWon == 2, "only the damaged game starts over")
+    end)
 end
 
 ---------------------------------------------------------------------------

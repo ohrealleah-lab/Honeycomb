@@ -371,7 +371,7 @@ VPP.options = {
 function VPP.createStats(stage)
     statsBox = CreateFrame("Frame", nil, stage)
     statsBox:SetAllPoints()
-    statsBox:SetFrameLevel(stage:GetFrameLevel() + 60)
+    statsBox:SetFrameLevel(stage:GetFrameLevel() + 200)
     statsBox:EnableMouse(true)
     local bg = statsBox:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()

@@ -568,6 +568,8 @@ public partial class HoneycombView : UserControl
         {
             OverlayTitle.IsVisible = true;
             OverlayLoseTitle.IsVisible = false;
+            // The gold glow is for wins only, like mac.
+            OverlayPanel.Classes.Set("banner-glow", state.PlayerScore > state.OpponentScore);
             
             if (state.PlayerScore > state.OpponentScore) {
                 // The win overlay reappears after a steal is confirmed (Steal Card is
@@ -1151,6 +1153,7 @@ public partial class HoneycombView : UserControl
 
         _overlayDismissed = false;
         OverlayPanel.IsVisible = true;
+        OverlayPanel.Classes.Set("banner-glow", kind != "Loss" && kind != "Draw");
         UpdateBoardScrim();
 
         switch (kind)

@@ -468,7 +468,8 @@ end
 local function createGameBox(stage)
     panel = CreateFrame("Frame", nil, stage)
     panel:SetAllPoints()
-    panel:SetFrameLevel(stage:GetFrameLevel() + 50)
+    -- Above the win boxes, banners and confetti (UI/Celebrate.lua), under Statistics and Help.
+    panel:SetFrameLevel(stage:GetFrameLevel() + 190)
     panel:EnableMouse(true)   -- keep clicks off the game underneath
     local dim = panel:CreateTexture(nil, "BACKGROUND")
     dim:SetAllPoints()
