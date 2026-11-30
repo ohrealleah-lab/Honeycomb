@@ -429,11 +429,10 @@ function CardView.setCard(b, data, owner, faceDown, mod)
     b.suit:SetVertexColor(color[1], color[2], color[3])
     b.suit:Show()
     mod = mod or 0
+    -- Always the printed numbers, like the app: the modifier is only the corner badge.
     for dir = 1, 4 do
-        local v = data.stats[dir] + mod
-        if v > 10 then v = 10 elseif v < 1 then v = 1 end
         local fs = b.nums[dir]
-        fs:SetText(statText(v))
+        fs:SetText(statText(data.stats[dir]))
         fs:SetTextColor(color[1], color[2], color[3])
         if b.compact then fs:Hide() else fs:Show() end
     end

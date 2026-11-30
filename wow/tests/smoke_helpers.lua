@@ -544,6 +544,12 @@ do
     UI.applySettings()
     check(c.nums[4]:GetText() == "A" and c.nums[1]:IsShown(), "numbers show (A for 10)")
     check(c.shadow and c.shadow:IsShown(), "a shadow under the card")
+    -- Pollination/Smoked Out: printed numbers stay, the modifier is only the badge.
+    for _, mod in ipairs({ 2, -2 }) do
+        c:SetCard(c.data, ns.Board.PLAYER, false, mod)
+        check(c.nums[1]:GetText() == "7" and c.nums[4]:GetText() == "A", "modifier leaves the numbers as printed")
+        check(c.modText:IsShown() and c.modText:GetText() == (mod > 0 and "+2" or "-2"), "modifier badge")
+    end
     c:SetCard(c.data, ns.Board.PLAYER, true)
     check(not c.nums[1]:IsShown(), "face down hides the numbers")
     for _, f in ipairs({ "Fonts/Nunito-ExtraBold.ttf", "Fonts/Nunito-OFL.txt", "card_shadow.tga", "suit_S.tga",
