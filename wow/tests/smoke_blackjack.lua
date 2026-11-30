@@ -237,7 +237,7 @@ end
 SlashCmdList.HONEYCOMB("")
 local Games, BJP = ns.Games, ns.BlackjackPanel
 local P = BJP._test
-check(#Games.tabs == 7 and Games.tabs[5]:GetText() == L.helpBlackjackTitle and L.helpBlackjackTitle == "Video Blackjack",
+check(#Games.tabs == 7 and Games.tabs[5]:GetText() == L.tabBlackjack and L.tabBlackjack == "Blackjack",
       "a fifth tab: Video Blackjack")
 Games.select("blackjack")
 check(Games.currentKey() == "blackjack" and P.game() and P.game().state.phase == "deal", "Blackjack on screen, waiting for Deal")

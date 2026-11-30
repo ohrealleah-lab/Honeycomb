@@ -219,7 +219,7 @@ local function button(text, w, h)
     local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     b:SetSize(w, h or 26)
     b:SetText(text)
-    return b
+    return ns.Games.fitButton(b, w)
 end
 
 function VPP.create(stage)
@@ -391,11 +391,13 @@ function VPP.createStats(stage)
     reset:SetSize(110, 24)
     reset:SetPoint("BOTTOMLEFT", 16, 12)
     reset:SetText(L.resetStats)
+    ns.Games.fitButton(reset)
     reset:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_VIDEOPOKER_RESET_STATS") end)
     local close = CreateFrame("Button", nil, statsBox, "UIPanelButtonTemplate")
     close:SetSize(100, 24)
     close:SetPoint("BOTTOMRIGHT", -16, 12)
     close:SetText(L.close)
+    ns.Games.fitButton(close)
     close:SetScript("OnClick", function() statsBox:Hide() end)
     statsBox:Hide()
     ns.Confirm.register("HONEYCOMB_VIDEOPOKER_RESET_STATS", {
@@ -425,7 +427,7 @@ function VPP.showStats()
 end
 
 ns.Games.register({
-    key = "videopoker", label = L.helpVideopokerTitle, order = 4,
+    key = "videopoker", label = L.tabPoker, order = 4,
     -- The table bee, like the Mac's Video Poker watermark (600 points, 15%, centred on the
     -- board, about 43 points above the middle of its 905 x 680 window), scaled to WoW's
     -- 600 x 430 table.

@@ -154,11 +154,13 @@ function RulesPanel.create(parent)
     ok:SetSize(100, 24)
     ok:SetPoint("BOTTOMRIGHT", -16, 12)
     ok:SetText(L.ok)
+    ns.Games.fitButton(ok)
     ok:SetScript("OnClick", function() close(true) end)
     local cancel = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     cancel:SetSize(100, 24)
     cancel:SetPoint("RIGHT", ok, "LEFT", -8, 0)
     cancel:SetText(L.cancel)
+    ns.Games.fitButton(cancel)
     cancel:SetScript("OnClick", function() close(false) end)
     RulesPanel._test = { rows = rows, diffButtons = diffButtons, ok = ok, cancel = cancel,
                          warning = warningText }

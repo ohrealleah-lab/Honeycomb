@@ -39,7 +39,8 @@ for _, locale in ipairs({ "esES", "esMX" }) do
                                cardBackInfernal = true, cardBackOnyxia = true, cardBackRagnaros = true,
                                -- Font names (feature 17) and a talent tree spelled the same
                                cardFontFriz = true, cardFontMorpheus = true,
-                               cardFontArialNarrow = true }
+                               cardFontArialNarrow = true,
+                               tabBlackjack = true }   -- the same word in Spanish
     -- Lines the app's Spanish spells the same as English ("Normal", "Auto", "%d★"...):
     -- fine as long as the generated file really sets them.
     local generated = io.open("Honeycomb/Locale/esES.lua"):read("*a")
@@ -82,7 +83,26 @@ for _, locale in ipairs({ "esES", "esMX" }) do
     SlashCmdList.HONEYCOMB("")
     local T = ns.UI._test
     check(T.getStatus() == L.pressStart and T.getButtonText() == L.startMatch, "start screen in Spanish")
+    -- Buttons widen to fit their Spanish words, and each bottom row still fits the window.
+    local function rowFits(what, row)
+        local width, count = 0, 0
+        for _, b in ipairs(row) do
+            if b:IsShown() then
+                width, count = width + b:GetWidth(), count + 1
+                check(b:GetWidth() >= #b:GetText() * 7 + 20, what .. ": words fit in " .. b:GetText())
+            end
+        end
+        check(width + 6 * (count - 1) <= 600, what .. " fits the window: " .. (width + 6 * (count - 1)))
+    end
+    rowFits("Honeycomb before a match", ns.UI.toolbar)
     ns.UI.newMatch()
+    rowFits("Honeycomb in a match", ns.UI.toolbar)
+    for _, key in ipairs({ "solitaire", "beecell" }) do
+        ns.Games.select(key)
+        local panel = key == "solitaire" and ns.SolitairePanel or ns.BeecellPanel
+        rowFits(key, panel.toolbar)
+    end
+    ns.Games.select("honeycomb")
     W.advance(3)
     local s = T.getStatus()
     check(s == L.yourTurn or s == L.opponentTurnFmt:format(L.difficultyNames.medium), "status in Spanish: " .. tostring(s))

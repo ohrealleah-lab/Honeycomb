@@ -305,7 +305,7 @@ local function button(text, w, h)
     local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     b:SetSize(w, h or 26)
     b:SetText(text)
-    return b
+    return ns.Games.fitButton(b, w)
 end
 
 local function cardRow(list, levelBase)
@@ -458,11 +458,13 @@ function BJP.createStats(stage)
     reset:SetSize(110, 24)
     reset:SetPoint("BOTTOMLEFT", 16, 12)
     reset:SetText(L.resetStats)
+    ns.Games.fitButton(reset)
     reset:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_BLACKJACK_RESET_STATS") end)
     local close = CreateFrame("Button", nil, statsBox, "UIPanelButtonTemplate")
     close:SetSize(100, 24)
     close:SetPoint("BOTTOMRIGHT", -16, 12)
     close:SetText(L.close)
+    ns.Games.fitButton(close)
     close:SetScript("OnClick", function() statsBox:Hide() end)
     statsBox:Hide()
     ns.Confirm.register("HONEYCOMB_BLACKJACK_RESET_STATS", {
@@ -493,7 +495,7 @@ function BJP.showStats()
 end
 
 ns.Games.register({
-    key = "blackjack", label = L.helpBlackjackTitle, order = 5,
+    key = "blackjack", label = L.tabBlackjack, order = 5,
     -- The table bee, the same size and place as Draw Poker's (the Mac's 600-point
     -- watermark behind the cards).
     bee = { size = 380, y = 27 },

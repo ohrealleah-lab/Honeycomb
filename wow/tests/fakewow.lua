@@ -113,6 +113,10 @@ function Widget.CreateAnimationGroup(o) return W.make("AnimationGroup", o) end
 function Widget.GetParent(o) return o._parent end
 function Widget.CreateAnimation(o) return W.make("Animation", o) end
 function Widget.GetStringHeight(o) return 14 end
+-- A button's own text, for sizing buttons to their words.
+function Widget.GetFontString(o)
+    return { GetStringWidth = function() return #(o._text or "") * 7 end }
+end
 -- About 7 units per letter, like WoW's normal font.
 function Widget.GetStringWidth(o) return #(o._text or "") * 7 end
 -- WoW's width of the whole text, ignoring any width limit (what the rules bar measures).

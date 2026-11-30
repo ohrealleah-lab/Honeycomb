@@ -260,6 +260,7 @@ function UI.refresh()
     -- Manage Decks is for between matches, and not for No Stress Mode (which picks the deck
     -- itself), like the app.
     decksButton:SetShown(not (m and m.state ~= "over") and not settings.noStressMode)
+    mainButton:SetText((not m and L.startMatch) or (over and L.newMatch) or L.toolbarQuitMatch)
     ns.Games.centerRow(UI.toolbar, 10)
     hintButton:SetEnabled(UI.hintsAvailable() and true or false)
     undoButton:SetEnabled(UI.canUndo() and true or false)
@@ -268,7 +269,6 @@ function UI.refresh()
         playerLabel:SetText(Profile.rankName())
         opponentLabel:SetText(opponentName(nil))
         statusText:SetText(L.pressStart)
-        mainButton:SetText(L.startMatch)
         return
     end
     -- Scores as shown (a capture held back for its banner isn't counted yet).
@@ -281,7 +281,6 @@ function UI.refresh()
     end
     playerLabel:SetText(("%s  |cffffffff%d|r"):format(Profile.rankName(), p))
     opponentLabel:SetText(("%s  |cffffffff%d|r"):format(opponentName(m), o))
-    if m.state == "over" then mainButton:SetText(L.newMatch) else mainButton:SetText(L.toolbarQuitMatch) end
     if m.state == "over" then
         statusText:SetText(m.outcome == "win" and L.youWin or (m.outcome == "loss" and L.youLose or L.tie))
     elseif m.state == "suddenDeath" then
@@ -433,6 +432,7 @@ local function showPostGame()
         title:SetText(L.notTodayPartner)
         title:SetTextColor(1, 0.85, 0)
     end
+    ns.Celebrate.glow(postGame, m.outcome == "win")   -- a gold glow on wins, like the app
     if m.flavor then table.insert(lines, 1, m.flavor) end
     postGame.lines:SetText(table.concat(lines, "\n"))
     if Session.canRematch() then postGame.rematch:Show() else postGame.rematch:Hide() end
@@ -1229,7 +1229,7 @@ local function createToolbar()
         local b = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
         b:SetSize(w, 26)
         b:SetText(text)
-        return b
+        return ns.Games.fitButton(b, w)
     end
     mainButton = toolButton(L.startMatch, 104)
     mainButton:SetPoint("BOTTOM", content, "BOTTOM", 0, 10)
@@ -1277,20 +1277,24 @@ local function createPostGame(boardArea)
     postGame.newGame = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
     postGame.newGame:SetSize(110, 26)
     postGame.newGame:SetText(L.newGame)
+    ns.Games.fitButton(postGame.newGame)
     postGame.newGame:SetScript("OnClick", function() UI.newMatch() end)
     postGame.rematch = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
     postGame.rematch:SetSize(110, 26)
     postGame.rematch:SetText(L.rematch)
+    ns.Games.fitButton(postGame.rematch)
     postGame.rematch:SetScript("OnClick", function() UI.rematch() end)
     postGame.steal = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
     postGame.steal:SetSize(110, 26)
     postGame.steal:SetText(L.stealCard)
+    ns.Games.fitButton(postGame.steal)
     postGame.steal:SetScript("OnClick", startStealing)
     -- Change Deck (Leah: WoW first, every platform later), on its own row under the others:
     -- opens Manage Decks; the box hides while that's open and comes back when it closes.
     postGame.changeDeck = CreateFrame("Button", nil, postGame, "UIPanelButtonTemplate")
     postGame.changeDeck:SetSize(110, 26)
     postGame.changeDeck:SetText(L.changeDeck)
+    ns.Games.fitButton(postGame.changeDeck)
     postGame.changeDeck:SetPoint("BOTTOM", postGame, "BOTTOM", 0, 16)
     postGame.changeDeck:SetScript("OnClick", function() DecksWindow.open() end)
     postGame.rematch:SetPoint("BOTTOM", postGame, "BOTTOM", 0, 16)
@@ -1324,6 +1328,7 @@ local function createStealStrip()
     ssCancel:SetSize(90, 24)
     ssCancel:SetPoint("RIGHT", -10, 0)
     ssCancel:SetText(L.cancel)
+    ns.Games.fitButton(ssCancel)
     ssCancel:SetScript("OnClick", stopStealing)
     stealStrip:Hide()
 end
@@ -1529,7 +1534,7 @@ function UI.toggle()
 end
 
 -- For the offline tests.
-UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentCards,
+UI._test = { postGame = function() return postGame end, showPostGame = showPostGame, cells = cells, playerCards = playerCards, opponentCards = opponentCards,
              onHandClick = onHandClick, onCellClick = onCellClick,
              onDragStart = onDragStart, onDragStop = onDragStop,
              isBusy = function() return busy end,

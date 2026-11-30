@@ -173,6 +173,7 @@ function HelpPanel.create(parent)
     done:SetSize(100, 24)
     done:SetPoint("BOTTOMRIGHT", -PAD, 12)
     done:SetText(L.done)
+    ns.Games.fitButton(done)
     done:SetScript("OnClick", function() panel:Hide() end)
     HelpPanel._test = { panel = panel, done = done, blocks = function() return blocks end,
                         slider = slider, title = title }

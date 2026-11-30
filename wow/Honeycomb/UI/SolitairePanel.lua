@@ -208,6 +208,7 @@ local function boxButton(box, text, onClick)
     local btn = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
     btn:SetSize(130, 26)
     btn:SetText(text)
+    ns.Games.fitButton(btn, 130)
     btn:SetScript("OnClick", onClick)
     return btn
 end
@@ -603,7 +604,7 @@ local function toolButton(text, w)
     local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     b:SetSize(w, 26)
     b:SetText(text)
-    return b
+    return ns.Games.fitButton(b, w)
 end
 
 function SP.create(stage)
@@ -853,11 +854,13 @@ function SP.createStats(stage)
     reset:SetSize(110, 24)
     reset:SetPoint("BOTTOMLEFT", 16, 12)
     reset:SetText(L.resetStats)
+    ns.Games.fitButton(reset)
     reset:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_SOLITAIRE_RESET_STATS") end)
     local close = CreateFrame("Button", nil, statsBox, "UIPanelButtonTemplate")
     close:SetSize(100, 24)
     close:SetPoint("BOTTOMRIGHT", -16, 12)
     close:SetText(L.close)
+    ns.Games.fitButton(close)
     close:SetScript("OnClick", function() statsBox:Hide() end)
     statsBox:Hide()
     ns.Confirm.register("HONEYCOMB_SOLITAIRE_RESET_STATS", {

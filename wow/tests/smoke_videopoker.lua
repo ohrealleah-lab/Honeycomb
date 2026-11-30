@@ -163,7 +163,7 @@ end
 SlashCmdList.HONEYCOMB("")
 local Games, VPP = ns.Games, ns.VideoPokerPanel
 local P = VPP._test
-check(#Games.tabs == 7 and Games.tabs[4]:GetText() == L.helpVideopokerTitle and L.helpVideopokerTitle == "Draw Poker",
+check(#Games.tabs == 7 and Games.tabs[4]:GetText() == L.tabPoker and L.tabPoker == "Poker",
       "a fourth tab: Draw Poker")
 Games.select("videopoker")
 check(Games.currentKey() == "videopoker" and P.game() and P.game().state.phase == "deal", "Draw Poker on screen, waiting for Deal")

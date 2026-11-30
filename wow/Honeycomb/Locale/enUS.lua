@@ -366,7 +366,8 @@ ns.L = {
 
     -- Video Poker, called Draw Poker like the apps; worded like the app's betting-free
     -- text (Spanish comes from the app). Free play only: no bet, credit or payout words.
-    helpVideopokerTitle = "Draw Poker",   -- the tab
+    helpVideopokerTitle = "Draw Poker",
+    tabPoker = "Poker",                   -- the tab (WoW only; Leah, 2026-11-30)
     videoPokerStatistics = "Draw Poker Statistics",
     dealButton = "Deal",
     holdAll = "Hold All",
@@ -403,7 +404,8 @@ ns.L = {
 
     -- Blackjack, called Video Blackjack like the apps; free play only, so no bet, credit
     -- or payout words. All from the app's text (Spanish comes from the app too).
-    helpBlackjackTitle = "Video Blackjack",   -- the tab
+    helpBlackjackTitle = "Video Blackjack",
+    tabBlackjack = "Blackjack",               -- the tab (WoW only)
     blackjackStatistics = "Blackjack Statistics",
     dealerLabel = "DEALER",
     playerLabel = "PLAYER",

@@ -613,7 +613,8 @@ public struct HoneycombView: View {
                 .background(Color.black.opacity(0.75))
                 .cornerRadius(16)
                 .compositingGroup() // flatten before the shadow — shadow-on-clipped-content otherwise re-rasterizes every frame (see CardView)
-                .shadow(color: Color(red: 1.0, green: 0.84, blue: 0.0).opacity(0.5), radius: 16)
+                // The gold glow is for wins only, like Draw Poker and Blackjack.
+                .shadow(color: viewModel.matchOutcome == .win ? Color(red: 1.0, green: 0.84, blue: 0.0).opacity(0.5) : .clear, radius: 16)
             }
 
 

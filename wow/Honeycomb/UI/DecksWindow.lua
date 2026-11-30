@@ -22,7 +22,7 @@ local function button(parent, text, w, h)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     b:SetSize(w, h or 22)
     b:SetText(text)
-    return b
+    return ns.Games.fitButton(b, w)
 end
 
 local function label(parent, template, text)

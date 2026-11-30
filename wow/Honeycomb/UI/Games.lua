@@ -94,6 +94,7 @@ local function makeTab(frame, i)
     local tab = CreateFrame("Button", name, frame, "UIPanelButtonTemplate")
     tab:SetSize(110, 24)
     tab.plain = true
+    Games.fitButton(tab, 110)
     return tab
 end
 
@@ -148,6 +149,25 @@ function Games.select(key)
 end
 
 function Games.currentKey() return Games.current end
+
+-- Keeps a button at least `min` wide (its designed size; its current one if not given)
+-- and widens it when its words need more, as Spanish often does. Follows later SetText.
+local BUTTON_PAD = 24
+function Games.fitButton(b, min)
+    min = min or b:GetWidth() or 0
+    local setText = b.SetText
+    local function fit()
+        local fs = b:GetFontString()
+        local w = fs and ((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth()) or 0
+        b:SetWidth(math.max(min, math.ceil(w) + BUTTON_PAD))
+    end
+    b.SetText = function(self, text)
+        setText(self, text)
+        fit()
+    end
+    fit()
+    return b
+end
 
 -- Lays a game's toolbar out as one row centred along the bottom of its panel (Leah,
 -- 2026-11-28), `y` up from the bottom. Hidden buttons (Hint with Hide Hint Button on) take

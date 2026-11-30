@@ -264,6 +264,17 @@ do
     local m = playUIMatch(UI.newMatch)
     W.advance(1.6)
     check(rematch:IsShown() and not hint:IsShown() and not undo:IsShown(), "after a match: Rematch instead")
+    -- The result box glows gold on a win, and only then.
+    local glow = T.postGame().winGlow
+    check((glow ~= nil and glow[1]:IsShown()) == (m.outcome == "win"), "glow only on a win: " .. m.outcome)
+    ns.Celebrate.glow(T.postGame(), false)
+    local saved = m.outcome
+    for _, outcome in ipairs({ "win", "loss", "tie" }) do
+        m.outcome = outcome
+        UI._test.showPostGame()
+        check(T.postGame().winGlow[1]:IsShown() == (outcome == "win"), "glow on " .. outcome)
+    end
+    m.outcome = saved
     local width, count = 0, 0
     for _, b in ipairs(UI.toolbar) do
         if b:IsShown() then width, count = width + b:GetWidth(), count + 1 end

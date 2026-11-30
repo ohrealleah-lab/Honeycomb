@@ -106,5 +106,7 @@ L.helpWowCommonText = "• Abrir: escribe /honeycomb o /hcb, usa el menú de acc
 -- Draw Poker (feature 15): the app's buttons carry keyboard keys ("ROBAR", "Borrar  [C]"),
 -- so WoW's mouse-only buttons have their own words, from the app's Spanish.
 L.viewStats = "Estadísticas"   -- the toolbar button, shorter than the app's
+L.tabPoker = "Póker"
+L.tabBlackjack = "Blackjack"
 L.vpDraw = "Robar"
 L.vpClear = "Borrar"

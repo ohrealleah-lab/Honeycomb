@@ -427,6 +427,7 @@ local function createSettingsPage(stage)
     resetSize:SetSize(140, 24)
     resetSize:SetPoint("TOPLEFT", 24, -248)
     resetSize:SetText(L.resetSize)
+    ns.Games.fitButton(resetSize)
     resetSize:SetScript("OnClick", function() ns.Zoom.reset() end)
     OptionsPanel.resetSizeButton = resetSize
 
@@ -484,11 +485,13 @@ local function createGameBox(stage)
     ok:SetSize(100, 24)
     ok:SetPoint("BOTTOMRIGHT", -16, 14)
     ok:SetText(L.ok)
+    ns.Games.fitButton(ok)
     ok:SetScript("OnClick", saveGameOptions)
     local cancel = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
     cancel:SetSize(100, 24)
     cancel:SetPoint("RIGHT", ok, "LEFT", -8, 0)
     cancel:SetText(L.cancel)
+    ns.Games.fitButton(cancel)
     cancel:SetScript("OnClick", function() panel:Hide() end)
     return ok, cancel
 end
