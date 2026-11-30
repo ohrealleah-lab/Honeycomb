@@ -302,7 +302,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   backs. Leah knows Moogles are a Square Enix character and accepts the risk. Don't re-raise
   it. If Square Enix or CurseForge ever asks, the fallback is to remove the Moogle back.
 
-### 14. Creature card backs (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
+### 14. Creature card backs (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29))
 - **Idea (Leah, 2026-11-26):** card backs that show a **WoW creature's 3D model** on the cream
   card, using WoW's own model frames (like the Dressing Room and Pet Journal). It's
   Blizzard's art inside Blizzard's game, so no rights question.
@@ -327,8 +327,8 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   - **Tried on Forever by Leah (2026-11-27):** all four tools exist (creature models, the
     classic dropdown, the new WowStyle1 dropdown, MenuUtil). The Murloc (display 31)
     "looks good". Fix asked for: the back picture showed behind the creature; now a plain
-    cream card (the face picture) covers it under the model. Retail and speed still to check.
-- **Step 2, built 2026-11-27, tested in game by Leah on Forever (Retail later).** Leah's choices: **all 18** creatures
+    cream card (the face picture) covers it under the model. Speed still to check (Retail tested too (Leah, 2026-11-29)).
+- **Step 2, built 2026-11-27, tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29).** Leah's choices: **all 18** creatures
   from the list below; Claude looks up the model numbers and Leah checks them in game (the
   dropdown's preview card is the check); **one plain list**, picture backs first, then the
   creatures; **WoW's Spanish names**, hand-written in `esES_wow.lua` for review (Hogger,
@@ -363,7 +363,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Later extra:** "Use my target": target any creature in the world, press a button, and it
   becomes your back (same idea for your summoned pet or mount).
 
-### 15. Video Poker and Blackjack (✅ done 2026-11-28, both tested in game by Leah on Forever; Retail later)
+### 15. Video Poker and Blackjack (✅ done 2026-11-28, both tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29))
 - **Blackjack built as (2026-11-28, tested in game by Leah on Forever 2026-11-29; TESTING.md F23):**
   `Game/Blackjack.lua` (a port of `BlackjackViewModel.swift` and `BlackjackState.swift`
   without the money: deal, Hit, Stand, Double on 9-11, one Split with split Aces getting
@@ -436,7 +436,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   - The shared vectors (`videopoker_hand_vectors.json`, 3,000 hands) are replayed by
     `make test`, like Honeycomb's.
 
-### 16. WoW's own pictures as card backs and backgrounds (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
+### 16. WoW's own pictures as card backs and backgrounds (WoW-only) (✅ done 2026-11-27, tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29))
 - **Class crests the other way round (Leah, 2026-11-28; tested in game by Leah on Forever):** the
   nine class crest backs now have a window that's black in the middle with the class colour
   glowing round the edges (`card_window_fill_edge.tga`). Alliance, Horde and the creatures
@@ -475,9 +475,9 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 - **Step 2, the lists:** a chosen list for each flavor; a picture missing on one flavor is
   just left out of that flavor's dropdown.
 
-### 17. Options redesign: a Look page and a Settings page, plus new settings (✅ done 2026-11-27, tested in game by Leah on Forever; Retail later)
-- **In Sleeping Bag is Forever only (Leah, 2026-11-29; tested in game by Leah on Forever,
-  Retail later):** Retail has no sleeping bag, so the box is hidden there.
+### 17. Options redesign: a Look page and a Settings page, plus new settings (✅ done 2026-11-27, tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29))
+- **In Sleeping Bag is Forever only (Leah, 2026-11-29; tested in game by Leah on Forever;
+  Retail tested too (Leah, 2026-11-29)):** Retail has no sleeping bag, so the box is hidden there.
 - **Moved to tabs of their own (Leah, 2026-11-28; tested in game by Leah on Forever):** the Look
   page is now a **Themes** tab (Spanish: Temas) and the Settings page a **Settings** tab,
   after the games' tabs. Changes take effect straight away (no OK or Cancel). They're never
@@ -583,7 +583,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   Retail (usually by the warmth or rest effect they give), and whether Forever has the same
   dropdown and minimap tools.
 
-### 18. Honeycomb Help (built 2026-11-27, tested in game by Leah on Forever; Retail later)
+### 18. Honeycomb Help (built 2026-11-27, tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29))
 - **Wording fitted to WoW (Leah, 2026-11-29; tested in game by Leah on Forever):** No Stress
   Mode says "on the Settings tab" (WoW's own line, `helpHoneycombNoStressWow`), and the WoW
   section says the sleeping bag is Forever only.
@@ -601,7 +601,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   names Triple Triad); WoW's subtitle is "A tactical card battle on a 3×3 grid." The app's
   text and Spanish come through `export_spanish.py`; WoW-only lines are in `esES_wow.lua`.
 
-### 19. Pop up when you die (WoW-only) (✅ done 2026-11-28, tested in game by Leah on Forever; Retail later)
+### 19. Pop up when you die (WoW-only) (✅ done 2026-11-28, tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29))
 - **Built as:** `Honeycomb.lua` listens for `PLAYER_DEAD`, `PLAYER_ALIVE` and `PLAYER_UNGHOST`
   (and later loading screens) and asks `UnitIsDeadOrGhost("player")`; from alive to dead
   opens (**When Dead**, `autoOpenDead`), from dead or ghost to alive closes (**When Alive
@@ -631,7 +631,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   noticed the same way on Forever and Retail.
 - Help (feature 18) gets a line for the new triggers.
 
-### 20. Help for every game (✅ done 2026-11-29, tested in game by Leah on Forever; Retail later)
+### 20. Help for every game (✅ done 2026-11-29, tested in game by Leah on Forever; Retail tested too (Leah, 2026-11-29))
 - **Decided (Leah, 2026-11-29):** Solitaire, Beecell, Draw Poker and Video Blackjack get Help
   like Honeycomb's (feature 18), from the same **"?"**, which shows the guide for the tab on
   screen. No "?" on Themes and Settings. Honeycomb's guide is unchanged.

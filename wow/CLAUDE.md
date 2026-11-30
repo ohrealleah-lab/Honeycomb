@@ -62,8 +62,9 @@ It is a **port of Mac Honeycomb**, not a separate fork:
 
 ## Testing
 
-- **Forever is Leah's focus** (2026-11-27). She tests in game on Forever; Retail testing comes
-  later. Mark things "tested in game by Leah on Forever" until Retail is checked too.
+- **Forever is Leah's focus** (2026-11-27). She tests in game on Forever first. **Retail is
+  tested too** for everything up to 1.0.0 (Leah, 2026-11-29). Mark new work "tested in game by
+  Leah on Forever" until Retail is checked.
 
 ## WoW limits to remember
 

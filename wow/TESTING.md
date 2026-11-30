@@ -607,7 +607,7 @@ take a few hands; keep dealing until you see them.
     light middle.
 12. **Help wording:** open Honeycomb's ? Help. No Stress Mode says "on the Settings tab", and
     the WoW section says the sleeping bag is "Forever only".
-13. **Retail (later):** on Settings, Auto-Open has no In Sleeping Bag; Forever still has it.
+13. **Retail:** on Settings, Auto-Open has no In Sleeping Bag; Forever still has it.
 
 ## F20. Help for every game (feature 20, 2026-11-29)
 

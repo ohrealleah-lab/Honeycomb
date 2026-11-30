@@ -8,8 +8,8 @@ stages: [PLAN.md](PLAN.md); everything after: [roadmap.MD](roadmap.MD). Mac is t
 truth for rules and behavior.
 
 **Status: 1.0.0, being prepared for CurseForge** (0.8.0 beta is already there). All five
-games, the Help guides and the code-review fixes are built and tested in game on Forever
-(Retail testing comes later). CurseForge text: [CURSEFORGE.md](CURSEFORGE.md).
+games, the Help guides and the code-review fixes are built and tested in game on Forever.
+Retail is tested too. CurseForge text: [CURSEFORGE.md](CURSEFORGE.md).
 
 ## Layout
 
