@@ -24,7 +24,7 @@ function GB.new(panel, anchor, width, idleAllowed)
     local Catalog = ns.BannerCatalog
     local gb = {}
     local banner = ns.Banner.new()
-    banner.create(panel, anchor, width, 50)   -- above the win / Game Over boxes, like the app
+    banner.create(panel, anchor, width, ns.Celebrate.BANNER_LEVEL)   -- above the win / Game Over boxes, like the app
     gb.banner = banner
     local loadingShown = false
     local idleToken = 0

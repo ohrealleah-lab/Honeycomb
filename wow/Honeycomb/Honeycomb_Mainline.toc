@@ -34,6 +34,7 @@ UI\Sound.lua
 UI\CardFont.lua
 UI\CardView.lua
 UI\PlayingCard.lua
+UI\Celebrate.lua
 UI\CardGrid.lua
 UI\Banner.lua
 UI\GameBanners.lua

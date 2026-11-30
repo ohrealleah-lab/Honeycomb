@@ -40,7 +40,7 @@ local function overlayFor(parent)
     if overlays[parent] then return overlays[parent] end
     local o = CreateFrame("Frame", nil, parent)
     o:SetAllPoints()
-    o:SetFrameLevel(parent:GetFrameLevel() + 100)
+    o:SetFrameLevel(parent:GetFrameLevel() + 220)
     o:EnableMouse(true)
     local dim = o:CreateTexture(nil, "BACKGROUND")
     dim:SetAllPoints()

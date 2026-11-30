@@ -142,19 +142,33 @@ local function pointPopup(delta, card)
     C_Timer.After(1.0, function() if popup.token == mine then popup:Hide() end end)
 end
 
+-- The Mac's win: bouncing cards from the foundations, and confetti.
+local function celebrate(foundations)
+    local piles = {}
+    for i = 1, 4 do
+        piles[i] = { x = colX(4 + i) + CW / 2, y = -TOP_Y + CH / 2, cards = foundations[i] }
+    end
+    ns.Celebrate.cascade(panel, CW, CH, piles)
+    ns.Celebrate.confetti(panel)
+end
+
 local function afterChange()
     selected = nil
     clearHint()
     if game.justWon then
         game.justWon = nil
         ns.Sound.play("victory")
+        celebrate(game.state.foundations)
         if banners then banners.won(B.stats().gamesWon) end
     end
     if banners then
         banners.dealt(game)
         banners.scheduleIdle()   -- a move (or a new deal) restarts the idle minute
     end
-    if not game.state.won then dismissed.win = nil end
+    if not game.state.won then
+        dismissed.win = nil
+        ns.Celebrate.stop(panel)
+    end
     if not game.stuck then dismissed.stuck = nil end
     if not game.autocomplete then dismissed.auto = nil end
     BP.refresh()
@@ -484,7 +498,7 @@ function BP.create(stage)
     -- No Options button: Beecell has no variants; View Stats instead (Leah, 2026-11-28).
     buttons.new = toolButton(L.newGame, 100)
     buttons.restart = toolButton(L.restart, 84)   -- after New Game, like Solitaire (Leah, 2026-11-29)
-    buttons.stats = toolButton(L.viewStats, 120)
+    buttons.stats = toolButton(L.viewStats, 90)
     buttons.hint = toolButton(L.hint, 64)
     buttons.undo = toolButton(L.undo, 64)
     -- One row, centred along the bottom (Leah, 2026-11-28).
@@ -497,6 +511,7 @@ function BP.create(stage)
     buttons.undo:SetScript("OnClick", BP.undo)
 
     boxes.win = makeBox(L.youWin, 130)
+    ns.Celebrate.winBox(boxes.win)
     boxButton(boxes.win, L.playAgain, function() BP.deal() end):SetPoint("BOTTOM", 0, 16)
     closeButton(boxes.win, "win")
     boxes.stuck = makeBox(L.gameOver, 140)
@@ -571,7 +586,7 @@ local statsBox
 function BP.createStats(stage)
     statsBox = CreateFrame("Frame", nil, stage)
     statsBox:SetAllPoints()
-    statsBox:SetFrameLevel(stage:GetFrameLevel() + 60)
+    statsBox:SetFrameLevel(stage:GetFrameLevel() + 200)
     statsBox:EnableMouse(true)
     local bg = statsBox:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()

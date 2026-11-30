@@ -225,6 +225,9 @@ do
     check(P.resultBox():IsShown() and P.dim():IsShown(), "the result box over a darkened table")
     check(P.resultBox().title:GetText() == L.resultHandNameFmt:format(L.handRoyalFlush), "it names the hand: Royal Flush!")
     check(P.resultBox().line:GetText() == "", "no streak line for the first win")
+    -- A win has confetti and a gold glow (code review 5, #17).
+    check(ns.Games.byKey.videopoker.panel.confetti:IsShown() and P.resultBox().winGlow[1]:IsShown(),
+        "confetti and a glowing box")
     local sounds = table.concat(ns.Sound.played, ",", played + 1)
     check(sounds:find("snap") and sounds:find("victory"), "draw and win sounds")
     W.advance(5.1)
@@ -245,6 +248,7 @@ do
     g3:holdAll()
     VPP.draw()
     W.advance(1.1)
+    check(not (P.resultBox().winGlow and P.resultBox().winGlow[1]:IsShown()), "no glow on a loss")
     check(P.resultBox().title:GetText() == L.notTodayPartner and P.resultBox().line:GetText() == "",
           "no win: Not today, partner!")
     -- Leaving a finished hand: it's back at Deal on return.

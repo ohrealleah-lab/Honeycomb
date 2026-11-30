@@ -244,6 +244,8 @@ do
     BP.autocomplete()
     W.advance(1)
     check(g.state.won and P.boxes.win:IsShown(), "autocomplete wins; You Win!")
+    local panel = Games.byKey.beecell.panel
+    check(panel.cascade:IsShown() and panel.confetti:IsShown(), "bouncing cards and confetti (code review 5, #16)")
     -- The win box has an X (code review 5, #15).
     local x
     for _, c in ipairs(P.boxes.win._children) do

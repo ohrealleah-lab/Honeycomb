@@ -16,6 +16,9 @@ return {
     SetAllPoints = true,
     SetAutoFocus = true,
     SetClampedToScreen = true,
+    SetClipsChildren = true,     -- the bouncing cards stay inside the window
+    SetLooping = true,           -- the pulsing "You Win!"
+    SetRotation = true,          -- confetti
     SetCamDistanceScale = true,  -- PlayerModel camera for wide creatures, only if the client has it
     SetDisplayInfo = true,       -- PlayerModel (feature 14 test)
     SetDuration = true,

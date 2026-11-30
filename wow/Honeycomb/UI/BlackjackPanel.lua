@@ -137,6 +137,7 @@ end
 local function hideResult()
     if dim then dim:Hide() end
     if resultBox then resultBox:Hide() end
+    if resultBox then ns.Celebrate.stopPulse(resultBox.title) end
 end
 
 local HEADLINES = {
@@ -168,6 +169,14 @@ local function showResult()
     resultBox:SetSize(width, line ~= "" and 146 or 122)
     dim:Show()
     resultBox:Show()
+    local won = game:isWinRound()
+    ns.Celebrate.glow(resultBox, won)
+    if won then
+        ns.Celebrate.confetti(panel)
+        ns.Celebrate.pulse(resultBox.title, 1.06, true)
+    else
+        ns.Celebrate.stopPulse(resultBox.title)
+    end
 end
 
 -- Stops the result box's timers (a new deal, leaving the tab).
@@ -366,7 +375,7 @@ function BJP.create(stage)
     buttons.split:SetScript("OnClick", BJP.split)
     -- Toolbar: View Stats only. Desktop Blackjack has no New Game or Restart, and no variants
     -- for an Options button; it sits where Options was (Leah, 2026-11-28).
-    buttons.stats = button(L.viewStats, 120)
+    buttons.stats = button(L.viewStats, 90)
     ns.Games.centerRow({ buttons.stats }, 10)   -- centred along the bottom (Leah, 2026-11-28)
     buttons.stats:SetScript("OnClick", function() BJP.showStats() end)
 

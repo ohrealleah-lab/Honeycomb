@@ -134,7 +134,7 @@ end
 function HelpPanel.create(parent)
     panel = CreateFrame("Frame", nil, parent)
     panel:SetAllPoints()
-    panel:SetFrameLevel(parent:GetFrameLevel() + 70)
+    panel:SetFrameLevel(parent:GetFrameLevel() + 200)
     panel:EnableMouse(true)   -- keep clicks off the game underneath
     local bg = panel:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()

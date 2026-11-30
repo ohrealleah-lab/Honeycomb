@@ -641,6 +641,44 @@ do
     SP.deal()
 end
 
+-- A win sends the cards bouncing, with confetti (code review 5, #16).
+do
+    local found = {}
+    for i, s in ipairs({ "S", "H", "D", "C" }) do
+        found[i] = {}
+        for r = 1, (s == "C" and 11 or 13) do found[i][#found[i] + 1] = s .. r end
+    end
+    local g = position({ tableau = { { "C13", "C12" }, {}, {}, {}, {}, {}, {} }, foundations = found })
+    g.state.moves = 5
+    g:checkAutocomplete()
+    P.setGame(g)
+    SP.refresh()
+    local panel = Games.byKey.solitaire.panel
+    SP.autocomplete()
+    W.advance(0.5)
+    local cascade, confetti = panel.cascade, panel.confetti
+    check(g.state.won and cascade and cascade:IsShown() and confetti:IsShown(), "the cards and confetti")
+    W.advance(1.5)
+    check(not confetti:IsShown(), "the confetti is over in 1.4 s")
+    check(#cascade.active >= 1 and cascade.slots[1].widgets[1]:IsShown(), "a card is bouncing")
+    local first = cascade.slots[1].widgets[1].card
+    check(#cascade.queue == 52 - 1 and first.rank == 13, "King first: queue " .. #cascade.queue .. ", rank " .. tostring(first and first.rank))
+    check(cascade.slots[1].widgets[2]:IsShown(), "with its trail")
+    W.advance(10)
+    check(#cascade.active > 1 and #cascade.active <= 12, "one at a time, never more than 12: " .. #cascade.active)
+    check(P.boxes.win:GetFrameLevel() > cascade:GetFrameLevel() + 12 * 8, "the box is above the cards")
+    SP.deal()
+    check(not cascade:IsShown() and #cascade.active == 0, "a new deal stops them")
+    -- Left alone, every card leaves and it finishes by itself.
+    ns.Celebrate.cascade(panel, 72, 102, { { x = 300, y = 80, cards = { { suit = "S", rank = 1 } } } })
+    W.advance(20)
+    check(not cascade:IsShown(), "it ends once the cards are gone")
+    ns.Celebrate.cascade(panel, 72, 102, { { x = 300, y = 80, cards = { { suit = "S", rank = 1 } } } })
+    Games.select("honeycomb")
+    check(not cascade:IsShown() or not cascade:IsVisible(), "off screen on another tab")
+    Games.select("solitaire")
+end
+
 print(("Solitaire tests passed (%d checks)"):format(checks))
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("SOLITAIRE SMOKE TEST PASSED")

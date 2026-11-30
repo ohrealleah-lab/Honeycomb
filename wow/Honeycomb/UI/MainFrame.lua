@@ -1251,7 +1251,7 @@ local function createToolbar()
     decksButton:SetScript("OnClick", function() DecksWindow.open() end)
     -- No Options button: Honeycomb has no variants; its settings are on the Themes and
     -- Settings tabs. View Stats sits where Options was (Leah, 2026-11-28).
-    statsButton = toolButton(L.viewStats, 120)
+    statsButton = toolButton(L.viewStats, 90)
     statsButton:SetScript("OnClick", function() StatsWindow.open() end)
     -- One row, centred along the bottom (Leah, 2026-11-28); UI.refresh re-centres it when
     -- a button comes or goes.

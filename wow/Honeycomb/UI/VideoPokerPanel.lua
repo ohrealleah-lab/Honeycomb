@@ -73,6 +73,7 @@ end
 local function hideResult()
     if dim then dim:Hide() end
     if resultBox then resultBox:Hide() end
+    if resultBox then ns.Celebrate.stopPulse(resultBox.title) end
 end
 
 -- The Mac's result box: the hand's name and the streak, or "Not today, partner!".
@@ -97,6 +98,12 @@ local function showResult()
     resultBox:SetSize(width, line ~= "" and 104 or 80)
     dim:Show()
     resultBox:Show()
+    local won = game:won()
+    ns.Celebrate.glow(resultBox, won)
+    if won then
+        ns.Celebrate.confetti(panel)
+        ns.Celebrate.pulse(resultBox.title, 1.1, false)   -- one flash, like the Mac's
+    end
 end
 
 -- Stops the result box's timers (a new deal, a type change, leaving the tab).
@@ -243,7 +250,7 @@ function VPP.create(stage)
     -- Toolbar: Options and View Stats (desktop Video Poker has no New Game or Restart).
     buttons.options = button(L.options, 84)
     buttons.options:SetScript("OnClick", function() ns.OptionsPanel.open() end)
-    buttons.stats = button(L.viewStats, 120)   -- next to Options (Leah, 2026-11-28)
+    buttons.stats = button(L.viewStats, 90)   -- next to Options (Leah, 2026-11-28)
     ns.Games.centerRow({ buttons.options, buttons.stats }, 10)   -- centred along the bottom
     buttons.stats:SetScript("OnClick", function() VPP.showStats() end)
 

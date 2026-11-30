@@ -298,6 +298,7 @@ do
     check(dn.state.phase == "result" and dn.state.dealer[2].up, "a second later the dealer's Blackjack ends the hand")
     W.advance(1.1)
     check(P.resultBox():IsShown() and P.resultBox().title:GetText() == L.notTodayPartner, "the result box: Not today, partner!")
+    check(not (P.resultBox().winGlow and P.resultBox().winGlow[1]:IsShown()), "no glow on a loss")
     check(P.resultBox().values:GetText() == L.resultDealerValueFmt:format(21) .. "\n" .. L.resultPlayerValueFmt:format(19),
           "both totals in the box")
     W.advance(5.1)
@@ -318,6 +319,9 @@ do
     check(P.resultBox():IsShown() and P.dim():IsShown() and P.resultBox().title:GetText() == L.youWin,
           "the result box over a darkened table: You Win!")
     check(P.resultBox().line:GetText() == "", "no streak line for the first win")
+    -- A win has confetti and a gold glow (code review 5, #17).
+    check(ns.Games.byKey.blackjack.panel.confetti:IsShown() and P.resultBox().winGlow[1]:IsShown(),
+        "confetti and a glowing box")
     local sounds = table.concat(ns.Sound.played, ",", played + 1)
     check(sounds:find("victory") and not sounds:find("snap"),
           "the win sound; Stand deals no card, so no card sound (code review 4, #6)")

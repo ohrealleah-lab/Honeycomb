@@ -15,7 +15,7 @@ Run from anywhere:  python3 wow/tools/make_textures.py   (needs Pillow and fontT
 """
 import os
 import shutil
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import ImageChops, Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "wow", "Honeycomb", "Media")
@@ -300,6 +300,18 @@ def badge_glow():
     return img
 
 
+def box_glow():
+    """A soft white light around a rounded box, nothing inside it, tinted gold by the
+    addon: the glow round a winning result box."""
+    box = Image.new("L", (64 * SS, 64 * SS), 0)
+    ImageDraw.Draw(box).rounded_rectangle((16 * SS, 16 * SS, 48 * SS - 1, 48 * SS - 1), radius=10 * SS, fill=255)
+    box = box.resize((64, 64), Image.LANCZOS)
+    soft = box.filter(ImageFilter.GaussianBlur(6)).point(lambda v: min(255, v * 7 // 4))
+    img = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+    img.putalpha(ImageChops.subtract(soft, box))
+    return img
+
+
 # Playing cards (Solitaire, Beecell): the Mac's CardView drawn at runtime from these.
 FACE_FONT = os.path.join(ROOT, "windows", "src", "SoliBee.Desktop", "Assets", "Apple Chancery.ttf")
 RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
@@ -466,6 +478,7 @@ def main():
     save(card_shadow(), "card_shadow.tga")
     save(star(), "star.tga")
     save(badge_glow(), "badge_glow.tga")
+    save(box_glow(), "box_glow.tga")
     save(icon(), "icon.tga")
 
 
