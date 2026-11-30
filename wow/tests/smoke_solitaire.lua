@@ -358,6 +358,30 @@ do
     SP.hint()
     local nine = P.cards[rg.state.tableau[1][1].id]
     check(nine.hintRing:IsShown(), "Hint rings the card the 8 goes onto")
+    -- Every card of a moving stack is ringed, and empty foundations show "A" (code
+    -- review 5, #6 and #7).
+    W.advance(2.5)
+    local sg = position({ tableau = { { "H9" }, { "S8", "H7" }, {}, {}, {}, {}, {} } })
+    P.setGame(sg)
+    SP.refresh()
+    for i = 1, 4 do
+        check(P.slots["f" .. i].ace:IsShown() and P.slots["f" .. i].ace:GetText() == "A", "empty foundation shows A")
+    end
+    local stack
+    for k, h in ipairs(sg:hints()) do if h.cards and #h.cards == 2 then stack = k end end
+    check(stack, "a two-card move is hinted")
+    for _ = 1, stack do SP.hint() end
+    for _, c in ipairs(sg.state.tableau[2]) do
+        check(P.cards[c.id].hintRing:IsShown(), "Hint rings every card of the stack")
+    end
+    W.advance(2.5)
+    local ag = position({ foundations = { { "S1" }, {}, {}, {} } })
+    P.setGame(ag)
+    SP.refresh()
+    check(not P.slots.f1.ace:IsShown() and P.slots.f2.ace:IsShown(), "the A goes once a card is there")
+    P.setGame(rg)
+    SP.refresh()
+    SP.hint()
     W.advance(1.1)
     check(rg.state.seconds >= 1 and nine.hintRing:IsShown(), "and that ring stays through a clock tick")
     W.advance(2)

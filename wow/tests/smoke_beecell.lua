@@ -212,6 +212,21 @@ do
     BP.hint()
     check(ringed(list[1].cards[1]), "pressed after it fades: the best move again")
     W.advance(2.5)
+    -- Every card of a moving stack is ringed, and empty foundations show "A" (code
+    -- review 5, #6 and #7).
+    local sg = position({ tableau = { { "H9" }, { "S8", "H7" }, {}, {}, {}, {}, {}, {} } })
+    P.setGame(sg)
+    BP.refresh()
+    check(P.slots.f1.ace:IsShown() and P.slots.f1.ace:GetText() == "A", "empty foundation shows A")
+    local stack
+    for k, h in ipairs(sg:hints()) do if #h.cards == 2 then stack = k end end
+    check(stack, "a two-card move is hinted")
+    for _ = 1, stack do BP.hint() end
+    for _, c in ipairs(sg.state.tableau[2]) do check(ringed(c), "Hint rings every card of the stack") end
+    W.advance(2.5)
+    P.setGame(position({ foundations = { { "D1" } } }))
+    BP.refresh()
+    check(not P.slots.f1.ace:IsShown() and P.slots.f2.ace:IsShown(), "the A goes once a card is there")
 end
 -- Autocomplete box, win box, New Game asks mid-game, stats, saving.
 do

@@ -69,6 +69,7 @@ function BP.refresh()
         local c = s.cells[i][1]
         if c then show(c, colX(i), TOP_Y, 3, { kind = "cell", i = i }, 1) end
         local f = s.foundations[i]
+        slots["f" .. i].ace:SetShown(#f == 0)
         if #f > 0 then show(f[#f], colX(4 + i), TOP_Y, 3, { kind = "foundation", i = i }, #f) end
     end
     for i = 1, 8 do
@@ -87,7 +88,9 @@ function BP.refresh()
         end
     end
     if hint then
-        if hint.card and cards[hint.card.id] then cards[hint.card.id].hintRing:Show() end
+        for _, c in ipairs(hint.cards) do
+            if cards[c.id] then cards[c.id].hintRing:Show() end
+        end
         if hint.card2 and cards[hint.card2.id] then cards[hint.card2.id].hintRing:Show() end
         if hint.target then hint.target:Show() end
     end
@@ -331,7 +334,7 @@ function BP.hint()
     BP.hintIndex = ((BP.hintIndex or 0) % #list) + 1
     local h = list[BP.hintIndex]
     local dest = game:pile(h.to)
-    hint = { card = h.cards[1] }
+    hint = { cards = h.cards }
     if dest[#dest] then hint.card2 = dest[#dest] else hint.target = slots[refKey(h.to)].glow end
     local mine = hintToken
     BP.refresh()
@@ -386,6 +389,15 @@ local function makeSlot(key, ref, x, y, h)
     b.glow:SetSize(CW, CH)
     b.glow:SetVertexColor(1, 0.843, 0)
     b.glow:Hide()
+    -- The app's faint "A" on an empty foundation (51 points on its 128-wide card).
+    if ref.kind == "foundation" then
+        b.ace = b:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        local font = b.ace:GetFont()
+        if font then b.ace:SetFont(font, math.floor(CW * 51 / 128), "") end
+        b.ace:SetPoint("CENTER", b, "TOPLEFT", CW / 2, -CH / 2)
+        b.ace:SetTextColor(1, 1, 1, 0.2)
+        b.ace:SetText("A")
+    end
     b.ref = ref
     b:SetScript("OnClick", function() onSlotClick(ref) end)
     slots[key] = b

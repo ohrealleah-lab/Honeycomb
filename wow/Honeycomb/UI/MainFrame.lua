@@ -69,7 +69,7 @@ local revealed = {}          -- hand cards that have turned face up after the de
 local heldOwners = nil       -- captured cells still showing their old owner (banner pause)
 local holdBoard = false      -- the board isn't redrawn until a pending reveal commits
 local pointHighlight = nil   -- Honey Mode: {cell, dirs} stats that just captured, in gold
-local hintButton, undoButton, statsButton
+local hintButton, undoButton, rematchButton, statsButton
 local undoStack = {}         -- snapshots from before each of your moves this round
 local lastPlayerMove, pendingUndoRepeat = nil, nil
 local hintRunner = AIRunner.new()
@@ -232,7 +232,12 @@ function UI.refresh()
     -- Toolbar: Hint is hidden against Killer Bee or with Hide Hint Button on.
     local settings = Profile.settings()
     local difficulty = (m and m.difficulty) or Profile.options().difficulty
-    if difficulty == "ultraHard" or settings.hideHintButton then hintButton:Hide() else hintButton:Show() end
+    -- Once a match is over, Hint and Undo go and Rematch takes their place (like the app),
+    -- so it's still there after the result box is closed.
+    local over = m ~= nil and m.state == "over"
+    hintButton:SetShown(not (over or difficulty == "ultraHard" or settings.hideHintButton))
+    undoButton:SetShown(not over)
+    rematchButton:SetShown(over and Session.canRematch() and true or false)
     -- Manage Decks is for between matches, and not for No Stress Mode (which picks the deck
     -- itself), like the app.
     decksButton:SetShown(not (m and m.state ~= "over") and not settings.noStressMode)
@@ -1199,7 +1204,7 @@ local function createHands()
     ghost:SetScript("OnUpdate", moveGhostToCursor)
 end
 
--- Toolbar: Rules, Hint, Undo, Start/Quit/New Match, Manage Decks, Options.
+-- Toolbar: Rules, Hint, Undo, Start/Quit/New Match, Rematch, Manage Decks, View Stats.
 local function createToolbar()
     local function toolButton(text, w)
         local b = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
@@ -1210,6 +1215,9 @@ local function createToolbar()
     mainButton = toolButton(L.startMatch, 104)
     mainButton:SetPoint("BOTTOM", content, "BOTTOM", 0, 10)
     mainButton:SetScript("OnClick", onMainButton)
+    rematchButton = toolButton(L.rematch, 80)
+    rematchButton:SetScript("OnClick", function() UI.rematch() end)
+    rematchButton:Hide()
     undoButton = toolButton(L.undo, 56)
     undoButton:SetPoint("RIGHT", mainButton, "LEFT", -6, 0)
     undoButton:SetScript("OnClick", function() UI.undo() end)
@@ -1227,8 +1235,8 @@ local function createToolbar()
     statsButton = toolButton(L.viewStats, 120)
     statsButton:SetScript("OnClick", function() StatsWindow.open() end)
     -- One row, centred along the bottom (Leah, 2026-11-28); UI.refresh re-centres it when
-    -- Hint or Manage Decks comes or goes.
-    UI.toolbar = { rulesButton, hintButton, undoButton, mainButton, decksButton, statsButton }
+    -- a button comes or goes.
+    UI.toolbar = { rulesButton, hintButton, undoButton, mainButton, rematchButton, decksButton, statsButton }
     ns.Games.centerRow(UI.toolbar, 10)
     DecksWindow.onChange = UI.refresh
     DecksWindow.onShownChanged = UI.onDecksShownChanged
@@ -1524,6 +1532,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              undoButton = function() return undoButton end,
              mainButton = function() return mainButton end,
              decksButton = function() return decksButton end,
+             rematchButton = function() return rematchButton end,
              hintShown = function() return hintShown end,
              undoDepth = function() return #undoStack end,
              heldOwners = function() return heldOwners end,

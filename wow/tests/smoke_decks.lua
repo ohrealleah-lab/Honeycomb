@@ -247,6 +247,27 @@ do
     check(button:IsShown(), "back with No Stress Mode off")
 end
 
+-- After a match, Rematch is on the toolbar and Hint and Undo are gone (code review 5, #5).
+do
+    local rematch, hint, undo = T.rematchButton(), T.hintButton(), T.undoButton()
+    check(not rematch:IsShown() and undo:IsShown(), "no match: Undo, no Rematch")
+    UI.newMatch()
+    check(not rematch:IsShown() and undo:IsShown(), "during a match: Undo, no Rematch")
+    UI.quitMatch()
+    local m = playUIMatch(UI.newMatch)
+    W.advance(1.6)
+    check(rematch:IsShown() and not hint:IsShown() and not undo:IsShown(), "after a match: Rematch instead")
+    local width, count = 0, 0
+    for _, b in ipairs(UI.toolbar) do
+        if b:IsShown() then width, count = width + b:GetWidth(), count + 1 end
+    end
+    check(width + 6 * (count - 1) <= 600, "the toolbar still fits the window: " .. width)
+    rematch:GetScript("OnClick")()
+    check(UI.match ~= m and UI.match.state == "playing", "Rematch starts a new match")
+    check(not rematch:IsShown() and undo:IsShown(), "and leaves the toolbar")
+    UI.quitMatch()
+end
+
 -- Only captured opponent cards you don't own can be stolen (without steal protection).
 do
     local m = ns.Match.new({ playerDeck = { ns.CARDS[1], ns.CARDS[2], ns.CARDS[3], ns.CARDS[4], ns.CARDS[5] },

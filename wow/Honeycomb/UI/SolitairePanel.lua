@@ -105,6 +105,7 @@ function SP.refresh()
     -- Foundations: their top cards.
     for i = 1, 4 do
         local f = s.foundations[i]
+        slots["f" .. i].ace:SetShown(#f == 0)
         if #f > 0 then
             local w = show(f[#f], cardX(3 + i), TOP_Y, 3)
             w.ref, w.index = { kind = "foundation", i = i }, #f
@@ -131,9 +132,11 @@ function SP.refresh()
             if c and cards[c.id] then cards[c.id].ring:Show() end
         end
     end
-    -- The hint's rings: the card to move and the card it goes onto. Drawn here so the
+    -- The hint's rings: every card to move and the card it goes onto. Drawn here so the
     -- clock's refresh every second keeps both (review 3, #4).
-    if hint and hint.card and cards[hint.card.id] then cards[hint.card.id].hintRing:Show() end
+    for _, c in ipairs(hint and hint.cards or {}) do
+        if cards[c.id] then cards[c.id].hintRing:Show() end
+    end
     if hint and hint.card2 and cards[hint.card2.id] then cards[hint.card2.id].hintRing:Show() end
     if hint and hint.target then hint.target:Show() end
 
@@ -465,12 +468,12 @@ function SP.hint()
     SP.hintIndex = ((SP.hintIndex or 0) % #list) + 1
     local h = list[SP.hintIndex]
     if h.stock then
-        hint = { card = game.state.stock[#game.state.stock], target = nil }
-        if not hint.card then hint.target = slots.stock.glow end
+        hint = { cards = { game.state.stock[#game.state.stock] } }
+        if not hint.cards[1] then hint.target = slots.stock.glow end
     else
         local dest = game:pile(h.to)
         local destTop = dest[#dest]
-        hint = { card = h.cards[1] }
+        hint = { cards = h.cards }
         if destTop then hint.card2 = destTop else hint.target = slots[refKey(h.to)].glow end
     end
     local mine = hintToken
@@ -526,6 +529,15 @@ local function makeSlot(key, ref, x, y, h)
     b.glow:SetSize(CW, CH)
     b.glow:SetVertexColor(1, 0.843, 0)
     b.glow:Hide()
+    -- The app's faint "A" on an empty foundation (51 points on its 128-wide card).
+    if ref.kind == "foundation" then
+        b.ace = b:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        local font = b.ace:GetFont()
+        if font then b.ace:SetFont(font, math.floor(CW * 51 / 128), "") end
+        b.ace:SetPoint("CENTER", b, "TOPLEFT", CW / 2, -CH / 2)
+        b.ace:SetTextColor(1, 1, 1, 0.2)
+        b.ace:SetText("A")
+    end
     b.ref = ref
     b:SetScript("OnClick", function() onSlotClick(ref) end)
     slots[key] = b
