@@ -208,6 +208,28 @@ function Game:pickUp(ref, index)
     return out
 end
 
+-- Smart drop (the app's SmartDrop): you grabbed one card too many? Where in `cards` the
+-- longest part that can go to `ref` starts, trimming from the grabbed end, or nil.
+function Game:smartStart(cards, ref)
+    for k = 1, #cards do
+        local part = {}
+        for j = k, #cards do part[#part + 1] = cards[j] end
+        if self:isValidMove(part, ref) then return k end
+    end
+    return nil
+end
+
+-- What a drag picks up. In a column that's every card from the grabbed one down, in order
+-- or not, like the app: the drop moves the part that fits.
+function Game:dragStack(ref, index)
+    if ref.kind ~= "tableau" then return self:pickUp(ref, index) end
+    local pile = self:pile(ref)
+    if not index or not pile[index] then return nil end
+    local out = {}
+    for k = index, #pile do out[#out + 1] = pile[k] end
+    return out
+end
+
 local function pushUndo(self)
     self.movedThisDeal = true
     local u = self.undo

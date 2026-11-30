@@ -257,7 +257,7 @@ local function onDragStart(w)
     -- A drag closes a banner and carries on (a plain click only closes it, like the
     -- app; WoW-only, Leah 2026-11-27).
     if banners then banners.clickDismiss() end
-    local moving = game:pickUp(w.ref, w.index)
+    local moving = game:dragStack(w.ref, w.index)
     if not moving then return end
     -- The ghosts take the window's zoom (feature 11), so they match the cards on screen;
     -- everything here is in the dragged card's own units.
@@ -289,7 +289,8 @@ function onDragStop()
     dragging = nil
     for _, g in ipairs(ghost) do g:Hide() end
     local to = pileUnderCursor()
-    if not (to and tryMove(d.ref, d.index, to)) then BP.refresh() end
+    local from = to and game:smartStart(d.cards, to)   -- only the part that fits moves
+    if not (from and tryMove(d.ref, d.index + from - 1, to)) then BP.refresh() end
 end
 
 ---------------------------------------------------------------------------
@@ -477,7 +478,7 @@ function BP.create(stage)
         w:Hide()
         cards[id] = w
     end
-    for k = 1, 13 do
+    for k = 1, 19 do   -- a whole column: 7 dealt and a run built on them
         local g = PlayingCard.create(UIParent, CW, CH)
         g:SetFrameStrata("TOOLTIP")
         g:SetFrameLevel(10 + k)

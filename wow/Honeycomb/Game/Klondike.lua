@@ -245,6 +245,17 @@ function Game:isValidMove(cards, ref)
     return false
 end
 
+-- Smart drop (the app's SmartDrop): you grabbed one card too many? Where in `cards` the
+-- longest part that can go to `ref` starts, trimming from the grabbed end, or nil.
+function Game:smartStart(cards, ref)
+    for k = 1, #cards do
+        local part = {}
+        for j = k, #cards do part[#part + 1] = cards[j] end
+        if self:isValidMove(part, ref) then return k end
+    end
+    return nil
+end
+
 local function pushUndo(self)
     self.movedThisDeal = true
     self.lastMove = nil   -- a draw or recycle clears it; move() sets it after this

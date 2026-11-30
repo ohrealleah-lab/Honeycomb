@@ -1534,7 +1534,7 @@ function UI.toggle()
 end
 
 -- For the offline tests.
-UI._test = { postGame = function() return postGame end, showPostGame = showPostGame, cells = cells, playerCards = playerCards, opponentCards = opponentCards,
+UI._test = { finishMatch = finishMatch, cells = cells, playerCards = playerCards, opponentCards = opponentCards,
              onHandClick = onHandClick, onCellClick = onCellClick,
              onDragStart = onDragStart, onDragStop = onDragStop,
              isBusy = function() return busy end,

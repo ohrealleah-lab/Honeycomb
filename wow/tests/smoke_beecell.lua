@@ -298,6 +298,38 @@ do
     check(HoneycombDB.resume.beecell and HoneycombDB.resume.beecell.v == 1, "saved on logout")
 end
 
+-- Smart drop: dragging one card too many moves just the part that fits, like the app.
+do
+    Games.select("beecell")
+    local function drag(card, slot)
+        P.onDragStart(P.cards[card.id])
+        P.slots[slot]._mouseOver = true
+        P.onDragStop()
+        P.slots[slot]._mouseOver = false
+    end
+    -- S10 H9 C8 onto a black 10: the 9 and 8 fit.
+    local g = position({ tableau = { { "S10", "H9", "C8" }, { "C10" } } })
+    P.setGame(g)
+    BP.refresh()
+    drag(g.state.tableau[1][1], "t2")
+    check(#g.state.tableau[1] == 1 and #g.state.tableau[2] == 3 and g.state.tableau[2][2].rank == 9,
+        "the part that fits moves; the extra card stays")
+    -- Grabbed above a break in the run: the run underneath still moves.
+    g = position({ tableau = { { "S2", "H9", "C8" }, { "C10" } } })
+    P.setGame(g)
+    BP.refresh()
+    drag(g.state.tableau[1][1], "t2")
+    check(#g.state.tableau[1] == 1 and #g.state.tableau[2] == 3, "a card that isn't part of the run is left behind")
+    -- Onto a free cell only the bottom card fits.
+    g = position({ tableau = { { "S10", "H9", "C8" } } })
+    P.setGame(g)
+    BP.refresh()
+    drag(g.state.tableau[1][1], "c1")
+    check(#g.state.cells[1] == 1 and g.state.cells[1][1].rank == 8 and #g.state.tableau[1] == 2,
+        "a free cell takes the bottom card")
+    BP.deal()
+end
+
 print(("Beecell tests passed (%d checks)"):format(checks))
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("BEECELL SMOKE TEST PASSED")

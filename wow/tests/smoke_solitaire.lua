@@ -679,6 +679,27 @@ do
     Games.select("solitaire")
 end
 
+-- Smart drop: dragging one card too many moves just the part that fits, like the app.
+do
+    Games.select("solitaire")
+    local g = position({ tableau = { { "S10", "H9", "C8" }, { "C10" }, {}, {}, {}, {}, {} } })
+    P.setGame(g)
+    SP.refresh()
+    local function drag(card, slot)
+        P.onDragStart(P.cards[card.id])
+        P.slots[slot]._mouseOver = true
+        P.onDragStop()
+        P.slots[slot]._mouseOver = false
+    end
+    drag(g.state.tableau[1][1], "t2")   -- grabbed from the black 10: the 9 and 8 fit the 10
+    check(#g.state.tableau[1] == 1 and #g.state.tableau[2] == 3 and g.state.tableau[2][2].rank == 9,
+        "the part that fits moves; the extra card stays")
+    check(g.state.moves == 1, "as one move")
+    drag(g.state.tableau[2][1], "t3")   -- nothing in this stack can go on an empty column
+    check(#g.state.tableau[2] == 3 and g.state.moves == 1, "nothing fits: nothing moves")
+    SP.deal()
+end
+
 print(("Solitaire tests passed (%d checks)"):format(checks))
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("SOLITAIRE SMOKE TEST PASSED")

@@ -468,7 +468,8 @@ function onDragStop()
     dragging = nil
     for _, g in ipairs(ghost) do g:Hide() end
     local to = pileUnderCursor()
-    if not (to and tryMove(d.ref, d.index, to)) then SP.refresh() end
+    local from = to and game:smartStart(d.cards, to)   -- only the part that fits moves
+    if not (from and tryMove(d.ref, d.index + from - 1, to)) then SP.refresh() end
 end
 
 ---------------------------------------------------------------------------
