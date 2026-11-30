@@ -95,7 +95,7 @@ en una sola ventana, con pestañas para cambiar de juego. Escribe **/honeycomb**
 
 **Beecell (FreeCell)**
 - Una baraja, cuatro celdas libres y ocho columnas.
-- Mueve escaleras enteras de una vez cuando tus celdas libres y columnas vacías lo permiten.
+- Mueve secuencias enteras de una vez cuando tus celdas libres y columnas vacías lo permiten.
 - Pista, Deshacer, cronómetro y autocompletar.
 
 **Póker de Descarte**
