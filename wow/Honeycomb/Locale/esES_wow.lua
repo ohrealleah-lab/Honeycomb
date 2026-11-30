@@ -5,7 +5,6 @@ local _, ns = ...
 if not ns.SPANISH then return end
 local L = ns.L
 
-L.you = "Tú"
 L.yourTurn = "Tu turno"
 L.opponentTurnFmt = "%s está pensando..."
 L.pressStart = "Pulsa Iniciar Partida para jugar."

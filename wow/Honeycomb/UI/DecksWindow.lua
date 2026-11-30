@@ -310,8 +310,18 @@ local function buildBuilder()
     bar:SetPoint("TOPLEFT", 10, -234)
     builderGrid = CardGrid.create(builder, {
         cols = 10, rows = 2, cardW = 64, cardH = 90, gap = 8,
-        onClick = function(id)
-            for _, x in ipairs(editing.cards) do if x == id then return end end
+        onClick = function(id, button)
+            for i, x in ipairs(editing.cards) do
+                if x == id then
+                    -- Right-click takes it out of the deck again, like the app.
+                    if button == "RightButton" then
+                        table.remove(editing.cards, i)
+                        refreshBuilder()
+                    end
+                    return
+                end
+            end
+            if button == "RightButton" then return end
             if #editing.cards < 5 then
                 editing.cards[#editing.cards + 1] = id
                 refreshBuilder()

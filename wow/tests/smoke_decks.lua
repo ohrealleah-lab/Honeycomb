@@ -250,7 +250,14 @@ end
 -- After a match, Rematch is on the toolbar and Hint and Undo are gone (code review 5, #5).
 do
     local rematch, hint, undo = T.rematchButton(), T.hintButton(), T.undoButton()
-    check(not rematch:IsShown() and undo:IsShown(), "no match: Undo, no Rematch")
+    UI.match = nil
+    UI.refresh()
+    check(not rematch:IsShown() and not undo:IsShown() and not hint:IsShown(), "no match: no Hint, Undo or Rematch")
+    -- Before a match both hands are five card backs (code review 5, #9).
+    for k = 1, 5 do
+        check(T.playerCards[k]:IsShown() and T.playerCards[k].back:IsShown(), "your hand is face down")
+        check(T.opponentCards[k]:IsShown() and T.opponentCards[k].back:IsShown(), "so is theirs")
+    end
     UI.newMatch()
     check(not rematch:IsShown() and undo:IsShown(), "during a match: Undo, no Rematch")
     UI.quitMatch()
@@ -266,6 +273,33 @@ do
     check(UI.match ~= m and UI.match.state == "playing", "Rematch starts a new match")
     check(not rematch:IsShown() and undo:IsShown(), "and leaves the toolbar")
     UI.quitMatch()
+end
+
+-- Your hand is labelled with your rank, by cards collected (code review 5, #8).
+do
+    local count = Profile.ownedCount
+    local function rank(n)
+        Profile.ownedCount = function() return n end
+        return Profile.rankName()
+    end
+    check(rank(9) == L.playerLabel and rank(10) == "Nurse Bee" and rank(49) == "Scout Bee", "the early ranks")
+    check(rank(499) == "Swarm Leader" and rank(500) == "Hive Monarch", "the late ranks")
+    check(rank(ns.Cards.count()) == "Apiarist", "every card: Apiarist")
+    Profile.ownedCount = count
+end
+
+-- A changed Pollination/Smoked Out badge glows for a second (code review 5, #10).
+do
+    local card = ns.CardView.create(UIParent, 90, 127)
+    card:SetCard(ns.CARDS[1], PLAYER, false, 1)
+    check(not card.modGlow:IsShown(), "no glow just from showing a card")
+    card:PulseModifier()
+    check(card.modGlow:IsShown(), "the badge glows")
+    W.advance(1.4)
+    check(not card.modGlow:IsShown(), "and stops")
+    card:PulseModifier()
+    card:SetCard(ns.CARDS[2], PLAYER, false, 0)
+    check(not card.modGlow:IsShown(), "another card takes no glow with it")
 end
 
 -- Only captured opponent cards you don't own can be stolen (without steal protection).
@@ -359,6 +393,20 @@ B.slots[1]:GetScript("OnClick")()
 check(#B.editing.cards == n - 1, "tap a deck card to remove it")
 B.cancel:GetScript("OnClick")()
 check(#HoneycombDB.decks[2].cardIds == n, "Cancel keeps the saved deck")
+-- Right-clicking a bank card takes it out of the deck, and never adds one (code review 5, #11).
+DW.openBuilder(2)
+local inDeck, outside = B.editing.cards[1], nil
+local function bankCard(want)
+    for _, card in ipairs(B.grid.cards) do if card.id == want then return card end end
+end
+B.grid:SetIds({ inDeck }, false)
+local card = bankCard(inDeck)
+n = #B.editing.cards
+card:GetScript("OnClick")(card, "RightButton")
+check(#B.editing.cards == n - 1, "right-click removes it from the deck")
+card:GetScript("OnClick")(card, "RightButton")
+check(#B.editing.cards == n - 1, "right-click doesn't add it")
+B.cancel:GetScript("OnClick")()
 
 -- Start Over from the window asks first.
 DW.open()

@@ -111,6 +111,21 @@ end
 
 function Profile.isBankFull() return Profile.ownedCount() >= Cards.count() end
 
+-- The label over your hand, by cards collected (honeycombLocalizedPlayerRankName).
+local RANKS = {
+    { 500, "rankHiveMonarch" }, { 400, "rankSwarmLeader" }, { 300, "rankRoyalAttendant" },
+    { 200, "rankCombArchitect" }, { 150, "rankWaggleDancer" }, { 100, "rankGuardBee" },
+    { 50, "rankWorkerBee" }, { 20, "rankScoutBee" }, { 10, "rankNurseBee" },
+}
+function Profile.rankName()
+    local n = Profile.ownedCount()
+    if n >= Cards.count() then return ns.L.rankApiarist end
+    for _, r in ipairs(RANKS) do
+        if n >= r[1] then return ns.L[r[2]] end
+    end
+    return ns.L.playerLabel
+end
+
 function Profile.isFavorite(id) return HoneycombDB.favorites[id] == true end
 function Profile.toggleFavorite(id)
     HoneycombDB.favorites[id] = (not HoneycombDB.favorites[id]) or nil

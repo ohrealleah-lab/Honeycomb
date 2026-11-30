@@ -105,7 +105,7 @@ function BP.refresh()
     ns.Games.centerRow(BP.toolbar, 10)   -- re-centred when Hint comes or goes
     buttons.hint:SetEnabled(not s.won)
     -- The app's boxes.
-    boxes.win:SetShown(s.won)
+    boxes.win:SetShown(s.won and not dismissed.win)
     if s.won then
         local scorePart = L.scoreFmt:format(tostring(s.score))
         boxes.win.lines:SetText(ns.Profile.settings().noStressMode and scorePart
@@ -154,6 +154,7 @@ local function afterChange()
         banners.dealt(game)
         banners.scheduleIdle()   -- a move (or a new deal) restarts the idle minute
     end
+    if not game.state.won then dismissed.win = nil end
     if not game.stuck then dismissed.stuck = nil end
     if not game.autocomplete then dismissed.auto = nil end
     BP.refresh()
@@ -497,6 +498,7 @@ function BP.create(stage)
 
     boxes.win = makeBox(L.youWin, 130)
     boxButton(boxes.win, L.playAgain, function() BP.deal() end):SetPoint("BOTTOM", 0, 16)
+    closeButton(boxes.win, "win")
     boxes.stuck = makeBox(L.gameOver, 140)
     boxes.stuck.lines:SetText(L.noMovesRemaining)
     boxButton(boxes.stuck, L.newGame, function() BP.deal() end):SetPoint("BOTTOMRIGHT", boxes.stuck, "BOTTOM", -4, 16)

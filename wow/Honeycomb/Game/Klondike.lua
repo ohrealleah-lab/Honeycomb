@@ -114,6 +114,8 @@ function Game:deal(countAsNew)
     end
     self.undo = {}
     self.lastMove = nil
+    -- For the idle stock nudge: has the stock been used, and has it already glowed.
+    self.hasDrawn, self.nudged = false, false
 
     local deck = {}
     for _, suit in ipairs({ "H", "D", "S", "C" }) do
@@ -160,6 +162,7 @@ function Game:restart()
     self:stopTimer()
     self.undo = {}
     self.lastMove = nil
+    self.hasDrawn, self.nudged = false, false
     if self.state.won then
         -- Replaying a won deal is a new game: counts as played; in Vegas a fresh buy-in.
         self.movedThisDeal = false
@@ -257,6 +260,7 @@ function Game:draw()
     if #s.stock == 0 then return self:recycle() end
     pushUndo(self)
     self:startTimer()
+    self.hasDrawn = true
     local n = s.drawMode == "one" and 1 or math.min(3, #s.stock)
     for _ = 1, n do
         local c = table.remove(s.stock)
@@ -274,6 +278,7 @@ function Game:recycle()
     local s = self.state
     if #s.stock > 0 or #s.waste == 0 or not self:canRecycle() then return false end
     pushUndo(self)
+    self.hasDrawn = true
     s.recycles = s.recycles + 1
     for i = #s.waste, 1, -1 do
         local c = s.waste[i]

@@ -84,6 +84,8 @@ local HINT_TIME = 2.0        -- a hint stays highlighted for 2 seconds
 local HONEY_HIGHLIGHT = 0.5  -- Honey Mode: capturing stats glow gold this long first
 
 local function match() return UI.match end
+-- Before a match both hands show five card backs, like the app.
+local PLACEHOLDER = {}
 local function opponentName(m) return L.difficultyNames[(m and m.difficulty) or Profile.options().difficulty] end
 
 -- Hand slot k's offset from the hand column's top-left (2 on top, 2 below, 1 centered).
@@ -195,6 +197,14 @@ function UI.refresh()
                 card:CancelFlip()
                 card:SetCard(data, owner, fd, mod)
             end
+            -- Pollination/Smoked Out changed on a card already there: pulse it, like the app.
+            if s and data and s.data == data and (s.mod or 0) ~= (mod or 0) then
+                if s.owner ~= owner or s.fd ~= fd then
+                    C_Timer.After(0.4, function() card:PulseModifier() end)   -- after the flip
+                else
+                    card:PulseModifier()
+                end
+            end
             shown[i] = data and { data = data, owner = owner, fd = fd, mod = mod } or nil
         end
         if shown[i] and shown[i].owner == PLAYER then shownPlayerCells = shownPlayerCells + 1 end
@@ -213,7 +223,11 @@ function UI.refresh()
     for k = 1, 5 do
         local pc, oc = playerCards[k], opponentCards[k]
         local p = playerShown and playerShown[k] or nil
-        pc:SetCard(p and p.data, PLAYER, p and m.state ~= "over" and not revealed[p])
+        if m then
+            pc:SetCard(p and p.data, PLAYER, p and m.state ~= "over" and not revealed[p])
+        else
+            pc:SetCard(PLACEHOLDER, PLAYER, true)
+        end
         pc:SetSelected(selected == k)
         pc:SetRequired((p and pMandated == k) or (p and swapping and swapping[p])
             or (p and hintShown and hintShown.k == k) or false)
@@ -221,7 +235,11 @@ function UI.refresh()
         else pc:SetAlpha(dragging == k and 0.35 or 1) end
         local o = m and m.opponentHand[k] or nil
         local faceUp = o and (winReveal or (m:isOpponentCardVisible(o) and revealed[o]))
-        oc:SetCard(o and o.data, OPPONENT, not faceUp)
+        if m then
+            oc:SetCard(o and o.data, OPPONENT, not faceUp)
+        else
+            oc:SetCard(PLACEHOLDER, OPPONENT, true)
+        end
         oc:SetAlpha((flying and flying.opponent == k) and 0 or 1)
         oc:SetRequired((o and oMandated == k) or (o and swapping and swapping[o]) or false)
     end
@@ -232,11 +250,12 @@ function UI.refresh()
     -- Toolbar: Hint is hidden against Killer Bee or with Hide Hint Button on.
     local settings = Profile.settings()
     local difficulty = (m and m.difficulty) or Profile.options().difficulty
-    -- Once a match is over, Hint and Undo go and Rematch takes their place (like the app),
-    -- so it's still there after the result box is closed.
+    -- Hint and Undo are only there during a match; once it's over Rematch takes their place
+    -- (like the app), so it's still there after the result box is closed.
     local over = m ~= nil and m.state == "over"
-    hintButton:SetShown(not (over or difficulty == "ultraHard" or settings.hideHintButton))
-    undoButton:SetShown(not over)
+    local inMatch = m ~= nil and not over
+    hintButton:SetShown(inMatch and difficulty ~= "ultraHard" and not settings.hideHintButton)
+    undoButton:SetShown(inMatch)
     rematchButton:SetShown(over and Session.canRematch() and true or false)
     -- Manage Decks is for between matches, and not for No Stress Mode (which picks the deck
     -- itself), like the app.
@@ -246,7 +265,7 @@ function UI.refresh()
     undoButton:SetEnabled(UI.canUndo() and true or false)
 
     if not m then
-        playerLabel:SetText(L.you)
+        playerLabel:SetText(Profile.rankName())
         opponentLabel:SetText(opponentName(nil))
         statusText:SetText(L.pressStart)
         mainButton:SetText(L.startMatch)
@@ -260,7 +279,7 @@ function UI.refresh()
         p = shownPlayerCells + #m.playerHand
         o = (onBoard - shownPlayerCells) + #m.opponentHand
     end
-    playerLabel:SetText(("%s  |cffffffff%d|r"):format(L.you, p))
+    playerLabel:SetText(("%s  |cffffffff%d|r"):format(Profile.rankName(), p))
     opponentLabel:SetText(("%s  |cffffffff%d|r"):format(opponentName(m), o))
     if m.state == "over" then mainButton:SetText(L.newMatch) else mainButton:SetText(L.toolbarQuitMatch) end
     if m.state == "over" then

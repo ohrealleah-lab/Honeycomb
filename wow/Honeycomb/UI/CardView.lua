@@ -308,6 +308,12 @@ function CardView.create(parent, w, h)
     ns.CardFont.register(b.modText, math.max(9, math.floor(w * 0.19)), "OUTLINE")
     b.modText:SetPoint("TOPRIGHT", body, "TOPRIGHT", -math.floor(w * 0.07), -math.floor(h * 0.05))
     b.modText:Hide()
+    -- A soft glow behind the badge for a second after it changes.
+    b.modGlow = body:CreateTexture(nil, "ARTWORK", nil, 7)
+    b.modGlow:SetTexture(MEDIA .. "badge_glow.tga")
+    b.modGlow:SetPoint("CENTER", b.modText, "CENTER")
+    b.modGlow:SetSize(w * 0.5, w * 0.5)
+    b.modGlow:Hide()
 
     b.ring = cardTexture(body, "OVERLAY", "card_ring.tga", 7)
     b.ring:SetVertexColor(unpack(CardView.SELECT_COLOR))
@@ -318,7 +324,7 @@ function CardView.create(parent, w, h)
 
     -- What fades out while the card turns over: text and small symbols can't be
     -- squeezed sideways (WoW smears them), so only the card itself narrows.
-    b.details = { b.suit, b.modText }
+    b.details = { b.suit, b.modText, b.modGlow }
     for _, s in ipairs(b.stars) do b.details[#b.details + 1] = s end
     for _, fs in ipairs(b.nums) do b.details[#b.details + 1] = fs end
 
@@ -338,6 +344,7 @@ function CardView.create(parent, w, h)
     shrink:SetOrder(2)
 
     b.SetCard = CardView.setCard
+    b.PulseModifier = CardView.pulseModifier
     b.SetSelected = CardView.setSelected
     b.SetRequired = CardView.setRequired
     b.HighlightStats = CardView.highlightStats
@@ -397,9 +404,64 @@ function CardView.pop(b)
     b.popAnim:Play()
 end
 
+function CardView.hideGlow(b)
+    if not b.modGlow then return end
+    b.glowToken = (b.glowToken or 0) + 1
+    b.modGlow:Hide()
+end
+
+-- Grows to 1.4x and back: 0.15 s out, 0.2 s in (the app's stat pulse).
+local function pulseAnim(region)
+    local group = region:CreateAnimationGroup()
+    local grow = group:CreateAnimation("Scale")
+    grow:SetScale(1.4, 1.4)
+    grow:SetDuration(0.15)
+    grow:SetSmoothing("OUT")
+    grow:SetOrder(1)
+    local shrink = group:CreateAnimation("Scale")
+    shrink:SetScale(1 / 1.4, 1 / 1.4)
+    shrink:SetDuration(0.2)
+    shrink:SetSmoothing("IN")
+    shrink:SetOrder(2)
+    return group
+end
+
+-- Pollination/Smoked Out changed: the numbers pulse and, while there is a badge, it glows
+-- for 1 s and fades over 0.3 s (the app's card.modifier change).
+function CardView.pulseModifier(b)
+    if not b.data or b.faceDown or not b.color then return end
+    if not b.numPulses then
+        b.numPulses = {}
+        for dir = 1, 4 do b.numPulses[dir] = pulseAnim(b.nums[dir]) end
+        b.glowFade = b.modGlow:CreateAnimationGroup()
+        local fade = b.glowFade:CreateAnimation("Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(0)
+        fade:SetStartDelay(1.0)
+        fade:SetDuration(0.3)
+        -- Hidden the moment the fade ends, so it can't flash back to full.
+        b.glowFade:SetScript("OnFinished", function() b.modGlow:Hide() end)
+    end
+    for dir = 1, 4 do
+        b.numPulses[dir]:Stop()
+        b.numPulses[dir]:Play()
+    end
+    CardView.hideGlow(b)
+    if not b.modText:IsShown() then return end
+    local token = b.glowToken
+    b.glowFade:Stop()
+    b.modGlow:SetVertexColor(b.color[1], b.color[2], b.color[3])
+    b.modGlow:Show()
+    b.glowFade:Play()
+    C_Timer.After(1.3, function()
+        if b.glowToken == token then b.modGlow:Hide() end
+    end)
+end
+
 -- data = card data or nil (hides the card); owner = Board.PLAYER/OPPONENT;
 -- faceDown = show the back; mod = Pollination/Smoked Out modifier (stage 4 shows it).
 function CardView.setCard(b, data, owner, faceDown, mod)
+    if data ~= b.data or faceDown or (mod or 0) == 0 then CardView.hideGlow(b) end
     b.data, b.owner, b.faceDown = data, owner, faceDown
     b.highlighted = nil
     if not data then

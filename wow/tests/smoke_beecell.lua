@@ -244,6 +244,15 @@ do
     BP.autocomplete()
     W.advance(1)
     check(g.state.won and P.boxes.win:IsShown(), "autocomplete wins; You Win!")
+    -- The win box has an X (code review 5, #15).
+    local x
+    for _, c in ipairs(P.boxes.win._children) do
+        if c._kind == "Button" and c:GetText() ~= L.playAgain then x = c end
+    end
+    check(x, "the win box has an X")
+    x:GetScript("OnClick")()
+    BP.refresh()
+    check(not P.boxes.win:IsShown(), "which keeps it closed")
     BP.deal()
     P.game():move({ P.game().state.tableau[1][#P.game().state.tableau[1]] }, T(1), CELL(1))
     BP.newGame()

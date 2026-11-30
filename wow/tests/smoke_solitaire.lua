@@ -583,6 +583,64 @@ do
     check(bee:IsShown(), "and it comes back")
 end
 
+-- An unused stock glows after 5 idle seconds, once a game (code review 5, #13).
+do
+    Games.select("solitaire")
+    Profile.settings().hideHintButton = false
+    SP.deal()
+    local g = P.game()
+    local function glowing()
+        local top = g.state.stock[#g.state.stock]
+        return P.cards[top.id].hintRing:IsShown()
+    end
+    W.advance(4.5)
+    check(not glowing(), "not yet")
+    W.advance(1)
+    check(glowing(), "the stock glows after 5 seconds")
+    W.advance(3)
+    check(not glowing(), "for 3 seconds")
+    W.advance(10)
+    check(not glowing(), "once a game")
+    SP.deal()
+    g = P.game()
+    g:draw()
+    W.advance(6)
+    check(not glowing(), "no nudge once you've drawn")
+    Profile.settings().hideHintButton = true
+    SP.deal()
+    g = P.game()
+    W.advance(6)
+    check(not glowing(), "none with Hide Hint Button")
+    Profile.settings().hideHintButton = false
+end
+-- The Game Over box's Restart doesn't ask (#14); the win box has an X (#15).
+do
+    SP.deal()
+    local g = P.game()
+    g:draw()
+    for _, c in ipairs(P.boxes.stuck._children) do
+        if c._kind == "Button" and c:GetText() == L.restartGame then c:GetScript("OnClick")() end
+    end
+    check(not ns.Confirm.isShown("HONEYCOMB_SOLITAIRE_RESTART") and P.game().state.moves == 0, "Restart straight away")
+    g = P.game()
+    g.state.won = true
+    SP.refresh()
+    check(P.boxes.win:IsShown(), "the win box")
+    local x
+    for _, c in ipairs(P.boxes.win._children) do
+        if c._kind == "Button" and c:GetText() ~= L.playAgain then x = c end
+    end
+    check(x, "has an X")
+    x:GetScript("OnClick")()
+    SP.refresh()
+    check(not P.boxes.win:IsShown(), "which keeps it closed")
+    SP.deal()
+    P.game().state.won = true
+    SP.refresh()
+    check(P.boxes.win:IsShown(), "the next win shows it again")
+    SP.deal()
+end
+
 print(("Solitaire tests passed (%d checks)"):format(checks))
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print("SOLITAIRE SMOKE TEST PASSED")

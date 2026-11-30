@@ -20,6 +20,8 @@ return {
     SetDisplayInfo = true,       -- PlayerModel (feature 14 test)
     SetDuration = true,
     SetFontObject = true,
+    SetFromAlpha = true,         -- Alpha animation (the badge glow's fade)
+    SetToAlpha = true,
     SetHighlightTexture = true,
     SetHorizTile = true,         -- tiled background pictures (feature 16), only if the client has it
     SetID = true,

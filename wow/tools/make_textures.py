@@ -291,6 +291,15 @@ def card_shadow():
     return on_tall_texture(img)
 
 
+def badge_glow():
+    """A soft white dot, tinted by the addon: the glow behind a Pollination/Smoked Out badge."""
+    dot = Image.new("L", (64, 64), 0)
+    ImageDraw.Draw(dot).ellipse((16, 16, 47, 47), fill=255)
+    img = Image.new("RGBA", (64, 64), (255, 255, 255, 0))
+    img.putalpha(dot.filter(ImageFilter.GaussianBlur(8)))
+    return img
+
+
 # Playing cards (Solitaire, Beecell): the Mac's CardView drawn at runtime from these.
 FACE_FONT = os.path.join(ROOT, "windows", "src", "SoliBee.Desktop", "Assets", "Apple Chancery.ttf")
 RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
@@ -456,6 +465,7 @@ def main():
         save(face_letter(letter), os.path.join("Cards", "face_%s.tga" % letter))
     save(card_shadow(), "card_shadow.tga")
     save(star(), "star.tga")
+    save(badge_glow(), "badge_glow.tga")
     save(icon(), "icon.tga")
 
 

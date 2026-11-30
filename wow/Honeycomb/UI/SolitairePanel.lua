@@ -33,6 +33,8 @@ local ghost = {}
 local selected                          -- { ref, index }
 local dragging                          -- { ref, index, cards, dx, dy }
 local hint, hintToken = nil, 0
+local nudge, nudgeToken = false, 0       -- the glow on an unused stock
+local NUDGE_DELAY, NUDGE_TIME = 5, 3     -- the app's: after 5 idle seconds, for 3 seconds
 local tickAcc = 0
 local popup
 local banners                           -- this game's banners (UI/GameBanners.lua, feature 12)
@@ -139,6 +141,10 @@ function SP.refresh()
     end
     if hint and hint.card2 and cards[hint.card2.id] then cards[hint.card2.id].hintRing:Show() end
     if hint and hint.target then hint.target:Show() end
+    local top = s.stock[#s.stock]
+    if nudge and top and cards[top.id] and not ns.Profile.settings().hideHintButton then
+        cards[top.id].hintRing:Show()
+    end
 
     -- Status bar (hidden in No Stress Mode, like the app).
     if ns.Profile.settings().noStressMode then
@@ -165,7 +171,7 @@ local dismissed = {}
 function SP.updateBoxes()
     local s = game.state
     local winning = s.won
-    boxes.win:SetShown(winning)
+    boxes.win:SetShown(winning and not dismissed.win)
     if winning then
         local scorePart = game:vegas() and L.bankrollFmt:format(K.money(K.bankroll)) or L.scoreFmt:format(tostring(s.score))
         boxes.win.lines:SetText(ns.Profile.settings().noStressMode and scorePart
@@ -252,8 +258,34 @@ local function pointPopup(delta, card)
     C_Timer.After(1.0, function() if popup.token == mine then popup:Hide() end end)
 end
 
+local function stopNudge()
+    nudgeToken = nudgeToken + 1
+    nudge = false
+end
+
+-- Never used the stock? It glows after 5 idle seconds, once a game, and not with Hide Hint
+-- Button on (the app's scheduleIdleStockHint). Every move starts the 5 seconds again.
+local function scheduleNudge()
+    stopNudge()
+    local function eligible()
+        return game and not game.hasDrawn and not game.nudged and not game.state.won
+            and not ns.Profile.settings().hideHintButton
+    end
+    if not eligible() then return end
+    local mine = nudgeToken
+    C_Timer.After(NUDGE_DELAY, function()
+        if nudgeToken ~= mine or not panel:IsVisible() or not eligible() then return end
+        game.nudged, nudge = true, true
+        SP.refresh()
+        C_Timer.After(NUDGE_TIME, function()
+            if nudgeToken == mine then nudge = false; SP.refresh() end
+        end)
+    end)
+end
+
 local function afterChange()
     selected = nil
+    scheduleNudge()
     clearHint()
     if game.justWon then
         game.justWon = nil
@@ -264,6 +296,7 @@ local function afterChange()
         banners.dealt(game)
         banners.scheduleIdle()   -- a move (or a new deal) restarts the idle minute
     end
+    if not game.state.won then dismissed.win = nil end
     if not game.stuck then dismissed.stuck = nil end
     if not game.autocomplete then dismissed.auto = nil end
     SP.refresh()
@@ -446,6 +479,14 @@ function SP.restart()
     ns.Confirm.show("HONEYCOMB_SOLITAIRE_RESTART")
 end
 
+-- The same deal again, no question (the Game Over box, like the app's).
+function SP.doRestart()
+    SP.autoRunning, game.autoRunning = false, false
+    game:restart()
+    dismissed = {}
+    afterChange()
+end
+
 function SP.undo()
     if game:undoMove() then
         SP.autoRunning, game.autoRunning = false, false
@@ -617,10 +658,11 @@ function SP.create(stage)
     -- The app's overlays.
     boxes.win = makeBox(L.youWin, 130)
     boxButton(boxes.win, L.playAgain, function() SP.deal() end):SetPoint("BOTTOM", 0, 16)
+    closeButton(boxes.win, "win")
     boxes.stuck = makeBox(L.gameOver, 150)
     local ng = boxButton(boxes.stuck, L.newGame, function() SP.deal() end)
     ng:SetPoint("BOTTOMRIGHT", boxes.stuck, "BOTTOM", -4, 16)
-    local rg = boxButton(boxes.stuck, L.restartGame, function() SP.restart() end)
+    local rg = boxButton(boxes.stuck, L.restartGame, function() SP.doRestart() end)
     rg:SetPoint("BOTTOMLEFT", boxes.stuck, "BOTTOM", 4, 16)
     closeButton(boxes.stuck, "stuck")
     boxes.auto = makeBox(L.victoryGuaranteed, 130)   -- the app's title (review 3, #13)
@@ -635,12 +677,7 @@ function SP.create(stage)
     })
     ns.Confirm.register("HONEYCOMB_SOLITAIRE_RESTART", {
         parent = panel, title = L.restartConfirmTitle, accept = L.restartGame, cancel = L.cancel,
-        onAccept = function()
-            SP.autoRunning, game.autoRunning = false, false
-            game:restart()
-            dismissed = {}
-            afterChange()
-        end,
+        onAccept = function() SP.doRestart() end,
     })
     ns.Confirm.register("HONEYCOMB_SOLITAIRE_OPTIONS", {
         parent = panel, title = L.newGameConfirmTitle, accept = L.newGame, cancel = L.cancel,
@@ -672,9 +709,11 @@ function SP.create(stage)
         if not game then game = K.new() end
         banners.dealt(game)
         banners.shown()
+        scheduleNudge()
         SP.refresh()
     end)
     panel:SetScript("OnHide", function()
+        stopNudge()
         if dragging then
             dragging = nil
             for _, g in ipairs(ghost) do g:Hide() end
