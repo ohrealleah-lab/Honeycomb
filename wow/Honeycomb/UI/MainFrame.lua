@@ -205,6 +205,9 @@ function UI.refresh()
 
     local pMandated = playing and m:mandated(PLAYER)
     local oMandated = playing and m:mandated(OPPONENT)
+    -- After a win the opponent's cards are shown while the result box is due, including
+    -- while stealing; closing the box with its X hides them again (like the app).
+    local winReveal = postGameWanted and m and m.state == "over" and m.outcome == "win"
     -- After the match your hand shows the deck you started with (as in the app).
     local playerShown = m and (m.state == "over" and m.playerStartingDeck or m.playerHand)
     for k = 1, 5 do
@@ -217,7 +220,7 @@ function UI.refresh()
         if flying and flying.player == k then pc:SetAlpha(0)
         else pc:SetAlpha(dragging == k and 0.35 or 1) end
         local o = m and m.opponentHand[k] or nil
-        local faceUp = o and m:isOpponentCardVisible(o) and revealed[o]
+        local faceUp = o and (winReveal or (m:isOpponentCardVisible(o) and revealed[o]))
         oc:SetCard(o and o.data, OPPONENT, not faceUp)
         oc:SetAlpha((flying and flying.opponent == k) and 0 or 1)
         oc:SetRequired((o and oMandated == k) or (o and swapping and swapping[o]) or false)
@@ -230,6 +233,9 @@ function UI.refresh()
     local settings = Profile.settings()
     local difficulty = (m and m.difficulty) or Profile.options().difficulty
     if difficulty == "ultraHard" or settings.hideHintButton then hintButton:Hide() else hintButton:Show() end
+    -- Manage Decks is for between matches, and not for No Stress Mode (which picks the deck
+    -- itself), like the app.
+    decksButton:SetShown(not (m and m.state ~= "over") and not settings.noStressMode)
     ns.Games.centerRow(UI.toolbar, 10)
     hintButton:SetEnabled(UI.hintsAvailable() and true or false)
     undoButton:SetEnabled(UI.canUndo() and true or false)
@@ -383,7 +389,10 @@ local function showPostGame()
     if m.outcome == "win" then
         title:SetText(m.hasStolen and L.cardAddedToBank or L.youWin)
         title:SetTextColor(1, 0.85, 0)
-        if Profile.isBankFull() then
+        -- A No Stress match collects no cards, so it says nothing about them (like the app).
+        if m.noStress then
+            lines = {}
+        elseif Profile.isBankFull() then
             lines = { L.cardBankFullLine1, L.cardBankFullLine2 }
         elseif Session.hasObtainedAllOpponentCards() then
             lines = { L.obtainedAllCardsFmt:format(opponentName(m)) }
@@ -397,8 +406,8 @@ local function showPostGame()
         title:SetText(L.tie)
         title:SetTextColor(1, 0.85, 0)
     else
-        title:SetText(L.youLose)
-        title:SetTextColor(1, 1, 1)
+        title:SetText(L.notTodayPartner)
+        title:SetTextColor(1, 0.85, 0)
     end
     if m.flavor then table.insert(lines, 1, m.flavor) end
     postGame.lines:SetText(table.concat(lines, "\n"))
@@ -414,6 +423,7 @@ local function showPostGame()
     postGame:SetHeight(change and POST_GAME_H + 34 or POST_GAME_H)
     postGameWanted = true
     UI.updatePostGame()
+    UI.refresh()   -- after a win the opponent's cards turn face up
 end
 
 -- Like the app, the result box shows only when no banner is up and you're not choosing
@@ -1217,7 +1227,7 @@ local function createToolbar()
     statsButton = toolButton(L.viewStats, 120)
     statsButton:SetScript("OnClick", function() StatsWindow.open() end)
     -- One row, centred along the bottom (Leah, 2026-11-28); UI.refresh re-centres it when
-    -- Hint comes or goes.
+    -- Hint or Manage Decks comes or goes.
     UI.toolbar = { rulesButton, hintButton, undoButton, mainButton, decksButton, statsButton }
     ns.Games.centerRow(UI.toolbar, 10)
     DecksWindow.onChange = UI.refresh
@@ -1265,6 +1275,7 @@ local function createPostGame(boardArea)
     close:SetScript("OnClick", function()
         postGameWanted = false
         postGame:Hide()
+        UI.refresh()
     end)
     postGame:Hide()
 end
@@ -1512,6 +1523,7 @@ UI._test = { cells = cells, playerCards = playerCards, opponentCards = opponentC
              hintButton = function() return hintButton end,
              undoButton = function() return undoButton end,
              mainButton = function() return mainButton end,
+             decksButton = function() return decksButton end,
              hintShown = function() return hintShown end,
              undoDepth = function() return #undoStack end,
              heldOwners = function() return heldOwners end,

@@ -199,6 +199,54 @@ for _ = 1, 30 do
 end
 check(stole and rematchChecked, "never got to steal and rematch")
 
+-- The result box like the app's (code review 5, #1-3).
+do
+    local m = playUIMatch(UI.newMatch)
+    W.advance(1.6)
+    local box = T.postGame()
+    if #m.opponentHand == 0 then m.opponentHand[1] = { data = ns.CARDS[1] } end
+    local function oppShown() return not T.opponentCards[1].back:IsShown() end
+
+    m.outcome = "loss"
+    T.showPostGame()
+    check(box.title:GetText() == L.notTodayPartner, "a loss says Not today, partner!")
+    check(not oppShown(), "after a loss the opponent's cards stay face down")
+
+    m.outcome, m.flavor = "win", nil
+    T.showPostGame()
+    check(oppShown(), "after a win the opponent's cards turn face up")
+    local x
+    for _, c in ipairs(box._children) do if c._kind == "Button" and c:GetText() == nil then x = c end end
+    x:GetScript("OnClick")()
+    check(not oppShown(), "closing the box turns them back")
+
+    local isFull = Profile.isBankFull
+    Profile.isBankFull = function() return true end
+    m.noStress = false
+    T.showPostGame()
+    check(box.lines:GetText() == L.cardBankFullLine1 .. "\n" .. L.cardBankFullLine2, "a full bank is mentioned")
+    m.noStress = true
+    T.showPostGame()
+    check(box.lines:GetText() == "", "No Stress Mode: no card-collecting lines")
+    Profile.isBankFull = isFull
+end
+
+-- Manage Decks shows between matches only, and never in No Stress Mode (code review 5, #4).
+do
+    local button = T.decksButton()
+    check(UI.match.state == "over" and button:IsShown(), "Manage Decks shows after a match")
+    UI.newMatch()
+    check(not button:IsShown(), "no Manage Decks during a match")
+    UI.quitMatch()
+    check(button:IsShown(), "it comes back when the match is quit")
+    Profile.settings().noStressMode = true
+    ns.UI.applySettings()
+    check(not button:IsShown(), "no Manage Decks in No Stress Mode")
+    Profile.settings().noStressMode = false
+    ns.UI.applySettings()
+    check(button:IsShown(), "back with No Stress Mode off")
+end
+
 -- Only captured opponent cards you don't own can be stolen (without steal protection).
 do
     local m = ns.Match.new({ playerDeck = { ns.CARDS[1], ns.CARDS[2], ns.CARDS[3], ns.CARDS[4], ns.CARDS[5] },
