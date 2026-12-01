@@ -622,6 +622,49 @@ take a few hands; keep dealing until you see them.
 6. Open **View Stats**, then **?**: Help covers the statistics; Done shows them again.
 7. (Optional) In Spanish, read the guides and check the wording.
 
+## F25. Custom Card Colors and the Themes preview (feature 21, 2026-12-01)
+
+No test file needed: everything is on the Themes tab.
+
+1. Run `make install` in `wow/`, then `/reload` on Forever.
+2. Before you change anything, play a few moves of Honeycomb and Solitaire. The cards look
+   just like before: cream, a thin dark edge, the same backs. Check a creature back (for
+   example Murloc) and a class crest too: their cream edge and gold line look the same.
+3. Open the **Themes** tab. Across the top is one wide preview of the table: your background
+   (or picture), the faint bee in the middle, a black Ace and a red 7 on the left, a
+   face-down card with a gold ring and a Honeycomb card on the right. The old small picture
+   preview, card-back card and "A 7 10 K" sample are gone.
+4. Change the **Picture**, untick **Felt Vignette**, tick **Hide the Bee**, change the
+   **Card Back** and the **Card Font**. Each one shows in the preview straight away. Put
+   them back how you like them.
+5. Under Card Font is **Card Colors:** with five swatches: Card Background, Card Outline,
+   Black Suit Text, Red Suit Text, Hint Highlight. Check the last row isn't cut off at the
+   bottom of the window.
+6. Click **Card Background** and pick a pink in WoW's colour picker. The preview cards turn
+   pink as you drag. Press **Okay**. Click **Cancel** on another try: the colour goes back.
+7. Try the other four colours. The edges, the black and red suits, and the gold ring each
+   change in the preview.
+8. Go to **Honeycomb** and start a match. Your cards' numbers use Black Suit Text and the
+   opponent's use Red Suit Text, and every card body is your Card Background, face down too.
+   Use **Hint**: its ring is your Hint Highlight. If you win, the cards you can steal still
+   have a **yellow** border (like the Mac).
+9. Go to **Solitaire**, **Beecell**, **Poker** and **Blackjack**: the cards use your colours.
+   Use Hint in Solitaire and Beecell: the rings are your Hint Highlight.
+10. Pick **Moogle**, **Rainbow Bee** and a **class crest** as the Card Back: the card behind
+    each one is your Card Background colour.
+11. Back on Themes, click **Reset**. It asks "Reset Card Colors". **Cancel** keeps your
+    colours; **Reset** puts every card back to cream.
+12. `/reload`: your colours (or the reset) are still there.
+13. Retail: steps 3, 6, 8 and 11.
+14. (Optional) In Spanish: "Colores de Carta:", the five names and the Reset question.
+15. (Code review 7) Click **Card Background**, and with the picker still open click **Reset**,
+    then **Reset** in the question. The picker closes and the cards stay cream.
+16. (Code review 7) `/reload`, open **Themes** first, and pick **Murloc** as the Card Back. He is
+    the same size, for the size of the card, as on Solitaire's face-down deck. (A claw may
+    poke out a little.)
+17. (Code review 7) Pick **Moogle**, **SoliBee** and **Vulpera**: the lines look as solid as
+    before, with no grey edge round the art.
+
 ## G. WoW life
 
 1. With the window open, attack something: the window disappears. When combat ends it comes back.

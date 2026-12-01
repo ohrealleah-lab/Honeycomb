@@ -493,8 +493,8 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   - **Card Font in all three games:** with a WoW font picked, Solitaire and Beecell corners
     switch from pictures to text in that font; the default keeps today's pictures.
   - **Sleeping bags:** Forever has them; detect by the bag's rest effect.
-  - **The newer camp campfire (found by Leah on Forever, 2026-11-28; built, not tested in
-    game yet):** At Campfire didn't open for it, since it gives other buffs than Cozy Fire.
+  - **The newer camp campfire (found by Leah on Forever, 2026-11-28; built, tested in
+    game by Leah, 2026-12-01):** At Campfire didn't open for it, since it gives other buffs than Cozy Fire.
     Now also counts **Welcoming Campfire** (1229739), spell number read in game by Leah
     (Wowhead doesn't list it): on while you're by the fire, gone when you walk away.
     Left out on purpose: **Campfire Nearby** (1283391) stays on far from the fire (tried
@@ -643,6 +643,37 @@ layout but look thinner and flatter. Four changes, all following the Mac:
   closes it. `Locale/Glyphs.lua` turns the app's long minus sign into a hyphen. Tests in
   `smoke_options.lua`.
 - **Timers (Leah, 2026-11-29):** Solitaire's and Beecell's keep running while Help is open.
+
+### 21. Custom Card Colors, and one big preview on the Themes tab (decided 2026-12-01)
+- **Decided (Leah, 2026-12-01):** the Mac's Custom Card Colors, the colours below, every game.
+  - **Five colours, not six:** Card Background, Card Outline, Black Suit Text, Red Suit Text,
+    Hint Highlight. No Top Bar Buttons: WoW's toolbar keeps WoW's own red-and-gold buttons.
+  - **Starts at today's cream**, not the Mac's white; Reset goes back to cream (and today's
+    outline, suit and hint colours), asking first like the Mac.
+  - **Card backs' cream edges follow Card Background** (class crests, creatures, the
+    see-through Moogle), so fronts and backs match.
+  - **Right on the Themes tab** (no extra box), in the right-hand column under Card Font,
+    with the Mac's labels and Spanish.
+  - Black and red text also recolour Honeycomb's owner colours (you and the opponent), like
+    the Mac's `HoneycombCardView`.
+- **Hero preview (Leah's idea, 2026-12-01):** one wide preview across the top of the Themes
+  tab replaces the small picture preview, the card-back card and the font sample. It shows
+  the table as chosen (colour or picture, vignette, the bee unless hidden) with a black Ace
+  and a red card in the Card Font and card colours, a face-down card in the Card Back with
+  the hint ring, and one Honeycomb card. The controls sit below in two columns.
+- **Built as (2026-12-01, not tested in game yet; TESTING.md F25):** `UI/CardColors.lua`
+  (the five colours, saved as `settings.cardColors`, only the changed ones; every card's
+  body and edge and every hint ring registers there and is re-tinted at once). The cream is
+  no longer in any picture: every card is `card_mask.tga` tinted Card Background with
+  `card_edge.tga` (the thin outline) on top, face up and face down, and the backs
+  (`card_back*.tga`, `card_window.tga`) are only their art (or the gold window line) on
+  see-through, so the card's colour shows around them. That makes Rainbow Bee, SoliBee and
+  Vulpera follow Card Background too, not only the crests, creatures and Moogle: they sat
+  on the same cream. Honeycomb's steal border stays yellow (the Mac's `stealHighlight`);
+  Hierarchy/Frenzy, Nectar Exchange's traded cards and every hint use Hint Highlight. The
+  hero is two pairs of cards with the bee between them, so Hide the Bee shows. Manage
+  Decks' search card is a card body too. Labels and Spanish from the app, except "Card
+  Colors:" (WoW-only, `esES_wow.lua`). Tests: `tests/smoke_cardcolors.lua`.
 
 ### Out of scope (Leah, 2026-11-25)
 Spider and Beekeeper are **not** coming to WoW. Don't plan or build them.

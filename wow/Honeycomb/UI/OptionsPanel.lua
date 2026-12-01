@@ -1,7 +1,8 @@
 -- Options (the app's HoneycombOptionsView). Since 2026-11-28 (Leah) it's two tabs of its
 -- own after the games' tabs, and a small box for each game's own variants:
---   Themes tab:   Background (swatches, colour picker) and its Picture, Felt Vignette, Hide
---                 the Bee, Card Back (dropdown and preview card) and Card Font.
+--   Themes tab:   one big preview across the top (the hero, feature 21), then Background
+--                 (swatches, colour picker) and its Picture, Felt Vignette, Hide the Bee,
+--                 Card Back, Card Font and Card Colors (feature 21).
 --   Settings tab: Sound Effects, No Stress Mode, Honey Mode, Hide Hint Button, Manually
 --                 Dismiss Banners, Show Minimap Button, Reset Size, and Auto-Open /
 --                 Auto-Close. (View Stats is on each game's toolbar.)
@@ -80,17 +81,58 @@ local function setUsable(cb, usable)
     if usable then cb.text:SetTextColor(1, 1, 1) else cb.text:SetTextColor(0.5, 0.5, 0.5) end
 end
 
+-- A tab's page on the window's stage: a dark backing and its title.
+local function makePage(stage, titleKey)
+    local page = CreateFrame("Frame", nil, stage)
+    page:SetAllPoints()
+    page:EnableMouse(true)
+    local bg = page:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.05, 0.05, 0.05, 0.95)
+    local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -12)
+    title:SetText(L[titleKey])
+    page:Hide()
+    return page
+end
+
 ---------------------------------------------------------------------------
--- Look tab: Background (swatches, Leah's choice over a dropdown) and its Picture
+-- Themes tab. Since feature 21 (Leah, 2026-12-01) one big preview, the hero, runs across
+-- the top: the table as chosen (colour or picture, vignette, the bee) with a black Ace and a
+-- red 7 in the Card Font and card colours, a face-down card in the Card Back with the hint
+-- ring, and a Honeycomb card. It replaced the picture preview, the back's preview card and
+-- the font sample. Under it, two columns: Background, Picture, Felt Vignette and Hide the
+-- Bee on the left; Card Back, Card Font and Card Colors on the right.
 ---------------------------------------------------------------------------
 local swatches, feltName
-local vignetteBox
+local vignetteBox, hideBeeBox
 local pendingFelt, pendingCustom, pendingPicture, pendingBack, pendingFont
-local pictureDropdown, picturePreview, pictureSet, pictureColor
+local pictureDropdown, backDropdown, fontDropdown
 local SWATCH = 22
-local PIC_W, PIC_H = 72, 52
+local HERO_W, HERO_H = 568, 112                 -- the table across the top (stage 600 wide)
+local HERO_CARD_W, HERO_CARD_H = 64, 90
+local TOP = -160                                -- the first row of controls, under the hero
+local hero = {}                                 -- the hero's textures and cards
+local colorRows = {}                            -- Card Colors: one swatch per colour
 
-local pictureChecker = {}
+-- Redraws the hero from the Themes tab's choices.
+local function refreshHero()
+    local s = Profile.settings()
+    local c = Felt.color(pendingFelt, pendingCustom)
+    local shown = Felt.drawPicture(hero.set, pendingPicture, HERO_W, HERO_H)
+    local clear = Felt.isClear(pendingPicture)
+    for _, t in ipairs(hero.checker) do t:SetShown(clear) end
+    hero.color:SetShown(not shown and not clear)
+    hero.color:SetColorTexture(c[1], c[2], c[3])
+    hero.vignette:SetShown(s.feltVignette and not clear)
+    hero.bee:SetShown(not s.hideBee)
+    -- The cards: the Card Font and Card Back are already applied (saved straight away).
+    hero.ace:SetCard({ id = 1, suit = "S", rank = 1, up = true })
+    hero.seven:SetCard({ id = 20, suit = "H", rank = 7, up = true })
+    hero.back:SetCard({ id = 40, suit = "C", rank = 13, up = false })
+    hero.back.hintRing:Show()
+    hero.honeycomb:SetCard({ stats = { 7, 10, 4, 6 }, stars = 3, suit = "D" }, ns.Board.PLAYER, false)
+end
 
 -- Saves the Themes tab's choices and shows them straight away.
 local function saveLook()
@@ -101,52 +143,82 @@ local function saveLook()
     s.cardBack = pendingBack
     s.cardFont = pendingFont
     if OptionsPanel.onApply then OptionsPanel.onApply() end
+    refreshHero()
 end
 
-local function refreshPicture()
-    local c = Felt.color(pendingFelt, pendingCustom)
-    -- The preview: the picture, a checkerboard for Transparent, or the chosen colour.
-    local shown = Felt.drawPicture(pictureSet, pendingPicture, PIC_W, PIC_H)
-    local clear = Felt.isClear(pendingPicture)
-    for _, t in ipairs(pictureChecker) do t:SetShown(clear) end
-    pictureColor:SetShown(not shown and not clear)
-    pictureColor:SetColorTexture(c[1], c[2], c[3])
-    pictureDropdown:Refresh()
-end
-
-local function refreshSwatches()
-    for _, sw in ipairs(swatches) do
-        if sw.selected then sw.selected:SetShown(sw.key == pendingFelt) end
-        if sw.key == "custom" then
-            sw.fill:SetColorTexture(pendingCustom[1], pendingCustom[2], pendingCustom[3])
-        end
+local function createHero(page)
+    local f = CreateFrame("Frame", nil, page)
+    f:SetSize(HERO_W, HERO_H)
+    f:SetPoint("TOP", page, "TOP", 0, -36)
+    hero.frame = f
+    local edge = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    edge:SetPoint("TOPLEFT", -1, 1)
+    edge:SetPoint("BOTTOMRIGHT", 1, -1)
+    edge:SetColorTexture(0.6, 0.6, 0.6)
+    hero.color = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    hero.color:SetAllPoints()
+    -- A grey checkerboard, the usual sign for "see-through" (Transparent).
+    hero.checker = {}
+    local cols, rows = 24, 5
+    for q = 0, cols * rows - 1 do
+        local t = f:CreateTexture(nil, "BACKGROUND", nil, -6)
+        local x, y = q % cols, math.floor(q / cols)
+        t:SetSize(HERO_W / cols, HERO_H / rows)
+        t:SetPoint("TOPLEFT", x * HERO_W / cols, -y * HERO_H / rows)
+        local v = ((x + y) % 2 == 0) and 0.85 or 0.55
+        t:SetColorTexture(v, v, v)
+        t:Hide()
+        hero.checker[#hero.checker + 1] = t
     end
-    feltName:SetText(L[Felt.get(pendingFelt).label])
-    -- Felt Vignette greys out while Transparent is picked (Leah's choice): there's nothing to
-    -- darken. It keeps its tick for later.
-    setUsable(vignetteBox, not Felt.isClear(pendingPicture))
-    refreshPicture()
+    hero.set = Felt.pictureTextures(f, "BACKGROUND", -5)
+    -- The faint bee (the table's watermark) and the vignette, like the real table.
+    hero.bee = f:CreateTexture(nil, "BACKGROUND", nil, -4)
+    hero.bee:SetTexture(ns.CardView.MEDIA .. "board_bee.tga")
+    hero.bee:SetAlpha(0.15)
+    hero.bee:SetSize(HERO_H, HERO_H)
+    hero.bee:SetPoint("CENTER")
+    hero.vignette = f:CreateTexture(nil, "BACKGROUND", nil, -3)
+    hero.vignette:SetAllPoints()
+    hero.vignette:SetTexture(ns.CardView.MEDIA .. "felt_vignette.tga")
+    -- Two pairs of cards with the bee between them, so Hide the Bee shows too.
+    local X = { -206, -122, 122, 206 }
+    local function place(card, k)
+        card:SetPoint("CENTER", f, "CENTER", X[k], 0)
+        card:EnableMouse(false)
+    end
+    hero.ace = ns.PlayingCard.create(f, HERO_CARD_W, HERO_CARD_H)
+    hero.seven = ns.PlayingCard.create(f, HERO_CARD_W, HERO_CARD_H)
+    hero.back = ns.PlayingCard.create(f, HERO_CARD_W, HERO_CARD_H)
+    ns.CreatureBack.ensure(hero.back)   -- its creature holder exists from the start
+    hero.honeycomb = ns.CardView.create(f, HERO_CARD_W, HERO_CARD_H)
+    for k, card in ipairs({ hero.ace, hero.seven, hero.back, hero.honeycomb }) do place(card, k) end
 end
 
--- WoW's own colour picker for Custom. Retail has SetupColorPickerAndShow; older clients
--- set the picker's fields and show it.
-local function openColorPicker()
+-- Closes the colour picker, if it's still ours: another addon may have opened it since
+-- (Retail keeps swatchFunc, older pickers func; review 2, #8).
+local function closeOurPicker()
+    local p, ours = ColorPickerFrame, OptionsPanel.pickerChanged
+    if p and ours and p:IsShown() and (rawget(p, "swatchFunc") == ours or rawget(p, "func") == ours) then
+        p:Hide()
+    end
+    OptionsPanel.pickerChanged = nil
+end
+
+-- WoW's own colour picker, starting at `start` {r, g, b}. `changed(rgb)` runs as the colour
+-- changes, and with `start` again on Cancel. Retail has SetupColorPickerAndShow; older
+-- clients set the picker's fields and show it.
+local function openColorPicker(start, changedTo)
     local picker = ColorPickerFrame
     if not picker then return end
-    local start = { pendingCustom[1], pendingCustom[2], pendingCustom[3] }
+    start = { start[1], start[2], start[3] }
     local function changed()
         if not themesPage:IsShown() then return end
         local r, g, b = picker:GetColorRGB()
-        pendingCustom = Felt.customColor({ r, g, b })
-        pendingFelt = "custom"   -- picking a colour picks Custom (review 2, #6)
-        refreshSwatches()
-        saveLook()
+        changedTo({ r, g, b })
     end
     local function cancelled()
         if not themesPage:IsShown() then return end
-        pendingCustom = start
-        refreshSwatches()
-        saveLook()
+        changedTo(start)
     end
     if picker.SetupColorPickerAndShow then
         picker:SetupColorPickerAndShow({ r = start[1], g = start[2], b = start[3], hasOpacity = false,
@@ -162,28 +234,59 @@ local function openColorPicker()
     OptionsPanel.pickerChanged = changed   -- so closing Options knows the picker is still ours
 end
 
-local function createSwatches(page)
-    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("TOPLEFT", 30, -56)
-    label:SetText(L.backgroundLabel)
-    swatches = {}
-    local prev
-    for k, f in ipairs(Felt.LIST) do
-        local sw = CreateFrame("Button", nil, page)
-        sw:SetSize(SWATCH, SWATCH)
-        if prev then sw:SetPoint("LEFT", prev, "RIGHT", 5, 0)
-        else sw:SetPoint("LEFT", label, "RIGHT", 12, 0) end
-        -- Gold ring when chosen, a dark edge, then the colour.
+local function refreshSwatches()
+    for _, sw in ipairs(swatches) do
+        if sw.selected then sw.selected:SetShown(sw.key == pendingFelt) end
+        if sw.key == "custom" then
+            sw.fill:SetColorTexture(pendingCustom[1], pendingCustom[2], pendingCustom[3])
+        end
+    end
+    feltName:SetText(L[Felt.get(pendingFelt).label])
+    -- Felt Vignette greys out while Transparent is picked (Leah's choice): there's nothing to
+    -- darken. It keeps its tick for later.
+    setUsable(vignetteBox, not Felt.isClear(pendingPicture))
+    pictureDropdown:Refresh()
+end
+
+-- The Custom swatch's colour picker: picking a colour picks Custom (review 2, #6).
+local function pickCustomFelt()
+    openColorPicker(pendingCustom, function(c)
+        pendingCustom = Felt.customColor(c)
+        pendingFelt = "custom"
+        refreshSwatches()
+        saveLook()
+    end)
+end
+
+-- A colour square with a dark edge and, when `ring`, a gold ring for "chosen".
+local function colorSquare(parent, size, ring)
+    local sw = CreateFrame("Button", nil, parent)
+    sw:SetSize(size, size)
+    if ring then
         sw.selected = sw:CreateTexture(nil, "BACKGROUND")
         sw.selected:SetPoint("TOPLEFT", -2, 2)
         sw.selected:SetPoint("BOTTOMRIGHT", 2, -2)
         sw.selected:SetColorTexture(1, 0.82, 0)
-        local edge = sw:CreateTexture(nil, "BORDER")
-        edge:SetAllPoints()
-        edge:SetColorTexture(0, 0, 0)
-        sw.fill = sw:CreateTexture(nil, "ARTWORK")
-        sw.fill:SetPoint("TOPLEFT", 1, -1)
-        sw.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    end
+    local edge = sw:CreateTexture(nil, "BORDER")
+    edge:SetAllPoints()
+    edge:SetColorTexture(0, 0, 0)
+    sw.fill = sw:CreateTexture(nil, "ARTWORK")
+    sw.fill:SetPoint("TOPLEFT", 1, -1)
+    sw.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    return sw
+end
+
+local function createSwatches(page)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", 30, TOP)
+    label:SetText(L.backgroundLabel)
+    swatches = {}
+    local prev
+    for k, f in ipairs(Felt.LIST) do
+        local sw = colorSquare(page, SWATCH, true)
+        if prev then sw:SetPoint("LEFT", prev, "RIGHT", 5, 0)
+        else sw:SetPoint("LEFT", label, "RIGHT", 12, 0) end
         if f.color then sw.fill:SetColorTexture(f.color[1], f.color[2], f.color[3]) end
         if f.key == "custom" then
             local plus = sw:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -201,7 +304,7 @@ local function createSwatches(page)
             pendingFelt = f.key
             refreshSwatches()
             saveLook()
-            if f.key == "custom" then openColorPicker() end
+            if f.key == "custom" then pickCustomFelt() end
         end)
         swatches[k] = sw
         prev = sw
@@ -220,7 +323,7 @@ end
 
 local function createPictureChooser(page)
     local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("TOPLEFT", 30, -108)
+    label:SetPoint("TOPLEFT", 30, TOP - 52)
     label:SetText(L.pictureLabel)
     pictureDropdown = ns.Dropdown.new({
         parent = page, name = "HoneycombPictureDropdown", width = 170,
@@ -233,58 +336,22 @@ local function createPictureChooser(page)
         pick = OptionsPanel.pickPicture,
     })
     pictureDropdown:PlaceUnder(label)
-    picturePreview = CreateFrame("Frame", nil, page)
-    picturePreview:SetSize(PIC_W, PIC_H)
-    picturePreview:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 184, -4)
-    local edge = picturePreview:CreateTexture(nil, "BACKGROUND", nil, -8)
-    edge:SetPoint("TOPLEFT", -1, 1)
-    edge:SetPoint("BOTTOMRIGHT", 1, -1)
-    edge:SetColorTexture(0.6, 0.6, 0.6)
-    pictureColor = picturePreview:CreateTexture(nil, "BACKGROUND", nil, -7)
-    pictureColor:SetAllPoints()
-    -- A grey checkerboard, the usual sign for "see-through" (Transparent).
-    local cols, rows = 6, 4
-    for q = 0, cols * rows - 1 do
-        local t = picturePreview:CreateTexture(nil, "BACKGROUND", nil, -6)
-        local x, y = q % cols, math.floor(q / cols)
-        t:SetSize(PIC_W / cols, PIC_H / rows)
-        t:SetPoint("TOPLEFT", x * PIC_W / cols, -y * PIC_H / rows)
-        local v = ((x + y) % 2 == 0) and 0.85 or 0.55
-        t:SetColorTexture(v, v, v)
-        t:Hide()
-        pictureChecker[#pictureChecker + 1] = t
-    end
-    pictureSet = Felt.pictureTextures(picturePreview, "ARTWORK", 0)
 end
 
 ---------------------------------------------------------------------------
--- Look tab: Card Back (one dropdown with every back: our pictures, WoW's own pictures from
--- feature 16, then the creatures of feature 14; Leah, 2026-11-27) and a preview card
+-- Card Back (one dropdown with every back: our pictures, WoW's own pictures from feature 16,
+-- then the creatures of feature 14; Leah, 2026-11-27), shown on the hero's face-down card
 ---------------------------------------------------------------------------
-local backDropdown, backPreview, previewPic, previewFill, previewEmblem, previewCreature
-local PREVIEW_W, PREVIEW_H = 64, 90
-
-local function refreshBacks()
-    local CardView = ns.CardView
-    previewPic:SetTexture(CardView.backFile(pendingBack))
-    previewFill:SetShown(CardView.applyFill(previewFill, pendingBack))   -- the coloured window
-    previewEmblem:SetShown(CardView.applyEmblem(previewEmblem, pendingBack))   -- a WoW picture (feature 16)
-    if previewCreature then
-        previewCreature:ShowCreature(CardView.backDisplay(pendingBack), CardView.backCamera(pendingBack))
-    end
-    backDropdown:Refresh()
-end
-
 -- Picks back `key` on the Themes tab (saved straight away).
 function OptionsPanel.pickBack(key)
     pendingBack = ns.CardView.validBack(key)
-    refreshBacks()
+    backDropdown:Refresh()
     saveLook()
 end
 
 local function createBackChooser(page)
     local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("TOPLEFT", page, "TOP", 40, -56)
+    label:SetPoint("TOPLEFT", page, "TOP", 40, TOP)
     label:SetText(L.cardBackLabel)
     backDropdown = ns.Dropdown.new({
         parent = page, name = "HoneycombCardBackDropdown", width = 160,
@@ -297,47 +364,21 @@ local function createBackChooser(page)
         pick = OptionsPanel.pickBack,
     })
     backDropdown:PlaceUnder(label)
-    -- The preview card: the back's picture, a WoW picture, or a creature on its cream card.
-    -- Under the dropdown, lined up with its text, like the font sample (Leah, 2026-11-28).
-    local preview = CreateFrame("Frame", nil, page)
-    backPreview = preview
-    preview:SetSize(PREVIEW_W, PREVIEW_H)
-    preview:SetPoint("TOPLEFT", backDropdown, "BOTTOMLEFT", backDropdown.kind == "classic" and 20 or 4, -10)
-    previewFill = preview:CreateTexture(nil, "ARTWORK", nil, -1)
-    previewFill:SetTexture(ns.CardView.MEDIA .. "card_window_fill.tga")
-    previewFill:SetTexCoord(0, 1, 0, 362 / 512)
-    previewFill:SetAllPoints()
-    previewPic = preview:CreateTexture(nil, "ARTWORK")
-    previewPic:SetTexCoord(0, 1, 0, 362 / 512)
-    previewPic:SetAllPoints()
-    previewEmblem = preview:CreateTexture(nil, "ARTWORK", nil, 1)
-    previewEmblem:SetSize(PREVIEW_W * 0.72, PREVIEW_W * 0.72)
-    previewEmblem:SetPoint("CENTER")
-    previewCreature = ns.CreatureBack.makeFrame(preview)
 end
 
 ---------------------------------------------------------------------------
--- Look tab: Card Font (feature 17), with a sample in the chosen font
+-- Card Font (feature 17), shown on the hero's cards
 ---------------------------------------------------------------------------
-local fontDropdown, fontSample
-
-local function showFont(key)
-    pendingFont = ns.CardFont.valid(key)
-    ns.CardFont.apply(fontSample, pendingFont, 20, "")
-    fontSample:SetText("A 7 10 K")
-    fontDropdown:Refresh()
-end
-
 -- Picks card font `key` on the Themes tab (saved straight away).
 function OptionsPanel.pickFont(key)
-    showFont(key)
+    pendingFont = ns.CardFont.valid(key)
+    fontDropdown:Refresh()
     saveLook()
 end
 
 local function createFontChooser(page)
     local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    -- Under the card back's preview card (2026-11-28), lined up with the Card Back label.
-    label:SetPoint("TOPLEFT", backPreview, "BOTTOMLEFT", -4, -22)
+    label:SetPoint("TOPLEFT", page, "TOP", 40, TOP - 64)
     label:SetText(L.cardFontLabel)
     fontDropdown = ns.Dropdown.new({
         parent = page, name = "HoneycombCardFontDropdown", width = 160,
@@ -350,44 +391,77 @@ local function createFontChooser(page)
         pick = OptionsPanel.pickFont,
     })
     fontDropdown:PlaceUnder(label)
-    fontSample = page:CreateFontString(nil, "OVERLAY")
-    -- Under the dropdown, lined up with its text, so it's easy to see (Leah, 2026-11-27).
-    fontSample:SetPoint("TOPLEFT", fontDropdown, "BOTTOMLEFT", fontDropdown.kind == "classic" and 20 or 4, -10)
-    fontSample:SetTextColor(1, 0.97, 0.9)
 end
 
--- A tab's page on the window's stage: a dark backing and its title.
-local function makePage(stage, titleKey)
-    local page = CreateFrame("Frame", nil, stage)
-    page:SetAllPoints()
-    page:EnableMouse(true)
-    local bg = page:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetColorTexture(0.05, 0.05, 0.05, 0.95)
-    local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -12)
-    title:SetText(L[titleKey])
-    page:Hide()
-    return page
+---------------------------------------------------------------------------
+-- Card Colors (feature 21): the Mac's colours, each a swatch that opens WoW's colour picker,
+-- and Reset (asks first, like the Mac)
+---------------------------------------------------------------------------
+local function refreshColorRows()
+    for _, row in ipairs(colorRows) do
+        local c = ns.CardColors.get(row.key)
+        row.fill:SetColorTexture(c[1], c[2], c[3])
+    end
+end
+
+-- Sets card colour `key` to {r, g, b} on the Themes tab (saved and shown straight away).
+function OptionsPanel.pickCardColor(key, c)
+    ns.CardColors.set(key, c)
+    refreshColorRows()
+    refreshHero()
+end
+
+local function resetCardColors()
+    closeOurPicker()   -- or its Cancel or Okay could bring a colour back (code review 7, #1)
+    ns.CardColors.reset()
+    refreshColorRows()
+    refreshHero()
+end
+
+local function createCardColors(page)
+    local label = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", page, "TOP", 40, TOP - 130)
+    label:SetText(L.cardColorsLabel)
+    local reset = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+    reset:SetSize(90, 20)
+    reset:SetPoint("LEFT", label, "RIGHT", 12, 0)
+    reset:SetText(L.reset)
+    ns.Games.fitButton(reset)
+    reset:SetScript("OnClick", function() ns.Confirm.show("HONEYCOMB_RESET_CARD_COLORS") end)
+    OptionsPanel.resetColorsButton = reset
+    ns.Confirm.register("HONEYCOMB_RESET_CARD_COLORS", {
+        parent = page, title = L.resetCardColors, body = L.resetCardColorsConfirmBody,
+        accept = L.reset, cancel = L.cancel, onAccept = resetCardColors,
+    })
+    for k, item in ipairs(ns.CardColors.LIST) do
+        local sw = colorSquare(page, 18)
+        sw:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 4, -8 - (k - 1) * 20)
+        local text = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        text:SetPoint("LEFT", sw, "RIGHT", 8, 0)
+        text:SetText(L[item.label])
+        sw.key, sw.text = item.key, text
+        sw:SetScript("OnClick", function()
+            openColorPicker(ns.CardColors.get(item.key), function(c) OptionsPanel.pickCardColor(item.key, c) end)
+        end)
+        colorRows[k] = sw
+    end
 end
 
 local function createThemesPage(stage)
     themesPage = makePage(stage, "optionsTabThemes")
+    createHero(themesPage)
     createSwatches(themesPage)
     createPictureChooser(themesPage)
-    vignetteBox = checkBox(themesPage, "feltVignette", "feltVignetteToggle", 24, -184)
-    checkBox(themesPage, "hideBee", "hideBee", 24, -216)
+    vignetteBox = checkBox(themesPage, "feltVignette", "feltVignetteToggle", 24, TOP - 120)
+    hideBeeBox = checkBox(themesPage, "hideBee", "hideBee", 24, TOP - 150)
+    -- The hero follows these two at once (they save themselves, like the Settings tab's).
+    vignetteBox:HookScript("OnClick", refreshHero)
+    hideBeeBox:HookScript("OnClick", refreshHero)
     createBackChooser(themesPage)
     createFontChooser(themesPage)
-    -- Leaving the tab closes our colour picker, if it's still ours: another addon may have
-    -- opened it since (Retail keeps swatchFunc, older pickers func; review 2, #8).
-    themesPage:SetScript("OnHide", function()
-        local p, ours = ColorPickerFrame, OptionsPanel.pickerChanged
-        if p and ours and p:IsShown() and (rawget(p, "swatchFunc") == ours or rawget(p, "func") == ours) then
-            p:Hide()
-        end
-        OptionsPanel.pickerChanged = nil
-    end)
+    createCardColors(themesPage)
+    -- Leaving the tab closes our colour picker.
+    themesPage:SetScript("OnHide", closeOurPicker)
 end
 
 -- Fills the Themes tab from the saved settings (each time it's shown).
@@ -398,9 +472,12 @@ local function loadThemes()
     pendingCustom = Felt.customColor(s.customFelt)
     pendingPicture = Felt.picture(s.feltPicture).key
     pendingBack = ns.CardView.validBack(s.cardBack)
+    pendingFont = ns.CardFont.valid(s.cardFont)
     refreshSwatches()
-    refreshBacks()
-    showFont(s.cardFont)
+    backDropdown:Refresh()
+    fontDropdown:Refresh()
+    refreshColorRows()
+    refreshHero()
 end
 
 ---------------------------------------------------------------------------
@@ -511,13 +588,19 @@ function OptionsPanel.create(stage)
                            resetSize = OptionsPanel.resetSizeButton,
                            vignetteBox = vignetteBox, autoGroups = autoGroups,
                            backDropdown = function() return backDropdown end,
-                           backPreview = function() return previewPic, previewCreature, previewEmblem end,
+                           -- The hero's face-down card: its back, creature holder and emblem.
+                           backPreview = function()
+                               return hero.back.back, ns.CreatureBack._test.model(hero.back), hero.back.emblem
+                           end,
                            pendingBack = function() return pendingBack end,
                            fontDropdown = function() return fontDropdown end,
-                           fontSample = function() return fontSample end,
+                           fontSample = function() return hero.ace.rankTL end,   -- the hero's Ace, in the Card Font
                            pendingFont = function() return pendingFont end,
                            pictureDropdown = function() return pictureDropdown end,
-                           picturePreview = function() return pictureSet, pictureColor end,
+                           picturePreview = function() return hero.set, hero.color end,
+                           hero = function() return hero end,
+                           colorRows = colorRows,
+                           resetColors = function() return OptionsPanel.resetColorsButton end,
                            pendingPicture = function() return pendingPicture end,
                            themesPage = function() return themesPage end,
                            settingsPage = function() return settingsPage end,

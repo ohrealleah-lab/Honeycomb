@@ -120,6 +120,8 @@ function Profile.load()
     -- Leaving Campfire and Leaving Sleeping Bag were removed (Leah, 2026-11-28).
     st.autoCloseCampfire, st.autoCloseSleepingBag = nil, nil
     for k, v in pairs(defaults) do if type(st[k]) ~= type(v) then st[k] = v end end
+    -- Custom Card Colors (feature 21): only the colours changed; UI/CardColors.lua checks each.
+    if type(st.cardColors) ~= "table" then st.cardColors = {} end
 end
 
 function Profile.settings() return HoneycombDB.settings end

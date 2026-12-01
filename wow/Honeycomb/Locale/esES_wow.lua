@@ -54,6 +54,7 @@ L.resetSize = "Restablecer Tamaño"
 L.optionsTabThemes = "Temas"
 L.optionsTabSettings = "Ajustes"
 L.cardFontLabel = "Fuente de Cartas:"
+L.cardColorsLabel = "Colores de Carta:"   -- feature 21
 L.cardFontDefault = "Honeycomb Negrita"
 L.cardFontFriz = "Friz Quadrata"
 L.cardFontMorpheus = "Morpheus"

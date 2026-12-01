@@ -553,7 +553,7 @@ do
     c:SetCard(c.data, ns.Board.PLAYER, true)
     check(not c.nums[1]:IsShown(), "face down hides the numbers")
     for _, f in ipairs({ "Fonts/Nunito-ExtraBold.ttf", "Fonts/Nunito-OFL.txt", "card_shadow.tga", "suit_S.tga",
-                         "suit_H.tga", "suit_D.tga", "suit_C.tga", "star.tga", "card_face.tga" }) do
+                         "suit_H.tga", "suit_D.tga", "suit_C.tga", "star.tga", "card_mask.tga", "card_edge.tga" }) do
         check(io.open("Honeycomb/Media/" .. f, "rb"), "missing Media/" .. f)
     end
 end

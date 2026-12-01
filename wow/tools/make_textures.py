@@ -30,9 +30,9 @@ NUMBER_FONT = os.path.join(FONTS, "nunito", "Nunito[wght].ttf")
 NUMBER_WEIGHT = 800  # ExtraBold: solid like the app's bold numbers
 NUMBER_FONT_FILE = os.path.join(OUT, "Fonts", "Nunito-ExtraBold.ttf")  # made by number_font()
 
-# Leah's cream card colour (#FDF8E6, from her Mac's Custom Card Colors): every card face
-# and the card under each back. A WoW-only look; the app's default cards are white.
-CREAM = (250, 240, 214, 255)  # a little warmer (Leah, 2026-11-29; was 253, 248, 230)
+# Leah's cream card colour (#FDF8E6, from her Mac's Custom Card Colors). Since feature 21
+# (Custom Card Colors, 2026-12-01) the cards are drawn in white and grey and WoW tints them:
+# the cream is UI/CardColors.lua's default Card Background, no longer in any picture.
 
 SS = 4  # supersampling factor for smooth edges
 
@@ -65,27 +65,17 @@ def on_tall_texture(card_img):
     return tex
 
 
-def card_face():
-    """Cream card with a thin dark outline (the app's face, in Leah's cream)."""
-    outer = rounded_mask(CARD_W, CARD_H, RADIUS)
-    inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
-    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    outline = Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255))
-    img.paste(outline, (0, 0), outer)
-    face = Image.new("RGBA", (CARD_W, CARD_H), CREAM)
-    img.paste(face, (0, 0), inner)
-    return on_tall_texture(img)
-
-
 def card_mask():
-    """Plain white card shape, tinted in game (empty board cells, shadows)."""
+    """Plain white card shape, tinted in game: every card's body in the Card Background
+    colour (feature 21), and empty board cells."""
     img = Image.new("RGBA", (CARD_W, CARD_H), (255, 255, 255, 0))
     img.putalpha(rounded_mask(CARD_W, CARD_H, RADIUS))
     return on_tall_texture(img)
 
 
 def card_ring(width):
-    """White ring around the card shape, tinted in game (selection, hints)."""
+    """White ring around the card shape, tinted in game (selection, hints, and at 1.5 the
+    card's thin outline in the Card Outline colour)."""
     outer = rounded_mask(CARD_W, CARD_H, RADIUS)
     inner = rounded_mask(CARD_W, CARD_H, max(RADIUS - width, 2), inset=width)
     ring = Image.composite(Image.new("L", outer.size, 0), outer, inner)
@@ -95,21 +85,20 @@ def card_ring(width):
 
 
 def card_with_art(art):
-    """A card-sized picture on the cream card with the face's thin dark outline."""
-    outer = rounded_mask(CARD_W, CARD_H, RADIUS)
+    """A card-sized picture kept inside the card's outline, see-through elsewhere: the card
+    under it (card_mask in the Card Background colour) and its outline (card_edge) are drawn
+    by WoW, so a back's background follows Custom Card Colors (feature 21)."""
     inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
-    card = Image.new("RGBA", (CARD_W, CARD_H), CREAM)
-    card = Image.alpha_composite(card, art)          # the picture over the cream card
-    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    img.paste(Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255)), (0, 0), outer)
-    img.paste(card, (0, 0), inner)
+    img = art.copy()
+    # Only trimmed: pasting onto an empty picture would make its soft edges see-through
+    # twice over, thinning its lines (code review 7, #2).
+    img.putalpha(ImageChops.multiply(inner, art.split()[3]))
     return on_tall_texture(img)
 
 
 def card_back():
-    """The SoliBee picture on a white card with the face's thin dark outline: the Mac's
-    HoneycombCardView puts its white background and border under the back as well as
-    the face (the picture itself has a transparent background)."""
+    """The SoliBee picture (it has a see-through background): the Mac's HoneycombCardView
+    puts its card background and border under the back as well as the face."""
     src = Image.open(SOLIBEE).convert("RGBA")
     # Fill the card shape, cropping the picture's overflow evenly.
     scale = max(CARD_W / src.width, CARD_H / src.height)
@@ -121,7 +110,7 @@ def card_back():
 
 def fitted_back(src, margin=0.08):
     """A picture with a see-through background, trimmed to its real edges (ignoring the
-    faint near-clear pixels around it) and centred on the cream card so it fills most of it."""
+    faint near-clear pixels around it) and centred on the card so it fills most of it."""
     box = src.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
     pic = src.crop(box)
     scale = min(CARD_W * (1 - 2 * margin) / pic.width, CARD_H * (1 - 2 * margin) / pic.height)
@@ -139,14 +128,14 @@ def card_back_rainbow():
 
 def card_back_vulpera():
     """Vulpera (roadmap feature 13): the Mac's Vulpera back (its priest.png sticker, which
-    already has a see-through background), trimmed to fill most of the cream card."""
+    already has a see-through background), trimmed to fill most of the card."""
     return fitted_back(Image.open(VULPERA).convert("RGBA"))
 
 
 def card_back_moogle():
     """Moogle (roadmap feature 13): the Mac's black-on-white line drawing. The white becomes
-    see-through so the Moogle is the card's cream all over, as it matches the Mac's white
-    card (Leah, 2026-11-26): each pixel keeps only its darkness, as black ink."""
+    see-through so the Moogle is drawn on the card's own colour, as on the Mac's card
+    (Leah, 2026-11-26): each pixel keeps only its darkness, as black ink."""
     grey = Image.open(MOOGLE).convert("L")
     ink = grey.point(lambda v: 255 - v)
     src = Image.new("RGBA", grey.size, (0, 0, 0, 0))
@@ -161,17 +150,12 @@ WINDOW_INSET, WINDOW_RADIUS, GOLD = 15, 10, (176, 140, 60, 255)
 
 
 def card_window_frame():
-    """The cream card with its outline and a gold-lined hole where the window shows through."""
-    outer = rounded_mask(CARD_W, CARD_H, RADIUS)
-    inner = rounded_mask(CARD_W, CARD_H, RADIUS - 1.5, inset=1.5)
+    """The window's thin gold line, see-through elsewhere: the card around it (its colour and
+    outline) is drawn by WoW, so it follows Custom Card Colors (feature 21)."""
     gold = rounded_mask(CARD_W, CARD_H, WINDOW_RADIUS + 2, inset=WINDOW_INSET - 2)
     hole = rounded_mask(CARD_W, CARD_H, WINDOW_RADIUS, inset=WINDOW_INSET)
-    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    img.paste(Image.new("RGBA", (CARD_W, CARD_H), (20, 20, 20, 255)), (0, 0), outer)
-    img.paste(Image.new("RGBA", (CARD_W, CARD_H), CREAM), (0, 0), inner)
-    img.paste(Image.new("RGBA", (CARD_W, CARD_H), GOLD), (0, 0), gold)
-    clear = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    img.paste(clear, (0, 0), hole)
+    img = Image.new("RGBA", (CARD_W, CARD_H), GOLD[:3] + (0,))
+    img.putalpha(ImageChops.subtract(gold, hole))
     return on_tall_texture(img)
 
 
@@ -451,8 +435,8 @@ def main():
     number_font()   # first: the card corners are drawn with it
     save(vignette(), "felt_vignette.tga")
     save(rules_box(), "rules_box.tga")
-    save(card_face(), "card_face.tga")
     save(card_mask(), "card_mask.tga")
+    save(card_ring(1.5), "card_edge.tga")       # the card's thin outline (Card Outline colour)
     save(card_ring(10), "card_ring.tga")
     save(card_ring(18), "card_ring_thick.tga")  # the app's 14pt Hierarchy/Frenzy border
     save(card_back(), "card_back.tga")

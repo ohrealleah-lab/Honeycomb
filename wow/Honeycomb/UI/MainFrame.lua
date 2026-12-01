@@ -209,7 +209,7 @@ function UI.refresh()
         end
         if shown[i] and shown[i].owner == PLAYER then shownPlayerCells = shownPlayerCells + 1 end
         card:HighlightStats(pointHighlight and pointHighlight.cell == i and pointHighlight.dirs or nil)
-        card:SetRequired(stealing and m and Session.isStealEligible(m, i) or false)
+        card:SetRequired(stealing and m and Session.isStealEligible(m, i) or false, true)   -- yellow, like the Mac
         if hintShown and hintShown.cell == i then cells[i].hintRing:Show() else cells[i].hintRing:Hide() end
     end
 
@@ -1176,7 +1176,7 @@ local function createBoard()
         cell.hintRing:SetTexture(CardView.MEDIA .. "card_ring_thick.tga")
         cell.hintRing:SetTexCoord(0, 1, 0, 362 / 512)
         cell.hintRing:SetAllPoints()
-        cell.hintRing:SetVertexColor(1, 0.843, 0)
+        ns.CardColors.paint(cell.hintRing, "hint")   -- Hint Highlight (feature 21)
         cell.hintRing:Hide()
         cell:SetScript("OnClick", function() onCellClick(i) end)
         cell:SetScript("OnDoubleClick", function() onCellDoubleClick(i) end)
@@ -1504,6 +1504,7 @@ function UI.applySettings()
     UI.updateTableBee()
     if felt then applyFelt() end
     ns.CardFont.set(s.cardFont)   -- before the games redraw, so playing cards pick it up
+    ns.CardColors.apply()         -- Custom Card Colors (feature 21)
     CardView.setBack(s.cardBack)
     if ns.MinimapButton then ns.MinimapButton.apply() end
     for _, g in ipairs(ns.Games.list) do if g.applySettings then g.applySettings() end end

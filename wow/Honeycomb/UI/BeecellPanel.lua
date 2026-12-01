@@ -401,7 +401,7 @@ local function makeSlot(key, ref, x, y, h)
     b.glow:SetTexCoord(0, 1, 0, 362 / 512)
     b.glow:SetPoint("TOPLEFT")
     b.glow:SetSize(CW, CH)
-    b.glow:SetVertexColor(1, 0.843, 0)
+    ns.CardColors.paint(b.glow, "hint")   -- an empty pile's hint ring, in Hint Highlight (feature 21)
     b.glow:Hide()
     -- The app's faint "A" on an empty foundation (51 points on its 128-wide card).
     if ref.kind == "foundation" then

@@ -17,14 +17,16 @@ local cards = setmetatable({}, { __mode = "k" })    -- every card that has asked
 
 -- A creature frame over the card's back (the cream edge and the navy window, Leah's pick
 -- "D"), with the moving model inside the window. Mouse clicks go through to the card.
-function CreatureBack.makeFrame(parent)
+function CreatureBack.makeFrame(parent, width)
     local h = CreateFrame("Frame", nil, parent)
     h:SetAllPoints(parent)
     h:SetFrameLevel(parent:GetFrameLevel() + 1)   -- over the card's back picture
     h:EnableMouse(false)
     local ok, m = pcall(CreateFrame, "PlayerModel", nil, h)
     if not ok or not m then return nil end
-    local inset = math.floor((parent:GetWidth() or 72) * CreatureBack.INSET_PART + 0.5)   -- inside the window
+    -- Inside the window. The card's own width is used: WoW may not know the width of a card's
+    -- inner frame before the card is placed (code review 7, #3).
+    local inset = math.floor((width or parent:GetWidth() or 72) * CreatureBack.INSET_PART + 0.5)
     m:SetPoint("TOPLEFT", inset, -inset)
     m:SetPoint("BOTTOMRIGHT", -inset, inset)
     m:EnableMouse(false)
@@ -64,10 +66,17 @@ function CreatureBack.update(card)
         and not card.covered and not card.flipping
     local h = models[card]
     if want and not h then
-        h = CreatureBack.makeFrame(card.body or card)
+        h = CreatureBack.makeFrame(card.body or card, card.w)
         models[card] = h
     end
     if h then h:ShowCreature(want and CreatureBack.displayId or nil, CreatureBack.camera) end
+end
+
+-- Makes card `card`'s creature holder now (hidden) rather than when a creature first shows:
+-- the Themes tab's hero keeps one handle to it (feature 21).
+function CreatureBack.ensure(card)
+    if not models[card] then models[card] = CreatureBack.makeFrame(card.body or card, card.w) end
+    CreatureBack.update(card)
 end
 
 -- The chosen back's creature (a model number), or nil for a picture back. Every card is

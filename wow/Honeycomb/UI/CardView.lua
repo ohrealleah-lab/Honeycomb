@@ -1,7 +1,8 @@
--- One card on screen, drawn like the app's HoneycombCardView: cream card (Leah's colour)
--- with a soft shadow, big suit in the middle with its star rating, the four stats at the
--- edges in bold ("A" for 10), all colored by who owns the card (black = you, red = the opponent). Face-down cards show
--- the chosen card back (Options > Card Back: Rainbow Bee or SoliBee).
+-- One card on screen, drawn like the app's HoneycombCardView: a card in the Card Background
+-- colour (Leah's cream unless changed, UI/CardColors.lua) with a soft shadow, big suit in the
+-- middle with its star rating, the four stats at the edges in bold ("A" for 10), all colored
+-- by who owns the card (Black Suit Text = you, Red Suit Text = the opponent). Face-down cards
+-- show the chosen card back over the same card body.
 local _, ns = ...
 local Board = ns.Board
 local CardView = {}
@@ -16,16 +17,20 @@ local CARD_TEX_BOTTOM = 362 / 512
 local FLIP_HALF = 0.2          -- HoneycombFlipTiming: 0.4 s flip, content swaps at 0.2 s
 CardView.FLIP_TIME = 2 * FLIP_HALF
 
-local PLAYER_COLOR = { 0.1, 0.1, 0.1 }
-local OPPONENT_COLOR = { 0.8, 0.1, 0.1 }
+-- Owner colours are Custom Card Colors' suit text colours, like the Mac (feature 21).
 -- In the Card Bank and deck builder cards use their suit's own color instead of owner.
 CardView.NATURAL = "natural"
-local function naturalColor(suit)
-    if suit == "H" or suit == "D" then return OPPONENT_COLOR end
-    return PLAYER_COLOR
+local function ownerColor(owner, suit)
+    local CC = ns.CardColors
+    if owner == CardView.NATURAL then
+        return CC.get((suit == "H" or suit == "D") and "redSuit" or "blackSuit")
+    end
+    return CC.get(owner == Board.OPPONENT and "redSuit" or "blackSuit")
 end
 CardView.SELECT_COLOR = { 0.2, 0.45, 1 }     -- the app's blue selection outline
-CardView.REQUIRED_COLOR = { 1, 0.85, 0 }     -- Hierarchy/Frenzy's thick yellow border
+-- The thick border for a card you can steal stays yellow, like the Mac's stealHighlight;
+-- Hierarchy/Frenzy's border and the hint follow Hint Highlight (feature 21).
+CardView.REQUIRED_COLOR = { 1, 0.85, 0 }
 
 local function cardTexture(parent, layer, file, sublevel)
     local t = parent:CreateTexture(nil, layer, nil, sublevel)
@@ -262,7 +267,8 @@ function CardView.create(parent, w, h)
     b.shadow:SetTexCoord(0, 1, 0, CARD_TEX_BOTTOM)
     b.shadow:SetPoint("TOPLEFT", body, "TOPLEFT", -spread, spread - 1.5)
     b.shadow:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", spread, -spread - 1.5)
-    b.face = cardTexture(body, "BACKGROUND", "card_face.tga")
+    -- The card's body and edge in Custom Card Colors, face up and face down (feature 21).
+    b.face, b.edge = ns.CardColors.makeCard(body)
     b.back = cardTexture(body, "ARTWORK", backFiles[currentBack], 2)
     allBacks[b.back] = true
     b.emblem = CardView.makeEmblem(body, w, 3)
@@ -319,8 +325,8 @@ function CardView.create(parent, w, h)
     b.ring:SetVertexColor(unpack(CardView.SELECT_COLOR))
     b.ring:Hide()
     b.thickRing = cardTexture(body, "OVERLAY", "card_ring_thick.tga", 6)
-    b.thickRing:SetVertexColor(unpack(CardView.REQUIRED_COLOR))
     b.thickRing:Hide()
+    ns.CardColors.register(b, CardView.recolor)
 
     -- What fades out while the card turns over: text and small symbols can't be
     -- squeezed sideways (WoW smears them), so only the card itself narrows.
@@ -470,7 +476,6 @@ function CardView.setCard(b, data, owner, faceDown, mod)
     end
     b:Show()
     if faceDown then
-        b.face:Hide()
         b.back:Show()
         b.suit:Hide()
         for _, s in ipairs(b.stars) do s:Hide() end
@@ -479,13 +484,9 @@ function CardView.setCard(b, data, owner, faceDown, mod)
         ns.CreatureBack.update(b)
         return
     end
-    b.face:Show()
     b.back:Hide()
     ns.CreatureBack.update(b)
-    local color
-    if owner == CardView.NATURAL then color = naturalColor(data.suit)
-    elseif owner == Board.OPPONENT then color = OPPONENT_COLOR
-    else color = PLAYER_COLOR end
+    local color = ownerColor(owner, data.suit)
     b.color = color
     b.suit:SetTexture(MEDIA .. "suit_" .. data.suit .. ".tga")
     b.suit:SetVertexColor(color[1], color[2], color[3])
@@ -542,8 +543,30 @@ function CardView.highlightStats(b, dirs)
     end
 end
 
--- The thick yellow border on the card Hierarchy/Frenzy says must be played (also used
--- for Nectar Exchange's traded cards).
-function CardView.setRequired(b, on)
+-- The thick border on the card Hierarchy/Frenzy says must be played, a hinted hand card and
+-- Nectar Exchange's traded cards, in Hint Highlight; `steal` = a card you can steal, always
+-- yellow like the Mac's.
+local function ringColor(b)
+    local c = b.stealRing and CardView.REQUIRED_COLOR or ns.CardColors.get("hint")
+    b.thickRing:SetVertexColor(c[1], c[2], c[3])
+end
+
+function CardView.setRequired(b, on, steal)
+    b.stealRing = steal and true or false
+    ringColor(b)
     if on then b.thickRing:Show() else b.thickRing:Hide() end
+end
+
+-- Custom Card Colors changed: the suit, numbers and badge in the new owner colour, and the
+-- border in the new hint colour.
+function CardView.recolor(b)
+    ringColor(b)
+    if not b.data or b.faceDown or not b.color then return end
+    local color = ownerColor(b.owner, b.data.suit)
+    b.color = color
+    b.suit:SetVertexColor(color[1], color[2], color[3])
+    b.modText:SetTextColor(color[1], color[2], color[3])
+    local dirs = b.highlighted
+    b.highlighted = false   -- not nil, so the redraw below isn't skipped for "no highlight"
+    CardView.highlightStats(b, dirs)   -- the numbers, keeping Honey Mode's gold ones
 end

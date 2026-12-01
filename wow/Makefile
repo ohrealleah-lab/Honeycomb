@@ -22,6 +22,7 @@ test:
 	luajit tests/smoke_zoom.lua
 	luajit tests/smoke_leftovers.lua
 	luajit tests/smoke_options.lua
+	luajit tests/smoke_cardcolors.lua
 	luajit tests/smoke_banners.lua
 	luajit tests/smoke_monkey.lua
 	luajit tests/smoke_saves.lua

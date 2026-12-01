@@ -18,8 +18,6 @@ PointPopup.TIME = 1.0       -- the Mac's: gone after 1 s
 PointPopup.FADE = 0.3       -- the Mac's easeOut(0.3), in and out
 local SIZE = 14             -- the Mac's 24 on a 128-wide card, at WoW's 72
 local PAD = 6               -- the Mac's 10 from the corner, at WoW's size
-local RED = { 0.8, 0.1, 0.1 }   -- PlayingCard's suit colours, the Mac's
-local BLACK = { 0.1, 0.1, 0.1 }
 -- The white glow: the text drawn in white one step round it in every direction.
 local GLOW = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }
 
@@ -80,7 +78,8 @@ end
 -- Shows `text` on card widget `w` (a PlayingCard showing `card`).
 function PointPopup.show(f, w, card, text)
     PointPopup.hide(f)
-    local c = (card.suit == "H" or card.suit == "D") and RED or BLACK
+    -- The card's suit text colour (Custom Card Colors, feature 21), like the Mac's CardView.
+    local c = ns.CardColors.get((card.suit == "H" or card.suit == "D") and "redSuit" or "blackSuit")
     f.text:SetText(text)
     f.text:SetTextColor(c[1], c[2], c[3])
     for _, g in ipairs(f.glow) do g:SetText(text) end

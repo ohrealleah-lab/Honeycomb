@@ -32,6 +32,7 @@ Game\MatchBanners.lua
 Game\AIRunner.lua
 UI\Sound.lua
 UI\CardFont.lua
+UI\CardColors.lua
 UI\CardView.lua
 UI\PlayingCard.lua
 UI\PointPopup.lua

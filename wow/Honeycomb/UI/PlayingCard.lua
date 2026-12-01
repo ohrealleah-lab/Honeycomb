@@ -1,8 +1,8 @@
 -- A normal playing card (Solitaire, Beecell), drawn like the Mac's CardView.swift: the
 -- rank and a small suit side by side in the top-left corner and turned round in the
 -- bottom-right, pips for 2-10 in the Mac's positions, a big suit on the Ace, a script
--- letter on J/Q/K (the Card Font's own capital letter with a WoW font). Same cream card,
--- shadow and card back as Honeycomb's cards.
+-- letter on J/Q/K (the Card Font's own capital letter with a WoW font). Same card body (in
+-- Custom Card Colors, UI/CardColors.lua), shadow and card back as Honeycomb's cards.
 -- WoW can't turn text round, so the corners are pictures (Media/Cards, made by
 -- make_textures.py) and the bottom-right one is flipped with texture coordinates.
 local _, ns = ...
@@ -13,8 +13,6 @@ ns.PlayingCard = PlayingCard
 local MEDIA = CardView.MEDIA
 local CARDS = MEDIA .. "Cards\\"
 local CARD_TEX_BOTTOM = 362 / 512
-local RED = { 0.8, 0.1, 0.1 }
-local BLACK = { 0.1, 0.1, 0.1 }
 local RANK = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" }
 PlayingCard.RANK = RANK
 
@@ -54,10 +52,8 @@ function PlayingCard.create(parent, w, h)
     b.shadow:SetPoint("TOPLEFT", body, "TOPLEFT", -spread, spread - 1.5)
     b.shadow:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", spread, -spread - 1.5)
 
-    b.face = body:CreateTexture(nil, "BACKGROUND")
-    b.face:SetTexture(MEDIA .. "card_face.tga")
-    b.face:SetTexCoord(0, 1, 0, CARD_TEX_BOTTOM)
-    b.face:SetAllPoints()
+    -- The card's body and edge in Custom Card Colors, face up and face down (feature 21).
+    b.face, b.edge = ns.CardColors.makeCard(body)
     b.back = body:CreateTexture(nil, "ARTWORK", nil, 3)
     b.back:SetTexCoord(0, 1, 0, CARD_TEX_BOTTOM)
     b.back:SetAllPoints()
@@ -126,9 +122,16 @@ function PlayingCard.create(parent, w, h)
         return t
     end
     b.ring = ring("card_ring.tga", CardView.SELECT_COLOR, 7)
-    b.hintRing = ring("card_ring_thick.tga", { 1, 0.843, 0 }, 6)
+    b.hintRing = ns.CardColors.paint(ring("card_ring_thick.tga", { 1, 1, 1 }, 6), "hint")
 
     b.SetCard = PlayingCard.setCard
+    -- New suit colours redraw the card as it is (a card hidden on purpose stays hidden).
+    ns.CardColors.register(b, function(card)
+        if not card.card then return end
+        local shown = card:IsShown()
+        PlayingCard.setCard(card, card.card)
+        if not shown then card:Hide() end
+    end)
     return b
 end
 
@@ -140,7 +143,6 @@ function PlayingCard.setCard(b, card)
     local up = card.up
     b.back:SetShown(not up)
     ns.CreatureBack.update(b)   -- feature 14's test (b.covered: partly hidden under others)
-    b.face:SetShown(up)
     for _, t in ipairs(b.pips) do t:Hide() end
     b.ace:Hide()
     b.letter:Hide()
@@ -151,7 +153,7 @@ function PlayingCard.setCard(b, card)
     b.cornerBR:SetShown(up and pictures)
     for _, t in ipairs({ b.rankTL, b.suitTL, b.rankBR, b.suitBR }) do t:SetShown(up and not pictures) end
     if not up then return end
-    local c = (card.suit == "H" or card.suit == "D") and RED or BLACK
+    local c = ns.CardColors.get((card.suit == "H" or card.suit == "D") and "redSuit" or "blackSuit")
     local suitTex = MEDIA .. "suit_" .. card.suit .. ".tga"
     if pictures then
         local corner = CARDS .. "corner_" .. card.suit .. RANK[card.rank] .. ".tga"

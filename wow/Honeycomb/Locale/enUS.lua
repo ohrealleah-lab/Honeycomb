@@ -150,6 +150,16 @@ ns.L = {
     optionsTabThemes = "Themes",   -- the Themes tab (Leah, 2026-11-28; was the Look page)
     optionsTabSettings = "Settings",
     cardFontLabel = "Card Font:",
+    -- Custom Card Colors (feature 21): the colour names, Reset's question and its title are the
+    -- app's; the "Card Colors:" label is WoW-only (Spanish in esES_wow.lua).
+    cardColorsLabel = "Card Colors:",
+    cardBackgroundLabel = "Card Background",
+    cardOutlineLabel = "Card Outline",
+    blackSuitTextLabel = "Black Suit Text",
+    redSuitTextLabel = "Red Suit Text",
+    hintHighlightLabel = "Hint Highlight",
+    resetCardColors = "Reset Card Colors",
+    resetCardColorsConfirmBody = "Are you sure you want to reset the card colors to default?",
     cardFontDefault = "Honeycomb Bold",
     cardFontFriz = "Friz Quadrata",
     cardFontMorpheus = "Morpheus",
