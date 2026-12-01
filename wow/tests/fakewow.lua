@@ -69,6 +69,11 @@ function Widget.RegisterEvent(o, e) o._events[e] = true end
 function Widget.RegisterUnitEvent(o, e) o._events[e] = true end
 function Widget.UnregisterEvent(o, e) o._events[e] = nil end
 function Widget.SetText(o, t) o._text = t end
+function Widget.SetTextColor(o, r, g, b, a) o._textColor = { r, g, b, a or 1 } end
+function Widget.GetTextColor(o)
+    local c = o._textColor or { 1, 1, 1, 1 }
+    return c[1], c[2], c[3], c[4]
+end
 function Widget.GetText(o) return o._text end
 function Widget.SetAlpha(o, a) o._alpha = a end
 function Widget.GetAlpha(o) return o._alpha end

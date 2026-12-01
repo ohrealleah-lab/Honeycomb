@@ -113,6 +113,7 @@ function BP.refresh()
     end
     boxes.stuck:SetShown(game.stuck and not s.won and not dismissed.stuck)
     boxes.auto:SetShown(game.autocomplete and not s.won and not dismissed.auto and not BP.autoRunning)
+    ns.PointPopup.keepOnTop(popup, function(ref) return game:pile(ref) end)
 end
 
 local function clearHint()
@@ -128,18 +129,12 @@ local function showNotice(text)
     C_Timer.After(HINT_TIME, function() if noticeText.token == mine then noticeText:SetText("") end end)
 end
 
+-- Honey Mode's "+10" style popup on the card that scored (UI/PointPopup.lua).
 local function pointPopup(delta, card)
     if not delta or delta == 0 or not ns.Profile.settings().honeyMode or BP.autoRunning then return end
     local w = card and cards[card.id]
     if not w then return end
-    popup:ClearAllPoints()
-    popup:SetPoint("BOTTOM", w, "TOP", 0, 2)
-    popup:SetText((delta > 0 and "+" or "") .. delta)
-    if delta > 0 then popup:SetTextColor(1, 0.85, 0) else popup:SetTextColor(1, 0.3, 0.3) end
-    popup:Show()
-    popup.token = (popup.token or 0) + 1
-    local mine = popup.token
-    C_Timer.After(1.0, function() if popup.token == mine then popup:Hide() end end)
+    ns.PointPopup.show(popup, w, card, (delta > 0 and "+" or "") .. delta)
 end
 
 -- The Mac's win: bouncing cards from the foundations, and confetti.
@@ -299,6 +294,7 @@ end
 function BP.deal()
     BP.autoRunning = false
     game.autoRunning = false
+    ns.PointPopup.hide(popup)   -- card ids come back in a new deal
     game:deal()
     ns.Sound.play("shuffle")
     dismissed = {}
@@ -316,6 +312,7 @@ end
 function BP.restart()
     BP.autoRunning = false
     game.autoRunning = false
+    ns.PointPopup.hide(popup)   -- card ids come back in a new deal
     game:restart()
     dismissed = {}
     afterChange()
@@ -331,6 +328,7 @@ function BP.undo()
     if game:undoMove() then
         BP.autoRunning = false
         game.autoRunning = false
+        ns.PointPopup.hide(popup)   -- like the Mac's undo
         afterChange()
     end
 end
@@ -487,8 +485,7 @@ function BP.create(stage)
         ghost[k] = g
     end
     ghost[1]:SetScript("OnUpdate", followCursor)
-    popup = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    popup:Hide()
+    popup = ns.PointPopup.create(panel)
 
     -- Toolbar, like the app's Beecell: New Game, Restart, Options, Hint, Undo.
     local function toolButton(text, w)
@@ -674,5 +671,6 @@ BP._test = {
     onDragStart = onDragStart, onDragStop = onDragStop,
     selected = function() return selected end,
     banners = function() return banners end,
+    popup = function() return popup end,
     statsBox = function() return statsBox end,
 }

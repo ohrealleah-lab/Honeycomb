@@ -81,7 +81,7 @@ struct WinParticleView: View {
     }
 
     private func burst() {
-        let count = 72
+        let count = 288   // Four times the original 72 (Leah, 2026-11-30), on every platform
         particles = (0..<count).map { i in
             let isBackground = Bool.random()
             let scale = CGFloat.random(in: 0.7...1.6) * (isBackground ? 0.7 : 1.0)

@@ -161,6 +161,7 @@ function SP.refresh()
     ns.Games.centerRow(SP.toolbar, 10)   -- re-centred when Hint comes or goes
     buttons.hint:SetEnabled(not s.won)
     SP.updateBoxes()
+    ns.PointPopup.keepOnTop(popup, function(ref) return game:pile(ref) end)
 end
 
 ---------------------------------------------------------------------------
@@ -238,7 +239,7 @@ local function showNotice(text)
     C_Timer.After(HINT_TIME, function() if noticeText.token == mine then noticeText:SetText("") end end)
 end
 
--- Honey Mode's "+10" style popup over the card that scored (1 second).
+-- Honey Mode's "+10" style popup on the card that scored (UI/PointPopup.lua).
 local function pointPopup(delta, card)
     if not delta or delta == 0 or not ns.Profile.settings().honeyMode or SP.autoRunning then return end
     local w = card and cards[card.id]
@@ -249,14 +250,7 @@ local function pointPopup(delta, card)
     else
         text = (delta > 0 and "+" or "") .. delta
     end
-    popup:ClearAllPoints()
-    popup:SetPoint("BOTTOM", w, "TOP", 0, 2)
-    popup:SetText(text)
-    if delta > 0 then popup:SetTextColor(1, 0.85, 0) else popup:SetTextColor(1, 0.3, 0.3) end
-    popup:Show()
-    popup.token = (popup.token or 0) + 1
-    local mine = popup.token
-    C_Timer.After(1.0, function() if popup.token == mine then popup:Hide() end end)
+    ns.PointPopup.show(popup, w, card, text)
 end
 
 local function stopNudge()
@@ -485,6 +479,7 @@ end
 
 function SP.deal()
     SP.autoRunning, game.autoRunning = false, false
+    ns.PointPopup.hide(popup)   -- card ids come back in a new deal
     game:deal(true)
     ns.Sound.play("shuffle")
     dismissed = {}
@@ -498,6 +493,7 @@ end
 -- The same deal again, no question (the Game Over box, like the app's).
 function SP.doRestart()
     SP.autoRunning, game.autoRunning = false, false
+    ns.PointPopup.hide(popup)   -- card ids come back in a new deal
     game:restart()
     dismissed = {}
     afterChange()
@@ -506,6 +502,7 @@ end
 function SP.undo()
     if game:undoMove() then
         SP.autoRunning, game.autoRunning = false, false
+        ns.PointPopup.hide(popup)   -- like the Mac's undo
         afterChange()
     end
 end
@@ -651,8 +648,7 @@ function SP.create(stage)
     end
     ghost[1]:SetScript("OnUpdate", followCursor)
 
-    popup = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    popup:Hide()
+    popup = ns.PointPopup.create(panel)
 
     -- Toolbar, like the app's: New Game, Restart, Options, Hint, Undo.
     buttons.new = toolButton(L.newGame, 100)

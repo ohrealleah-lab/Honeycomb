@@ -32,7 +32,7 @@ internal static class WinParticleSystem
         double py = h * 0.40;
 
         var rng   = new Random();
-        int count = 72; // Increased to match Mac/iOS
+        int count = 288; // Four times the original 72 (Leah, 2026-11-30), on every platform
 
         var els  = new Shape[count];
         var tx   = new TranslateTransform[count];

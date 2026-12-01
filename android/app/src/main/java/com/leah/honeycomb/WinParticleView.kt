@@ -23,7 +23,7 @@ import kotlin.random.Random
 
 /// Radial confetti burst for a big win — ported from ios/Honeycomb/Views/WinParticleView.swift,
 /// cross-checked against windows/src/SoliBee.Desktop/Views/WinParticleSystem.cs (the original
-/// non-Apple port this was retimed to match: 72 particles, ~1.4s total burst). The animation
+/// non-Apple port this was retimed to match: ~1.4s total burst; now 288 particles everywhere). The animation
 /// itself follows Windows' architecture (a single frame-clock-driven physics sim — radial launch
 /// velocity decaying under drag+gravity, linear opacity fade over the full duration) rather than
 /// iOS's two-stage SwiftUI `.animation` (spread, then fade) since that's the idiom
@@ -31,10 +31,10 @@ import kotlin.random.Random
 ///
 /// Rendering is a single Canvas drawing all particles imperatively via DrawScope primitives
 /// (drawRoundRect/drawCircle/drawPath with translate+rotate+scale) rather than one Box+Canvas+
-/// graphicsLayer composable per particle — 72 live recomposing composables per animation frame
+/// graphicsLayer composable per particle — hundreds of live recomposing composables per animation frame
 /// was measurable overhead (each paying its own measure/layout/draw pass) for no benefit, since
 /// nothing about a particle needs to be individually addressable as a composable; a plain draw
-/// call inside one Canvas block is the cheaper way to paint 72 small shapes every frame. This
+/// call inside one Canvas block is the cheaper way to paint all those small shapes every frame. This
 /// also drops the earlier per-particle Modifier.blur() on "background" particles (live
 /// RenderEffect blur recomputed every frame on ~36 particles simultaneously is a real cost on
 /// lower-end devices) in favor of a lower alpha for the same particles — a cheaper way to read
@@ -67,7 +67,7 @@ private val particleColors = listOf(
     Color(0xFFFFD700)  // gold
 )
 
-private const val PARTICLE_COUNT = 72
+private const val PARTICLE_COUNT = 288   // Four times the original 72 (Leah, 2026-11-30), on every platform
 private const val TOTAL_MS = 1400f
 // Windows steps its sim on a fixed 16ms DispatcherTimer tick; velocities/gravity below are
 // expressed in "units per tick" like WinParticleSystem.cs, then scaled by tickFraction each real

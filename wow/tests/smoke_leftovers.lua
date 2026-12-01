@@ -159,7 +159,81 @@ do
     local before = g.state.score
     P.onCardDoubleClick(P.cards[two.id])
     check(#g.state.foundations[1] == 2 and g.state.score == before + 15, "the score still gains 10 + 5")
-    check(P.popup():IsShown() and P.popup():GetText() == "+10", "#13: the popup says +10: " .. tostring(P.popup():GetText()))
+    local PP = ns.PointPopup
+    check(PP.text(P.popup()) == "+10", "#13: the popup says +10: " .. tostring(PP.text(P.popup())))
+
+    -- Honey Mode's popup can be seen (Leah, 2026-11-30): it sits above every card, on the
+    -- top-right corner of the card that scored, in that card's suit colour, like the Mac.
+    do
+        local function aboveCards(cardsT)
+            for _, w in pairs(cardsT) do
+                if w:IsShown() and w:GetFrameLevel() >= P.popup():GetFrameLevel() then return false end
+            end
+            return true
+        end
+        local f = P.popup()
+        check(aboveCards(P.cards), "popup: above every Solitaire card")
+        check(f._point.rel == P.cards[two.id] and f._point.point == "TOPRIGHT", "popup: on the scoring card's top-right corner")
+        local r, gr, b = f.text:GetTextColor()
+        check(r == 0.8 and gr == 0.1 and b == 0.1, "popup: a red card's popup is red")
+        check(not f:IsMouseEnabled(), "popup: clicks go through it to the card")
+        W.advance(PP.TIME + PP.FADE + 0.3)
+        check(not f:IsShown(), "popup: gone after its second and its fade")
+
+        -- A black card's is near-black.
+        local k = solitaire({ tableau = { { "S1" } } })
+        P.setGame(k)
+        SP.refresh()
+        P.onCardDoubleClick(P.cards[k.state.tableau[1][1].id])
+        r, gr, b = f.text:GetTextColor()
+        check(PP.text(f) == "+10" and r == 0.1 and gr == 0.1 and b == 0.1, "popup: a black card's popup is near-black")
+        -- Undo takes it away, like the Mac's.
+        SP.undo()
+        check(not f:IsShown(), "popup: Undo hides it")
+
+        -- A card put on top of the one that scored hides it (the Mac shows it on top cards only).
+        local m = solitaire({ tableau = { { "H5" }, { "D3" } }, waste = { "S4" }, stock = { "C9" } })
+        P.setGame(m)
+        SP.refresh()
+        local s4, h5, d3 = m.state.waste[1], m.state.tableau[1][1], m.state.tableau[2][1]
+        P.onCardClick(P.cards[s4.id])
+        P.onCardClick(P.cards[h5.id])
+        check(PP.text(f) == "+5", "popup: waste to a column shows +5: " .. tostring(PP.text(f)))
+        P.onCardClick(P.cards[d3.id])
+        P.onCardClick(P.cards[s4.id])
+        check(m.state.tableau[1][3] == d3 and not f:IsShown(), "popup: a card on top of it hides it")
+
+        -- Honey Mode off: no popup.
+        local settings = ns.Profile.settings()
+        settings.honeyMode = false
+        local q = solitaire({ tableau = { { "S1" } } })
+        P.setGame(q)
+        SP.refresh()
+        P.onCardDoubleClick(P.cards[q.state.tableau[1][1].id])
+        check(#q.state.foundations[1] + #q.state.foundations[2] + #q.state.foundations[3] + #q.state.foundations[4] == 1
+            and not f:IsShown(), "popup: none with Honey Mode off")
+        settings.honeyMode = true
+
+        -- Beecell's is the same.
+        Games.select("beecell")
+        W.advance(12)   -- the welcome banners pass
+        local bg = beecell({ tableau = { { "C1" } } })
+        BPT.setGame(bg)
+        BP.refresh()
+        local ace = bg.state.tableau[1][1]
+        BPT.onCardDoubleClick(BPT.cards[ace.id])
+        local bf = BPT.popup()
+        check(PP.text(bf) == "+10", "Beecell popup: says +10: " .. tostring(PP.text(bf)))
+        check(aboveCards(BPT.cards), "Beecell popup: above every card")
+        check(bf._point.rel == BPT.cards[ace.id], "Beecell popup: on the card that scored")
+        r, gr, b = bf.text:GetTextColor()
+        check(r == 0.1 and gr == 0.1 and b == 0.1, "Beecell popup: a black card's is near-black")
+        BP.undo()
+        check(not bf:IsShown(), "Beecell popup: Undo hides it")
+        Games.select("solitaire")
+        P.setGame(g)
+        SP.refresh()
+    end
 
     -- Undo during autocomplete takes back the whole run.
     local a = solitaire({

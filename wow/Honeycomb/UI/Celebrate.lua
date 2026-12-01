@@ -17,7 +17,9 @@ Celebrate.CONFETTI_LEVEL = 170
 ---------------------------------------------------------------------------
 -- Confetti
 ---------------------------------------------------------------------------
-local PIECES = 72
+-- Four times the original 72, like the Mac and the other apps (Leah, 2026-11-30), in every
+-- game that has confetti.
+local PIECES = 288
 local COLORS = { { 1, 0.9, 0 }, { 1, 0.55, 0 }, { 1, 1, 1 }, { 0.2, 0.8, 1 }, { 1, 0.84, 0 } }
 local SHAPES = { "rect", "rect", "circle", "ribbon", "star" }
 local SPREAD_AT, SPREAD_TIME = 0.07, 0.66    -- fly out from the middle
@@ -97,8 +99,9 @@ local UP_SLOW, UP_FAST = 120 * SCALE, 360 * SCALE
 local SPAWN_EVERY = 0.9
 local MAX_ACTIVE = 12
 local MAX_LIFE = 15
--- A short trail (Leah, 2026-11-30): faded copies where the card was a moment ago.
-local TRAIL_ALPHA = { 0.5, 0.3, 0.15 }   -- nearest first
+-- A long trail: faded copies where the card was a moment ago. Nine, three times the first
+-- trail's three (Leah, 2026-11-30, WoW only).
+local TRAIL_ALPHA = { 0.5, 0.42, 0.35, 0.29, 0.23, 0.18, 0.13, 0.09, 0.05 }   -- nearest first
 local TRAIL_STEP = 0.06
 
 local function hideSlot(slot)
@@ -118,7 +121,10 @@ local function makeSlot(f, n)
     if slot then return slot end
     slot = { widgets = {} }
     local copies = #TRAIL_ALPHA + 1
-    local base = f:GetFrameLevel() + (n - 1) * copies * 2   -- a card's inner frame takes one more
+    -- The same levels for every bouncing card: all the cards above all the trails, nearer
+    -- copies above farther ones. (A level band per card would climb past the win box,
+    -- banners and Options with a trail this long.) A card's inner frame takes one more.
+    local base = f:GetFrameLevel()
     for k = 1, copies do
         local w = ns.PlayingCard.create(f, f.cw, f.ch)
         w:EnableMouse(false)

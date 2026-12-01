@@ -673,7 +673,14 @@ do
     check(cascade.slots[1].widgets[2]:IsShown(), "with its trail")
     W.advance(10)
     check(#cascade.active > 1 and #cascade.active <= 12, "one at a time, never more than 12: " .. #cascade.active)
-    check(P.boxes.win:GetFrameLevel() > cascade:GetFrameLevel() + 12 * 8, "the box is above the cards")
+    local top = 0
+    for _, slot in ipairs(cascade.slots) do
+        for _, w in ipairs(slot.widgets) do top = math.max(top, w:GetFrameLevel() + 1) end   -- + its inner frame
+    end
+    check(#cascade.slots[1].widgets == 10, "each card has a trail of nine (Leah, 2026-11-30)")
+    check(P.boxes.win:GetFrameLevel() > top, "the box is above the cards and their trails")
+    check(confetti:GetFrameLevel() > top, "the confetti is above them too")
+    check(#confetti.bits == 288, "four times the confetti (Leah, 2026-11-30): " .. #confetti.bits)
     SP.deal()
     check(not cascade:IsShown() and #cascade.active == 0, "a new deal stops them")
     -- Left alone, every card leaves and it finishes by itself.
