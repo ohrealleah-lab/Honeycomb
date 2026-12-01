@@ -99,10 +99,14 @@ local UP_SLOW, UP_FAST = 120 * SCALE, 360 * SCALE
 local SPAWN_EVERY = 0.9
 local MAX_ACTIVE = 12
 local MAX_LIFE = 15
--- A long trail: faded copies where the card was a moment ago. Nine, three times the first
--- trail's three (Leah, 2026-11-30, WoW only).
-local TRAIL_ALPHA = { 0.5, 0.42, 0.35, 0.29, 0.23, 0.18, 0.13, 0.09, 0.05 }   -- nearest first
-local TRAIL_STEP = 0.06
+-- A long trail: faded copies where the card was a moment ago (WoW only). Leah, 2026-11-30:
+-- nine copies 0.06 s apart. Leah, 2026-12-01: twice as long and twice as smooth, so 36
+-- copies 0.03 s apart (about a second of trail), fading from half to nearly clear.
+local TRAIL_COPIES = 36
+local TRAIL_STEP = 0.03
+local TRAIL_ALPHA = {}   -- nearest first
+for k = 1, TRAIL_COPIES do TRAIL_ALPHA[k] = 0.5 * (0.04 / 0.5) ^ ((k - 1) / (TRAIL_COPIES - 1)) end
+Celebrate.TRAIL_ALPHA, Celebrate.TRAIL_STEP = TRAIL_ALPHA, TRAIL_STEP
 
 local function hideSlot(slot)
     slot.busy = false

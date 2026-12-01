@@ -677,7 +677,12 @@ do
     for _, slot in ipairs(cascade.slots) do
         for _, w in ipairs(slot.widgets) do top = math.max(top, w:GetFrameLevel() + 1) end   -- + its inner frame
     end
-    check(#cascade.slots[1].widgets == 10, "each card has a trail of nine (Leah, 2026-11-30)")
+    check(#cascade.slots[1].widgets == 37, "each card has a trail of 36 (Leah, 2026-12-01: twice as long and smooth)")
+    local A = ns.Celebrate.TRAIL_ALPHA
+    check(math.abs(A[1] - 0.5) < 1e-9 and math.abs(A[36] - 0.04) < 1e-9 and ns.Celebrate.TRAIL_STEP == 0.03,
+          "the trail fades from half to nearly clear, a copy every 0.03 s")
+    for k = 2, 36 do check(A[k] < A[k - 1], "each copy fainter than the one before") end
+    check(top < ns.Celebrate.BOX_LEVEL, "the longer trail still stays under the win box's level")
     check(P.boxes.win:GetFrameLevel() > top, "the box is above the cards and their trails")
     check(confetti:GetFrameLevel() > top, "the confetti is above them too")
     check(#confetti.bits == 288, "four times the confetti (Leah, 2026-11-30): " .. #confetti.bits)
@@ -691,6 +696,34 @@ do
     Games.select("honeycomb")
     check(not cascade:IsShown() or not cascade:IsVisible(), "off screen on another tab")
     Games.select("solitaire")
+end
+
+-- /hcb party (Leah, 2026-12-01): the win show without a win.
+do
+    local stats = ns.Klondike.db and ns.Klondike.db().stats
+    local before = stats and stats.gamesWon
+    local g = P.game()
+    local moves = g.state.moves
+    Games.select("honeycomb")
+    SlashCmdList.HONEYCOMB("  Party ")
+    local panel = Games.byKey.solitaire.panel
+    check(Games.currentKey() == "solitaire" and panel.cascade:IsShown() and panel.confetti:IsShown(),
+          "from another tab: Solitaire, bouncing cards and confetti")
+    check(#panel.cascade.queue + #panel.cascade.active == 52, "all 52 cards: " .. #panel.cascade.queue)
+    check(not P.boxes.win:IsShown(), "no You Win! box")
+    check(P.game() == g and g.state.moves == moves and not g.state.won, "the deal is untouched")
+    check((stats and stats.gamesWon) == before, "no win counted")
+    for _ = 1, 12 do W.advance(10) end
+    check(not panel.cascade:IsShown(), "it ends by itself")
+    Games.select("beecell")
+    SlashCmdList.HONEYCOMB("party")
+    local bpanel = Games.byKey.beecell.panel
+    check(Games.currentKey() == "beecell" and bpanel.cascade and bpanel.cascade:IsShown(), "on Beecell: Beecell's own show")
+    ns.Celebrate.stop(bpanel)
+    Games.select("solitaire")
+    SlashCmdList.HONEYCOMB("")
+    check(not (_G.HoneycombFrame and _G.HoneycombFrame:IsShown()), "plain /hcb still opens and closes the window")
+    SlashCmdList.HONEYCOMB("")
 end
 
 -- Smart drop: dragging one card too many moves just the part that fits, like the app.

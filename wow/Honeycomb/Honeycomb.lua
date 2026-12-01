@@ -256,7 +256,24 @@ end)
 
 SLASH_HONEYCOMB1 = "/honeycomb"
 SLASH_HONEYCOMB2 = "/hcb"
-SlashCmdList.HONEYCOMB = function() toggle() end
+-- "/hcb party" (Leah, 2026-12-01; not in Help): opens the window and plays the Solitaire or
+-- Beecell win show without a win (Beecell's if it's on screen, else Solitaire's).
+local function party()
+    if inCombat then open() return end   -- the window waits for combat to end; no show
+    open()
+    local G = ns.Games
+    if G.currentKey() == "beecell" then
+        ns.BeecellPanel.party()
+    else
+        G.select("solitaire")
+        ns.SolitairePanel.party()
+    end
+end
+
+SlashCmdList.HONEYCOMB = function(msg)
+    msg = (msg or ""):lower():match("^%s*(.-)%s*$")
+    if msg == "party" then party() else toggle() end
+end
 
 -- Named in the TOC's AddonCompartmentFunc: WoW's addon menu button calls it.
 function Honeycomb_OnAddonCompartmentClick()

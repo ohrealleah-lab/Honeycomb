@@ -288,6 +288,17 @@ local function celebrate(foundations)
     ns.Celebrate.confetti(panel)
 end
 
+-- /hcb party (Leah, 2026-12-01): the win show without a win: all 52 cards bounce off the
+-- foundations, with confetti. No win box; the deal and the stats don't change.
+function SP.party()
+    local full = {}
+    for i, suit in ipairs(ns.Klondike.SUITS) do
+        full[i] = {}
+        for rank = 1, 13 do full[i][rank] = { suit = suit, rank = rank } end
+    end
+    celebrate(full)
+end
+
 local function afterChange()
     selected = nil
     scheduleNudge()

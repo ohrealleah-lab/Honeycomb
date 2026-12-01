@@ -57,8 +57,12 @@ It is a **port of Mac Honeycomb**, not a separate fork:
   the way to see the world: it removes only the felt, and hides the vignette.
 - **Beecell is 1 deck only** on WoW (the Mac also has 2 decks). Solitaire keeps Vegas scoring;
   its bankroll "each launch" means each login or `/reload`.
-- **Longer card trails:** a 9-copy trail on Solitaire's and Beecell's bouncing cards (Leah,
-  2026-11-30). (The 288 confetti pieces are not an exception: every app has them.)
+- **Longer card trails:** a 36-copy trail, a copy every 0.03 s, on Solitaire's and Beecell's
+  bouncing cards (Leah: 9 copies 2026-11-30, then twice as long and twice as smooth
+  2026-12-01). (The 288 confetti pieces are not an exception: every app has them.)
+- **`/hcb party`** (Leah, 2026-12-01): a **hidden easter egg**, kept on purpose and left out
+  of Help. It plays the Solitaire or Beecell win show (bouncing cards and confetti) without
+  a win. Don't remove it or list it.
 - **Spanish** follows WoW's own language setting (esES/esMX). WoW-only lines are hand-written
   in `Locale/esES_wow.lua` for review and are **not** added to the shared xlsx.
 
