@@ -666,13 +666,16 @@ do
     local cascade, confetti = panel.cascade, panel.confetti
     check(g.state.won and cascade and cascade:IsShown() and confetti:IsShown(), "the cards and confetti")
     W.advance(1.5)
-    check(not confetti:IsShown(), "the confetti is over in 1.4 s")
+    local a = confetti:GetAlpha()
+    check(confetti:IsShown() and a > 0.1 and a < 0.9,
+          "later, the confetti is still part way through its fade (Leah, 2026-12-01): alpha " .. tostring(a))
     check(#cascade.active >= 1 and cascade.slots[1].widgets[1]:IsShown(), "a card is bouncing")
     local first = cascade.slots[1].widgets[1].card
     check(#cascade.queue == 52 - 1 and first.rank == 13, "King first: queue " .. #cascade.queue .. ", rank " .. tostring(first and first.rank))
     check(cascade.slots[1].widgets[2]:IsShown(), "with its trail")
     W.advance(10)
     check(#cascade.active > 1 and #cascade.active <= 12, "one at a time, never more than 12: " .. #cascade.active)
+    check(not confetti:IsShown(), "the confetti is gone after its 1.5 s fade")
     local top = 0
     for _, slot in ipairs(cascade.slots) do
         for _, w in ipairs(slot.widgets) do top = math.max(top, w:GetFrameLevel() + 1) end   -- + its inner frame

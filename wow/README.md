@@ -7,7 +7,7 @@ switched with tabs. Decisions and research:
 stages: [PLAN.md](PLAN.md); everything after: [roadmap.MD](roadmap.MD). Mac is the source of
 truth for rules and behavior.
 
-**Status: 1.0.0, being prepared for CurseForge** (0.8.0 beta is already there). All five
+**Status: 1.0.1, being prepared for CurseForge** (1.0.0 is already there). All five
 games, the Help guides and the code-review fixes are built and tested in game on Forever.
 Retail is tested too. CurseForge text: [CURSEFORGE.md](CURSEFORGE.md).
 

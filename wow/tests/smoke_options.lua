@@ -704,6 +704,58 @@ do
     check(help + 4 < 220, "Help is still under the questions")
 end
 
+-- Dropdown lists open scrolled to the chosen item (Leah, 2026-12-01).
+do
+    local D = ns.Dropdown
+    local box = { visible = 0.5 }
+    function box:GetVisibleExtentPercentage() return self.visible end
+    function box:SetScrollPercentage(p) self.pct = p end
+    local menu = { ScrollBox = box }
+    D.scrollToChosen(menu, 1, 33)
+    check(box.pct == 0, "the first item: the top of the list")
+    D.scrollToChosen(menu, 33, 33)
+    check(box.pct == 1, "the last item: the bottom")
+    box.visible = 16 / 33   -- 16 items fit
+    D.scrollToChosen(menu, 17, 33)
+    check(math.abs(box.pct - 0.5) < 1e-9, "an item in the middle sits in the middle: " .. box.pct)
+    D.scrollToChosen(menu, 20, 33)
+    local top = box.pct * (33 - 16)   -- items above the top of the view
+    check(20 > top and 20 <= top + 16, "the chosen item is in view")
+    box.visible = nil
+    D.scrollToChosen(menu, 12, 23)
+    check(math.abs(box.pct - 0.5) < 1e-9, "without the list's size: in proportion")
+    box.pct = nil
+    D.scrollToChosen({}, 5, 10)
+    D.scrollToChosen(menu, 1, 1)
+    check(box.pct == nil, "no ScrollBox, or a one-item list: left alone")
+end
+
+-- Our lists are solid while open: a panel of our own behind WoW's menu, never drawn on the
+-- menu itself (WoW forbids that: Leah's test 2026-12-01), hidden again when they close.
+do
+    local D = ns.Dropdown
+    local menu = W.make("Frame")
+    menu.CreateTexture = function() error("drew on WoW's menu frame") end
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetFrameLevel(20)
+    D.solidBacking(menu, false)
+    check(D._backing == nil, "nothing made for a list we never opened")
+    D.solidBacking(menu, true)
+    local f = D._backing
+    check(f and f:IsShown() and f.texture._color and f.texture._color[4] == 1,
+        "a solid dark panel while our list is open")
+    check(f:GetFrameStrata() == "FULLSCREEN_DIALOG" and f:GetFrameLevel() == 19,
+        "on the menu's layer, just behind it")
+    check(f._point and f._point.rel == menu, "lined up with the menu")
+    D.solidBacking(menu, false)
+    check(not f:IsShown(), "hidden again when it closes")
+    D.solidBacking(menu, true)
+    check(D._backing == f and f:IsShown(), "made once, shown again next time")
+    D.solidBacking(menu, false)
+    D.solidBacking({}, true)   -- not a frame: left alone
+    check(not f:IsShown(), "a non-frame doesn't show it")
+end
+
 W.checkCalls()   -- no new unmodelled WoW calls (review 2, #9)
 print(("Options tests passed (%d checks)"):format(checks))
 print("OPTIONS SMOKE TEST PASSED")

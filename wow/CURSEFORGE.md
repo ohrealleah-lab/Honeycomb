@@ -11,7 +11,7 @@ written by hand; please review it.
 | Summary (short line under the name) | Five cosy card games in one window: the Honeycomb card battle, Solitaire, Beecell, Draw Poker and Video Blackjack. |
 | Category | Minigames (and Roleplay / Miscellaneous if it fits) |
 | Game versions | WoW: Forever (Interface 16001) and Retail 12.x |
-| File | `dist/Honeycomb-1.0.0.zip` (made by `make package`) |
+| File | `dist/Honeycomb-1.0.1.zip` (made by `make package`) |
 | Release type | **Release** |
 | Licence | Custom License: paste the text of `LICENSE.txt` (PolyForm Noncommercial 1.0.0), unless PolyForm is in CurseForge's list |
 
@@ -55,6 +55,8 @@ one window, switched with tabs. Type **/honeycomb** (or **/hcb**) to play.
 - Backgrounds: felt colours (including Pink), your own colour, WoW's class talent
   backdrops, marble, rock or parchment, or a see-through table so you can watch the world.
 - Card font: Friz Quadrata, Morpheus, Arial Narrow or Honeycomb Bold.
+- Card colours: choose your own card background, outline, black and red suit colours and hint
+  colour, with a big live preview on the Themes tab.
 - Themes and Settings tabs of their own, next to the games; changes show straight away.
 
 **Made for life in Azeroth**
@@ -67,6 +69,8 @@ one window, switched with tabs. Type **/honeycomb** (or **/hcb**) to play.
 
 **For every game**
 - Statistics for each game, friendly banners, and a No Stress Mode with no timers or scores.
+- Honey Mode adds point popups in Solitaire and Beecell, and wins end with confetti and
+  bouncing cards.
 - A Help page for every game: click the **?** by the close button.
 - English and Spanish (follows your WoW language).
 
@@ -113,6 +117,8 @@ en una sola ventana, con pestañas para cambiar de juego. Escribe **/honeycomb**
 - Fondos: colores de fieltro (incluido Rosa), un color a tu gusto, los fondos de talentos
   de cada clase, mármol, roca o pergamino, o una mesa transparente para ver el mundo.
 - Fuente de las cartas: Friz Quadrata, Morpheus, Arial Narrow o Honeycomb Bold.
+- Colores de carta: elige el fondo, el borde, los colores de los palos negro y rojo y el color
+  de las pistas, con una gran vista previa en la pestaña Temas.
 - Pestañas propias de Temas y Ajustes, junto a los juegos; los cambios se ven al instante.
 
 **Hecho para la vida en Azeroth**
@@ -126,6 +132,8 @@ en una sola ventana, con pestañas para cambiar de juego. Escribe **/honeycomb**
 **En todos los juegos**
 - Estadísticas de cada juego, mensajes amistosos y un Modo Sin Estrés sin cronómetros ni
   puntuaciones.
+- El Modo Miel añade puntos animados en Solitario y Beecell, y las victorias terminan con
+  confeti y cartas que rebotan.
 - Una página de Ayuda para cada juego: haz clic en el **?** junto al botón de cerrar.
 - En inglés y en español (según el idioma de tu WoW).
 
@@ -138,6 +146,33 @@ dibujados a partir de Noto Sans Symbols 2 (SIL Open Font License).
 ---
 
 ## Changelog
+
+### 1.0.1
+
+**New**
+- Card colours: choose your own card background, outline, black and red suit colours and hint
+  colour on the Themes tab, with one big live preview at the top.
+- Win celebrations in Solitaire and Beecell: confetti, bouncing cards with a trail, and a
+  pulsing title. The Honeycomb result box glows gold when you win.
+- Honey Mode point popups now show in Solitaire and Beecell, on the scoring card's corner.
+- Rematch is on the Honeycomb toolbar after a match.
+
+**Changed**
+- Drop-down lists (Card Back, Card Font, Picture) open scrolled to your current choice, and
+  are solid so the Themes tab doesn't show through them.
+- The win confetti fades more slowly and evenly, so you can watch it go.
+- Dragging cards in Solitaire and Beecell drops the part of a stack that fits.
+- Hint and Undo hide when a Honeycomb match is over.
+- Buttons widen to fit longer words (Spanish), and the tabs say Poker and Blackjack.
+- "View Stats" is now "Stats".
+- A few Spanish wording fixes.
+
+**Fixed**
+- Honey Mode point popups were hidden under the cards in Solitaire and Beecell.
+- Pollination and Smoked Out changed the card numbers; they now stay as printed.
+- Options, Statistics and Help could draw in the wrong order.
+- A damaged save now falls back to defaults instead of causing an error.
+- Smaller fixes to hints, the stock glow and result boxes.
 
 ### 1.0.0
 

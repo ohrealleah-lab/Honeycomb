@@ -60,6 +60,8 @@ It is a **port of Mac Honeycomb**, not a separate fork:
 - **Longer card trails:** a 36-copy trail, a copy every 0.03 s, on Solitaire's and Beecell's
   bouncing cards (Leah: 9 copies 2026-11-30, then twice as long and twice as smooth
   2026-12-01). (The 288 confetti pieces are not an exception: every app has them.)
+- **Slower confetti fade:** an even 1.5 s fade, about 2.4 s in all (Leah, 2026-12-01). WoW
+  first; it may go to the other apps if Leah likes it.
 - **`/hcb party`** (Leah, 2026-12-01): a **hidden easter egg**, kept on purpose and left out
   of Help. It plays the Solitaire or Beecell win show (bouncing cards and confetti) without
   a win. Don't remove it or list it.

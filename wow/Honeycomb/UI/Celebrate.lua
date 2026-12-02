@@ -23,7 +23,10 @@ local PIECES = 288
 local COLORS = { { 1, 0.9, 0 }, { 1, 0.55, 0 }, { 1, 1, 1 }, { 0.2, 0.8, 1 }, { 1, 0.84, 0 } }
 local SHAPES = { "rect", "rect", "circle", "ribbon", "star" }
 local SPREAD_AT, SPREAD_TIME = 0.07, 0.66    -- fly out from the middle
-local FADE_AT, FADE_TIME = 0.88, 0.52        -- then fade: about 1.4 s in all
+-- Then fade. WoW only for now (Leah, 2026-12-01): an even 1.5 s fade, about 2.4 s in all,
+-- so you can watch it go (was 0.52 s, starting slow, so it seemed to vanish).
+local FADE_AT, FADE_TIME = 0.88, 1.5
+Celebrate.CONFETTI_FADE_AT, Celebrate.CONFETTI_FADE_TIME = FADE_AT, FADE_TIME
 local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local function between(a, b) return a + math.random() * (b - a) end
@@ -59,7 +62,7 @@ local function placeConfetti(f)
             -math.sin(rad) * bit.distance * out)
     end
     local q = math.min(1, math.max(0, (f.time - FADE_AT) / FADE_TIME))
-    f:SetAlpha(1 - q * q)
+    f:SetAlpha(1 - q)   -- evenly, not slow-then-fast
 end
 
 -- One burst over the middle of `panel`.

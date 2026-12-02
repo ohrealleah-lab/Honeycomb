@@ -1,7 +1,8 @@
 -- A dropdown list for Options (Card Back, Card Font, Picture). WoW's newer dropdown
 -- (WowStyle1DropdownTemplate + MenuUtil) is used where the client has it (Forever does, per
 -- Leah's test, 2026-11-27); else the classic UIDropDownMenu; else a plain button that steps
--- through the choices. A long list scrolls.
+-- through the choices. A long list scrolls, and opens scrolled to the chosen item (Leah,
+-- 2026-12-01). Our lists are solid, so Options doesn't show through them (Leah, 2026-12-01).
 local _, ns = ...
 
 local Dropdown = {}
@@ -17,6 +18,57 @@ end
 -- spec = { parent, name (a unique global name, for the classic dropdown), width,
 --          items = function() return { { key, text }, ... } end,
 --          selected = function() return key end, pick = function(key) end }
+-- Scrolls an open menu's list so item `index` of `count` sits in the middle (or as near as
+-- the list's ends allow). WoW's menu puts a long list in a ScrollBox; a client without one,
+-- or a list that all fits, is left alone.
+function Dropdown.scrollToChosen(menu, index, count)
+    if not (menu and index and count and count > 1) then return end
+    local box = menu.ScrollBox
+    if not (box and box.SetScrollPercentage) then return end
+    local ok, shown = pcall(function()
+        return box.GetVisibleExtentPercentage and box:GetVisibleExtentPercentage() or nil
+    end)
+    local pct
+    if ok and shown and shown > 0 and shown < 1 then
+        local visible = shown * count   -- how many items fit
+        pct = (index - 0.5 - visible / 2) / (count - visible)
+    else
+        pct = (index - 1) / (count - 1)
+    end
+    pcall(box.SetScrollPercentage, box, math.max(0, math.min(1, pct)))
+end
+
+-- WoW's menu is a little see-through. While one of our lists is open, a solid dark panel of
+-- our own sits just behind it, inside its border. WoW won't let addons draw on its menu frames
+-- ("Use of function 'CreateTexture' is disallowed", Leah's test 2026-12-01), so the panel is a
+-- frame of ours, only lined up with the menu, and hidden when the list closes.
+local SOLID = { 0.06, 0.06, 0.06, 1 }
+local SOLID_INSET = 5
+local backing
+function Dropdown.solidBacking(menu, on)
+    if not on then
+        if backing then backing:Hide(); backing:ClearAllPoints() end
+        return
+    end
+    if not (menu and menu.GetFrameStrata and menu.GetFrameLevel) then return end
+    if not backing then
+        backing = CreateFrame("Frame", nil, UIParent)
+        local t = backing:CreateTexture(nil, "BACKGROUND")
+        t:SetAllPoints()
+        t:SetColorTexture(SOLID[1], SOLID[2], SOLID[3], SOLID[4])
+        backing.texture = t
+        Dropdown._backing = backing   -- for the tests
+    end
+    pcall(function()
+        backing:SetFrameStrata(menu:GetFrameStrata())
+        backing:SetFrameLevel(math.max(0, menu:GetFrameLevel() - 1))
+        backing:ClearAllPoints()
+        backing:SetPoint("TOPLEFT", menu, "TOPLEFT", SOLID_INSET, -SOLID_INSET)
+        backing:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -SOLID_INSET, SOLID_INSET)
+        backing:Show()
+    end)
+end
+
 local function menuDropdown(spec)
     if not (MenuUtil and templateExists("WowStyle1DropdownTemplate")) then return nil end
     local ok, d = pcall(CreateFrame, "DropdownButton", nil, spec.parent, "WowStyle1DropdownTemplate")
@@ -25,10 +77,28 @@ local function menuDropdown(spec)
     d:SetWidth(spec.width)
     d:SetupMenu(function(_, root)
         if root.SetScrollMode then root:SetScrollMode(320) end
-        for _, item in ipairs(spec.items()) do
+        local items, chosen = spec.items(), nil
+        for k, item in ipairs(items) do
+            if spec.selected() == item.key then chosen = k end
             root:CreateRadio(item.text,
                 function() return spec.selected() == item.key end,
                 function() spec.pick(item.key) end)
+        end
+        -- Solid, and open at the chosen item: once the menu is made, and again a frame later
+        -- when WoW has laid the list out (it may not know the list's size at first).
+        if root.AddMenuAcquiredCallback then
+            root:AddMenuAcquiredCallback(function(menu)
+                if chosen then
+                    Dropdown.scrollToChosen(menu, chosen, #items)
+                    if C_Timer then
+                        C_Timer.After(0, function() Dropdown.scrollToChosen(menu, chosen, #items) end)
+                    end
+                end
+                Dropdown.solidBacking(menu, true)
+            end)
+        end
+        if root.AddMenuReleasedCallback then
+            root:AddMenuReleasedCallback(function(menu) Dropdown.solidBacking(menu, false) end)
         end
     end)
     return d

@@ -3,7 +3,7 @@
 ## Notes: Honeycomb's card battle game, Solitaire, Beecell, Draw Poker and Video Blackjack in one window. Type /honeycomb to play.
 ## Notes-esES: El juego de cartas de Honeycomb, Solitario, Beecell, Póker de Descarte y Video Blackjack en una sola ventana. Escribe /honeycomb para jugar.
 ## Notes-esMX: El juego de cartas de Honeycomb, Solitario, Beecell, Póker de Descarte y Video Blackjack en una sola ventana. Escribe /honeycomb para jugar.
-## Version: 1.0.0
+## Version: 1.0.1
 ## IconTexture: Interface\AddOns\Honeycomb\Media\icon
 ## AddonCompartmentFunc: Honeycomb_OnAddonCompartmentClick
 ## SavedVariables: HoneycombDB
