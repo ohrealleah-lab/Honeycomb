@@ -180,7 +180,7 @@ function Zoom.attach(frame)
     grip = CreateFrame("Button", nil, frame)
     grip:SetSize(16, 16)
     grip:SetPoint("BOTTOMRIGHT", -3, 3)
-    grip:SetFrameLevel(frame:GetFrameLevel() + 100)   -- above every game's panel and Options
+    grip:SetFrameLevel(frame:GetFrameLevel() + 100)   -- above the games' panels; Options, Statistics and Help cover it on purpose (review 8)
     grip:SetNormalTexture(GRIP_TEX .. "Up")
     grip:SetHighlightTexture(GRIP_TEX .. "Highlight")
     grip:SetPushedTexture(GRIP_TEX .. "Down")
