@@ -497,6 +497,9 @@ near a graveyard), with no other addons that move WoW's pop-ups.
 6. Come back to the fire and sit again: it **opens again**.
 7. An ordinary campfire (Cozy Fire) still opens it; walking away leaves it open.
 8. Tick **In Sleeping Bag**, unroll your bag: it opens; walk off: it **stays open**.
+9. (2026-12-02, campfire refresh) Close the window by hand and **stay by the fire for 3 or 4
+   minutes**, through several refreshes of the buff: it stays **closed** every time. Then walk
+   well away until the buff is gone (about 10 seconds), come back: it opens **once**.
 
 ## F22. Draw Poker (Video Poker, feature 15, 2026-11-28)
 

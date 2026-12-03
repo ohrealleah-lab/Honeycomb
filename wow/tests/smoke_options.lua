@@ -262,6 +262,7 @@ W.fire("UNIT_AURA", "player")
 check(not isOpen(), "At Campfire off (default): nothing happens")
 cozy = false
 W.fire("UNIT_AURA", "player")
+W.advance(11)
 s.autoOpenCampfire = true
 cozy = true
 W.fire("UNIT_AURA", "player")
@@ -269,8 +270,18 @@ check(isOpen(), "At Campfire: the warmth opens it")
 closeWindow()
 W.fire("UNIT_AURA", "player")
 check(not isOpen(), "closed by hand while still warm: it doesn't pop open again")
+-- The buff refreshes: it vanishes for a moment and comes straight back (Leah, 2026-12-02).
 cozy = false
 W.fire("UNIT_AURA", "player")
+W.advance(3)
+cozy = true
+W.fire("UNIT_AURA", "player")
+check(not isOpen(), "a refresh of the warmth doesn't reopen a window closed by hand")
+W.advance(30)
+check(not isOpen(), "...not even after the grace wait runs out")
+cozy = false
+W.fire("UNIT_AURA", "player")
+W.advance(11)   -- really gone: the visit is over
 SlashCmdList.HONEYCOMB("")
 W.fire("UNIT_AURA", "player")
 check(isOpen(), "walking away from the fire leaves it open (Leaving Campfire removed)")
@@ -282,6 +293,7 @@ check(isOpen(), "Welcoming Campfire opens it")
 closeWindow()
 campBuffs[1229739] = nil
 W.fire("UNIT_AURA", "player")
+W.advance(11)
 campBuffs[1283391] = true   -- Campfire Nearby: stays on far from the fire
 W.fire("UNIT_AURA", "player")
 check(not isOpen(), "Campfire Nearby alone doesn't count")
@@ -291,6 +303,7 @@ check(isOpen(), "coming back to the fire (Campfire Nearby still on) opens it aga
 closeWindow()
 campBuffs[1229739], campBuffs[1283391] = nil, nil
 W.fire("UNIT_AURA", "player")
+W.advance(11)
 campBuffs[1229741] = true   -- Camp Benefits: lasts an hour after you leave
 W.fire("UNIT_AURA", "player")
 check(not isOpen(), "Camp Benefits alone doesn't count")

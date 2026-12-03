@@ -133,11 +133,23 @@ local function hasCozyFire()
     return false
 end
 
+-- The campfire buff refreshes about once a minute and may vanish for an instant when it does.
+-- Losing it only ends the visit if it stays gone for CAMPFIRE_GRACE seconds, so a refresh
+-- doesn't reopen a window you closed (Leah, 2026-12-02).
+local CAMPFIRE_GRACE = 10
+local leavePending = false
 local function campfireChanged()
-    local now = hasCozyFire()
-    if now == atCampfire then return end
-    atCampfire = now
-    if now and autoOpen("autoOpenCampfire") then open() end
+    if hasCozyFire() then
+        if atCampfire then return end   -- the same visit (a refresh, or the grace wait)
+        atCampfire = true
+        if autoOpen("autoOpenCampfire") then open() end
+    elseif atCampfire and not leavePending then
+        leavePending = true
+        C_Timer.After(CAMPFIRE_GRACE, function()
+            leavePending = false
+            if not hasCozyFire() then atCampfire = false end   -- really gone
+        end)
+    end
 end
 
 -- Whether the player is dead or a ghost, or nil if WoW won't say (e.g. a "secret" value).
