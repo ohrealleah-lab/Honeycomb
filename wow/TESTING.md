@@ -279,7 +279,7 @@ gold title, like the You Win! box. Nothing pops up at the top of the screen any 
 2. **Drag the grip out** slowly. The whole window grows (cards, words, buttons, felt), the
    top-left corner stays put, and a small **percentage** (like "120%") shows by the grip.
    Let go: the percentage goes away.
-3. **Limits:** keep dragging out. It stops at **150%** (or sooner, if 150% wouldn't fit your
+3. **Limits:** keep dragging out. It stops at **250%** (or sooner, if 250% wouldn't fit your
    screen). Drag back in: it stops at **50%**. Words stay sharp at every size.
 4. **Play a little at a bigger size:** in Honeycomb, drag a card onto the board; in
    Solitaire and Beecell, drag a card or a stack. The card under your cursor is the same

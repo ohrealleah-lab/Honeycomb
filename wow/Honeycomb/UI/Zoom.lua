@@ -8,7 +8,7 @@
 -- window, so they zoom with it anyway).
 local _, ns = ...
 
-local Zoom = { MIN = 0.5, MAX = 1.5, windows = {} }
+local Zoom = { MIN = 0.5, MAX = 2.5, windows = {} }
 ns.Zoom = Zoom
 
 local GRIP_TEX = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"

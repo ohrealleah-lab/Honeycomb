@@ -210,7 +210,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
 ### 11. Window resizing (zoom) (✅ done 2026-11-26, tested in game by Leah)
 - **Built as:** `UI/Zoom.lua`. WoW's own chat-window size grip in the bottom-right corner
   scales the window (`SetScale`), so the layout never changes. Top-left stays still; a gold
-  "120%" by the grip while dragging; 50% to 150%, lower if 150% wouldn't fit the screen
+  "120%" by the grip while dragging; 50% to 250% (150% until 2026-12-04), lower if that wouldn't fit the screen
   (window plus its tabs). Saved as `HoneycombDB.zoom` and `HoneycombDB.windowPos` (our own
   save, not WoW's layout cache). Manage Decks and Statistics follow the zoom, each capped to
   fit the screen and keeping its middle still; Options, Rules and the questions sit inside

@@ -63,14 +63,15 @@ check(near(HoneycombDB.zoom, 1.2), "the size is saved")
 check(HoneycombDB.windowPos and near(HoneycombDB.windowPos.left, left0)
       and near(HoneycombDB.windowPos.top, top0), "the place is saved")
 
--- Limits: never past 150% (it still fits this screen), never under 50%.
+-- Limits: never past 250% (on a screen big enough for it), never under 50%.
+UIParent._width, UIParent._height = 2000, 1400
 leftPx, topPx = corners()
 startX, startY = leftPx + W0 * 1.2 * eff - 4, topPx - H0 * 1.2 * eff + 4
 W.cursor[1], W.cursor[2] = startX, startY
 grip._scripts.OnMouseDown(grip, "LeftButton")
 dragTo(5)
-check(near(frame:GetScale(), 1.5), "stops at 150%: " .. frame:GetScale())
-check(label:GetText() == "150%", "label 150%")
+check(near(frame:GetScale(), 2.5), "stops at 250%: " .. frame:GetScale())
+check(label:GetText() == "250%", "label 250%")
 dragTo(0.05)
 check(near(frame:GetScale(), 0.5), "stops at 50%: " .. frame:GetScale())
 -- The mouse button comes up without OnMouseUp: the drag still ends.
@@ -80,9 +81,9 @@ W.mouseDown = true
 check(not Zoom.isDragging(), "button up ends the drag even without OnMouseUp")
 check(near(HoneycombDB.zoom, 0.5), "50% saved")
 
--- A screen too small for 150%: the limit is what fits.
-UIParent._height = 600
-check(near(Zoom.clamp(1.5), 600 / (H0 + 32)), "the limit keeps the window and its tabs on screen")
+-- A screen too small for 250%: the limit is what fits.
+UIParent._width, UIParent._height = 1024, 600
+check(near(Zoom.clamp(2.5), 600 / (H0 + 32)), "the limit keeps the window and its tabs on screen")
 UIParent._height = 768
 
 -- Manage Decks and Statistics follow the zoom, each kept small enough to fit.
@@ -167,7 +168,8 @@ do
     g2:SetSize(W0, H0)
     HoneycombDB.zoom, HoneycombDB.windowPos = 9, { left = "x" }
     Zoom.attach(g2)
-    check(near(g2:GetScale(), 1.5), "a saved size out of range is kept within the limits")
+    check(near(g2:GetScale(), math.min(2.5, 1024 / W0, 768 / (H0 + 32))),
+          "a saved size out of range is kept to what fits the screen: " .. g2:GetScale())
     check(g2._point.point == "CENTER", "a broken saved place opens in the middle")
 end
 
