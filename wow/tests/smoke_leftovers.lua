@@ -370,6 +370,22 @@ do
     check(fired == 0, "#15: no idle nudge right after coming back")
     W.advance(35)
     check(fired == 1, "#15: it comes a full minute after you came back")
+
+    -- Fights while the window is closed don't pile up idle nudges (Leah, 2026-12-05: about
+    -- 15 played in a row when a flight opened the window after hours of questing).
+    W.advance(10)
+    SlashCmdList.HONEYCOMB("")              -- close the window, still your turn
+    check(not _G.HoneycombFrame:IsShown(), "the window is closed")
+    for _ = 1, 15 do                        -- 15 fights, two minutes apart
+        W.fire("PLAYER_REGEN_DISABLED"); W.advance(10)
+        W.fire("PLAYER_REGEN_ENABLED");  W.advance(110)
+    end
+    check(fired == 1, "no idle nudges while the window is closed: " .. fired)
+    SlashCmdList.HONEYCOMB("")              -- a flight opens it
+    W.advance(30)
+    check(fired == 1, "none waiting when it opens")
+    W.advance(35)
+    check(fired == 2, "one, a full minute after it opened")
     ns.BannerCatalog.fire = realFire
     UI.quitMatch()
 end

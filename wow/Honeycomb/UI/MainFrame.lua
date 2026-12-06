@@ -366,12 +366,16 @@ function UI.hint()
 end
 
 -- The idle nudge: a banner after a full minute of your turn with no move. Starting again
--- cancels the minute already counting.
+-- cancels the minute already counting. It only counts while Honeycomb is on screen
+-- (coming back starts a fresh minute): a fight ending while the window was closed used
+-- to start it anyway, and every fight added another nudge to the waiting banners, all
+-- shown in a row when the window next opened (Leah, 2026-12-05).
 local function startIdleMinute(m)
     idleToken = idleToken + 1
+    if not (content and content:IsVisible()) then return end
     local mine = idleToken
     later(m, IDLE_DELAY, function()
-        if idleToken == mine and m.state == "playing" and m:isPlayerTurn() then
+        if idleToken == mine and content:IsVisible() and m.state == "playing" and m:isPlayerTurn() then
             Banner.enqueue(Catalog.fire("idle_action_no_action_taken_for_one_minute"))
         end
     end)
