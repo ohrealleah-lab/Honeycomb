@@ -11,7 +11,7 @@ written by hand; please review it.
 | Summary (short line under the name) | Five cosy card games in one window: the Honeycomb card battle, Solitaire, Beecell, Draw Poker and Video Blackjack. |
 | Category | Minigames (and Roleplay / Miscellaneous if it fits) |
 | Game versions | WoW: Forever (Interface 16001) and Retail 12.x |
-| File | `dist/Honeycomb-1.0.1.zip` (made by `make package`) |
+| File | `dist/Honeycomb-1.0.2.zip` (made by `make package`) |
 | Release type | **Release** |
 | Licence | Custom License: paste the text of `LICENSE.txt` (PolyForm Noncommercial 1.0.0), unless PolyForm is in CurseForge's list |
 
@@ -146,6 +146,16 @@ dibujados a partir de Noto Sans Symbols 2 (SIL Open Font License).
 ---
 
 ## Changelog
+
+### 1.0.2
+
+**Changed**
+- Drag the corner to make the window even bigger: up to 250% (was 150%), as far as your
+  screen allows.
+
+**Fixed**
+- At a campfire, closing the game now keeps it closed: it no longer reopens every time the
+  campfire buff refreshes.
 
 ### 1.0.1
 
