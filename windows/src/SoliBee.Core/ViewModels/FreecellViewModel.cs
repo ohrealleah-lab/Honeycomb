@@ -1012,7 +1012,8 @@ public partial class FreecellViewModel : ObservableObject, ISolitaireGameViewMod
                 }
         }
 
-        // Priority 2 (700, empties source) / Priority 3 (400 + length×20): tableau → tableau
+        // Priority 2 (700, empties source) / Priority 3 (400 + length×20): tableau → tableau.
+        // Splitting an ordered run is nearly a last resort (150): it undoes good work.
         foreach (var src in Tableaus)
         {
             if (src.Cards.Count == 0) continue;
@@ -1036,7 +1037,8 @@ public partial class FreecellViewModel : ObservableObject, ISolitaireGameViewMod
                     bool isPointlessEmptyToEmpty = emptiesSource && tgt.Cards.Count == 0;
                     if (isPointlessEmptyToEmpty) continue;
 
-                    int score = emptiesSource ? 700 : 400 + len * 20;
+                    bool splitsRun = len < maxSeq.Count;
+                    int score = emptiesSource ? 700 : splitsRun ? 150 : 400 + len * 20;
                     scored.Add((score, new HintMove(subSeq[0], src.Id, tgt.Id,
                         $"Move {RankStr(subSeq[0].Rank)}{SuitStr(subSeq[0].Suit)} sequence.")));
                     break;
@@ -1135,7 +1137,9 @@ public partial class FreecellViewModel : ObservableObject, ISolitaireGameViewMod
                     }
                 }
                 
-                var nextLevel = EvaluateImmediateMoves(1);
+                // Moving the same card again earns nothing: putting it straight back used to
+                // count as "frees a column", so any card into an empty column looked great.
+                var nextLevel = EvaluateImmediateMoves(1).Where(x => x.Hint.Card.Id != move.Card.Id).ToList();
                 if (nextLevel.Count > 0)
                 {
                     int bestNextScore = nextLevel.Max(x => x.Score);

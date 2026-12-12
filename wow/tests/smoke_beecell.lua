@@ -107,6 +107,28 @@ do
     -- Hints put foundation moves first.
     local h = position({ tableau = { { "S1" }, { "H9" }, { "C8" }, {}, {}, {}, {}, {} } })
     check(h:hints()[1].to.kind == "foundation", "hint: the Ace up first")
+    local up = position({ tableau = { { "D13" }, { "H13" }, { "C13" }, { "S13" } }, cells = { { "S2" } }, foundations = { { "S1" } } })
+    check(up:hints()[1].to.kind == "foundation", "hint: straight up, not parked in an empty column first")
+    -- Leah's board (2026-12-12): Hint took the 10 of hearts off its K-Q-J run to fill the only
+    -- empty column, because moving it straight back scored as "frees a column".
+    local run = position({
+        tableau = {
+            {},
+            { "C13", "D12", "S11", "H10" },
+            { "S3", "H2" },
+            { "S13" },
+            { "S5", "D4", "H4", "S9", "H6", "C8", "D7", "C6", "D5", "C4", "H3", "C2" },
+            { "D13", "S12", "H11", "C10", "D9", "S8", "H7" },
+            { "D11", "S6", "S4", "S2", "D8", "H13", "C12" },
+            { "H12", "C1", "H1", "H9", "S7", "D10", "C9", "H8", "C7", "D6", "C5" },
+        },
+        cells = { { "C11" }, { "S10" }, { "C3" }, { "H5" } },
+        foundations = { { "S1" }, {}, { "D1", "D2", "D3" }, {} },
+    })
+    local hints = run:hints()
+    check(#hints == 10 and hints[1].from.kind == "cell" and hints[1].from.i == 1 and hints[1].to.i == 1,
+          "hint: the Jack out of its free cell first")
+    for i = 1, 4 do check(hints[i].from.kind == "cell", "hint: splitting a run comes last") end
     -- Saving.
     local g5 = B.new()
     local col = g5.state.tableau[1]

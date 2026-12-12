@@ -18,6 +18,7 @@ struct BeecellGameplayTests {
         isolated(testStuckDetection)
         isolated(testAutocompleteRunsAndSafetyRule)
         isolated(testHintTextsAndCycling)
+        isolated(testHintKeepsRunsWhole)
         isolated(testDoubleClickPreferences)
         isolated(testKeyboardPlay)
         isolated(testBannersMilestonesAndStats)
@@ -482,6 +483,31 @@ struct BeecellGameplayTests {
         expect(vm.activeHint?.description == "No moves available. Try restarting or starting a new game.", "Message: \(vm.activeHint?.description ?? "nil")")
         vm.startNewGame()
         expect(vm.activeHint == nil, "A new game clears the hint")
+    }
+
+    /// Leah's board (2026-12-12): Hint took the 10♥ off its K-Q-J run to fill the only empty
+    /// column, because moving it straight back scored as "frees a column".
+    static func testHintKeepsRunsWhole() {
+        let vm = BeecellViewModel()
+        board(vm,
+              tableau: [[],
+                        [CovCards.card(.clubs, 13), CovCards.card(.diamonds, 12), CovCards.card(.spades, 11), CovCards.card(.hearts, 10)],
+                        [CovCards.card(.spades, 3), CovCards.card(.hearts, 2)],
+                        [CovCards.card(.spades, 13)],
+                        [CovCards.card(.spades, 5), CovCards.card(.diamonds, 4), CovCards.card(.hearts, 4), CovCards.card(.spades, 9), CovCards.card(.hearts, 6), CovCards.card(.clubs, 8), CovCards.card(.diamonds, 7), CovCards.card(.clubs, 6), CovCards.card(.diamonds, 5), CovCards.card(.clubs, 4), CovCards.card(.hearts, 3), CovCards.card(.clubs, 2)],
+                        [CovCards.card(.diamonds, 13), CovCards.card(.spades, 12), CovCards.card(.hearts, 11), CovCards.card(.clubs, 10), CovCards.card(.diamonds, 9), CovCards.card(.spades, 8), CovCards.card(.hearts, 7)],
+                        [CovCards.card(.diamonds, 11), CovCards.card(.spades, 6), CovCards.card(.spades, 4), CovCards.card(.spades, 2), CovCards.card(.diamonds, 8), CovCards.card(.hearts, 13), CovCards.card(.clubs, 12)],
+                        [CovCards.card(.hearts, 12), CovCards.card(.clubs, 1), CovCards.card(.hearts, 1), CovCards.card(.hearts, 9), CovCards.card(.spades, 7), CovCards.card(.diamonds, 10), CovCards.card(.clubs, 9), CovCards.card(.hearts, 8), CovCards.card(.clubs, 7), CovCards.card(.diamonds, 6), CovCards.card(.clubs, 5)]],
+              cells: [CovCards.card(.clubs, 11), CovCards.card(.spades, 10), CovCards.card(.clubs, 3), CovCards.card(.hearts, 5)],
+              found: [[CovCards.card(.spades, 1)], [], [CovCards.card(.diamonds, 1), CovCards.card(.diamonds, 2), CovCards.card(.diamonds, 3)], []])
+        var hints = allHints(vm)
+        expect(hints.count == 10 && hints[0] == "Move J♣ from Free Cell to Tableau.", "Emptying a free cell comes first: \(hints)")
+        expect(hints.prefix(4).allSatisfy { $0.hasSuffix("from Free Cell to Tableau.") }, "Splitting a run comes last: \(hints)")
+
+        // Parking a card in an empty column never beats playing it straight up.
+        board(vm, tableau: kings(4), cells: [CovCards.card(.spades, 2)], found: [[CovCards.card(.spades, 1)]])
+        hints = allHints(vm)
+        expect(hints[0] == "Move 2♠ from Free Cell to Foundation.", "The foundation move comes first: \(hints)")
     }
 
     // MARK: - Double-click

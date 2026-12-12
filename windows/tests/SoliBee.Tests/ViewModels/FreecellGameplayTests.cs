@@ -983,9 +983,36 @@ public class FreecellGameplayTests : DataSandbox
         var cellTwo = C(CardSuit.Spades, 2);
         Board(vm, Kings(4), cells: L(cellTwo), found: new() { L(C(CardSuit.Spades, 1)) });
         hints = AllHints(vm);
-        // (Hint looks one move ahead, so it may rank parking the card in an empty column
-        // first; the foundation move must still be among the suggestions.)
-        Assert.Contains(hints, h => h.Card.Id == cellTwo.Id && h.SourcePileId == vm.FreeCells[0].Id && h.TargetPileId == vm.Foundations[0].Id);
+        // Parking the card in an empty column never beats playing it straight up.
+        Assert.Equal(cellTwo.Id, hints[0].Card.Id);
+        Assert.Equal(vm.FreeCells[0].Id, hints[0].SourcePileId);
+        Assert.Equal(vm.Foundations[0].Id, hints[0].TargetPileId);
+    }
+
+    // Leah's board (2026-12-12): Hint took the 10♥ off its K-Q-J run to fill the only empty
+    // column, because moving it straight back scored as "frees a column".
+    [Fact]
+    public void Hint_KeepsRunsWhole()
+    {
+        var vm = Fresh();
+        Board(vm, new()
+            {
+                new List<Card>(),
+                L(C(CardSuit.Clubs, 13), C(CardSuit.Diamonds, 12), C(CardSuit.Spades, 11), C(CardSuit.Hearts, 10)),
+                L(C(CardSuit.Spades, 3), C(CardSuit.Hearts, 2)),
+                L(C(CardSuit.Spades, 13)),
+                L(C(CardSuit.Spades, 5), C(CardSuit.Diamonds, 4), C(CardSuit.Hearts, 4), C(CardSuit.Spades, 9), C(CardSuit.Hearts, 6), C(CardSuit.Clubs, 8), C(CardSuit.Diamonds, 7), C(CardSuit.Clubs, 6), C(CardSuit.Diamonds, 5), C(CardSuit.Clubs, 4), C(CardSuit.Hearts, 3), C(CardSuit.Clubs, 2)),
+                L(C(CardSuit.Diamonds, 13), C(CardSuit.Spades, 12), C(CardSuit.Hearts, 11), C(CardSuit.Clubs, 10), C(CardSuit.Diamonds, 9), C(CardSuit.Spades, 8), C(CardSuit.Hearts, 7)),
+                L(C(CardSuit.Diamonds, 11), C(CardSuit.Spades, 6), C(CardSuit.Spades, 4), C(CardSuit.Spades, 2), C(CardSuit.Diamonds, 8), C(CardSuit.Hearts, 13), C(CardSuit.Clubs, 12)),
+                L(C(CardSuit.Hearts, 12), C(CardSuit.Clubs, 1), C(CardSuit.Hearts, 1), C(CardSuit.Hearts, 9), C(CardSuit.Spades, 7), C(CardSuit.Diamonds, 10), C(CardSuit.Clubs, 9), C(CardSuit.Hearts, 8), C(CardSuit.Clubs, 7), C(CardSuit.Diamonds, 6), C(CardSuit.Clubs, 5))
+            },
+            cells: L(C(CardSuit.Clubs, 11), C(CardSuit.Spades, 10), C(CardSuit.Clubs, 3), C(CardSuit.Hearts, 5)),
+            found: new() { L(C(CardSuit.Spades, 1)), new List<Card>(), L(C(CardSuit.Diamonds, 1), C(CardSuit.Diamonds, 2), C(CardSuit.Diamonds, 3)), new List<Card>() });
+        var hints = AllHints(vm);
+        Assert.Equal(10, hints.Count);
+        Assert.Equal(vm.FreeCells[0].Id, hints[0].SourcePileId);   // J♣
+        Assert.Equal(vm.Tableaus[0].Id, hints[0].TargetPileId);
+        Assert.All(hints.Take(4), h => Assert.Contains(vm.FreeCells, c => c.Id == h.SourcePileId));   // splitting a run comes last
     }
 
     [Fact]

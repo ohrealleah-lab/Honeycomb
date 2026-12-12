@@ -798,6 +798,46 @@ class BeecellGameplayTest : ViewModelTestBase() {
         assertNotEquals(0, back.state.value.tableau.size)
     }
 
+    // ---- Hints ----
+
+    // Every hint in the order Hint shows them (the scoring itself; findHint runs it off the main thread).
+    @Suppress("UNCHECKED_CAST")
+    private fun BeecellViewModel.allHints(): List<BeecellViewModel.HintMove> {
+        val m = javaClass.getDeclaredMethod("collectHints")
+        m.isAccessible = true
+        return m.invoke(this) as List<BeecellViewModel.HintMove>
+    }
+
+    // Leah's board (2026-12-12): Hint took the 10♥ off its K-Q-J run to fill the only empty
+    // column, because moving it straight back scored as "frees a column".
+    @Test fun hintKeepsRunsWhole() {
+        val vm = newVm()
+        vm.board(
+            tableau = listOf(
+                emptyList(),
+                listOf(card(Suit.Clubs, 13), card(Suit.Diamonds, 12), card(Suit.Spades, 11), card(Suit.Hearts, 10)),
+                listOf(card(Suit.Spades, 3), card(Suit.Hearts, 2)),
+                listOf(card(Suit.Spades, 13)),
+                listOf(card(Suit.Spades, 5), card(Suit.Diamonds, 4), card(Suit.Hearts, 4), card(Suit.Spades, 9), card(Suit.Hearts, 6), card(Suit.Clubs, 8), card(Suit.Diamonds, 7), card(Suit.Clubs, 6), card(Suit.Diamonds, 5), card(Suit.Clubs, 4), card(Suit.Hearts, 3), card(Suit.Clubs, 2)),
+                listOf(card(Suit.Diamonds, 13), card(Suit.Spades, 12), card(Suit.Hearts, 11), card(Suit.Clubs, 10), card(Suit.Diamonds, 9), card(Suit.Spades, 8), card(Suit.Hearts, 7)),
+                listOf(card(Suit.Diamonds, 11), card(Suit.Spades, 6), card(Suit.Spades, 4), card(Suit.Spades, 2), card(Suit.Diamonds, 8), card(Suit.Hearts, 13), card(Suit.Clubs, 12)),
+                listOf(card(Suit.Hearts, 12), card(Suit.Clubs, 1), card(Suit.Hearts, 1), card(Suit.Hearts, 9), card(Suit.Spades, 7), card(Suit.Diamonds, 10), card(Suit.Clubs, 9), card(Suit.Hearts, 8), card(Suit.Clubs, 7), card(Suit.Diamonds, 6), card(Suit.Clubs, 5))
+            ),
+            cells = listOf(card(Suit.Clubs, 11), card(Suit.Spades, 10), card(Suit.Clubs, 3), card(Suit.Hearts, 5)),
+            found = listOf(listOf(card(Suit.Spades, 1)), emptyList(), listOf(card(Suit.Diamonds, 1), card(Suit.Diamonds, 2), card(Suit.Diamonds, 3)), emptyList())
+        )
+        val hints = vm.allHints()
+        assertEquals(10, hints.size)
+        assertEquals("freecell_0" to "tableau_0", hints[0].sourcePileId to hints[0].targetPileId)   // J♣
+        assertTrue(hints.take(4).all { it.sourcePileId.startsWith("freecell") })   // splitting a run comes last
+    }
+
+    @Test fun hintPlaysACardUpRatherThanParkingItInAnEmptyColumn() {
+        val vm = newVm()
+        vm.board(tableau = fillers(4), cells = listOf(card(Suit.Spades, 2)), found = listOf(ascending(Suit.Spades, 1)))
+        assertEquals("foundation_0", vm.allHints()[0].targetPileId)
+    }
+
     // ---- Stats maths ----
 
     @Test fun emptyStatsAreSafe() {

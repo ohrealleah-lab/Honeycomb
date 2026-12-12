@@ -949,7 +949,10 @@ public final class BeecellViewModel {
                     // a hint would contradict a correctly-declared stuck/Game Over state.
                     guard isProgressiveMove(cards: dragStack, source: sourceCol, target: targetCol) else { continue }
                     let freesColumn = dragStack.count == sourceCol.cards.count
-                    let score = freesColumn ? 700 : 400 + dragStack.count * 20
+                    // Splitting an ordered run is nearly a last resort (just above parking a
+                    // card in a free cell): it undoes good work (Leah, 2026-12-12).
+                    let splitsRun = len < maxDraggable
+                    let score = freesColumn ? 700 : splitsRun ? 150 : 400 + dragStack.count * 20
                     scored.append((HintMove(card: dragStack.first!, sourcePileId: sourceCol.id, targetPileId: targetCol.id,
                         description: "Move \(dragStack.first!.rankString)\(dragStack.first!.suit.symbol) sequence to Tableau."), score))
                     break
@@ -1012,7 +1015,9 @@ public final class BeecellViewModel {
                     self.state.freeCells[cellIdx].cards.append(contentsOf: dragStack)
                 }
                 
-                let nextLevel = evaluateImmediateMoves(depth: 1)
+                // Moving the same card again earns nothing: putting it straight back used to
+                // count as "frees a column", so any card into an empty column looked great.
+                let nextLevel = evaluateImmediateMoves(depth: 1).filter { $0.0.card.id != move.card.id }
                 if let bestNext = nextLevel.max(by: { $0.1 < $1.1 }) {
                     let futureScore = Int(Double(bestNext.1) * 0.8)
                     enhancedScores.append((move, baseScore + futureScore))

@@ -441,6 +441,8 @@ end
 -- Hints, scored like the app's BeecellViewModel evaluateImmediateMoves/collectHints
 -- (review 3, #12): each move gets points, plus 80% of the best move it opens up (one move
 -- ahead), best first; never the move that undoes your last one (unless it's the only move).
+-- Moving the same card again earns no bonus, and splitting an ordered run is nearly a last
+-- resort (Leah, 2026-12-12: Hint took a 10 off its K-Q-J run to fill the only empty column).
 local function sameRef(a, b) return a.kind == b.kind and a.i == b.i end
 
 -- An Ace or 2, or both opposite-colour foundations already hold the card below it.
@@ -496,7 +498,7 @@ local function scoredMoves(self)
                     for len = longest, 1, -1 do
                         local run = self:pickUp(from, #pile - len + 1)
                         if run and self:isValidMove(run, to) and progressive(self, run, from, to) then
-                            add(run, from, to, len == #pile and 700 or 400 + len * 20)
+                            add(run, from, to, len == #pile and 700 or len < longest and 150 or 400 + len * 20)
                             break
                         end
                     end
@@ -535,7 +537,8 @@ local function lookAhead(self, m)
     for _, c in ipairs(m.cards) do dst[#dst + 1] = c end
     local best
     for _, n in ipairs(scoredMoves(self)) do
-        if not best or n.score > best then best = n.score end
+        local sameCard = n.cards[1].id == m.cards[1].id   -- like putting it straight back
+        if not sameCard and (not best or n.score > best) then best = n.score end
     end
     self.state = real
     return best

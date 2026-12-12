@@ -272,7 +272,10 @@ class BeecellViewModel(
                     if (!isValidMove(dragStack, targetCol, stEmptyFreeCells, stEmptyTableauColumns)) continue
                     if (!isProgressiveMove(dragStack, sourceCol, targetCol)) continue
                     val freesColumn = dragStack.size == sourceCol.cards.size
-                    val score = if (freesColumn) 700 else 400 + dragStack.size * 20
+                    // Splitting an ordered run is nearly a last resort (just above parking a
+                    // card in a free cell): it undoes good work.
+                    val splitsRun = len < maxDraggable
+                    val score = if (freesColumn) 700 else if (splitsRun) 150 else 400 + dragStack.size * 20
                     scored.add(HintMove(dragStack.first(), sourceCol.id, targetCol.id, "Move ${dragStack.first().rankString}${dragStack.first().suit.symbol} sequence to Tableau.") to score)
                     break
                 }
@@ -355,7 +358,10 @@ class BeecellViewModel(
                     }
                 }
 
+                // Moving the same card again earns nothing: putting it straight back used to
+                // count as "frees a column", so any card into an empty column looked great.
                 val nextLevel = evaluateImmediateMoves(depth = 1, stateOverride = working)
+                    .filter { it.first.card.id != move.card.id }
 
                 val bestNext = nextLevel.maxByOrNull { it.second }
                 if (bestNext != null) {
