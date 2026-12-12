@@ -527,7 +527,7 @@ layout but look thinner and flatter. Four changes, all following the Mac:
     (spells 7353, 7358); the sleeping bag is casting Cozy Sleeping Bag's Unroll Bag (spell
     429961), and walking away counts as leaving it. New triggers start off; flights still
     open it and combat still hides it by default.
-  - **Minimap button** (`UI/MinimapButton.lua`), off by default; shown from login when on.
+  - **Minimap button** (`UI/MinimapButton.lua`), off by default (on since 2026-12-12); shown from login when on.
 - **Changes asked for by Leah (2026-11-27), built, tested in game by Leah on Forever:**
   - **Crest and creature backs: a coloured window (her pick "D" from a mock-up).** The cream
     card keeps its edge, with a thin gold line and a window inside, light in the middle and
@@ -578,7 +578,8 @@ layout but look thinner and flatter. Four changes, all following the Mac:
     open in combat.
 - **New: Show Minimap Button** (Settings page). This changes the first-release decision of
   "no minimap button". *Decided:* **off by default**, so nothing changes for anyone
-  unless they want it; `/honeycomb` and the addon menu still work.
+  unless they want it; `/honeycomb` and the addon menu still work. **Changed 2026-12-12
+  (Leah): on by default**, and turned on once for current players; hiding it sticks.
 - **To check in a test:** how campfires and sleeping bags can be detected on Forever and
   Retail (usually by the warmth or rest effect they give), and whether Forever has the same
   dropdown and minimap tools.

@@ -1,5 +1,5 @@
--- The minimap button (roadmap feature 17; Options > Settings > Show Minimap Button, off by
--- default so nothing changes unless a player wants it). Leah's choices (2026-11-27): a click
+-- The minimap button (roadmap feature 17; Options > Settings > Show Minimap Button, on by
+-- default since 2026-12-12, Leah). Leah's choices (2026-11-27): a click
 -- opens or closes Honeycomb, dragging moves it around the minimap's edge (its place is
 -- remembered in HoneycombDB.minimapAngle), and hovering shows "Honeycomb". The addon's bee
 -- icon in WoW's usual round minimap-button frame.

@@ -111,7 +111,7 @@ do
                          "firstPlayed", "oneYearBannerShown", "cardPoolSeed" }) do
         old[k] = nil
     end
-    for _, k in ipairs({ "cardFont", "feltPicture", "lookDefaults2", "cardBack", "feltVignette", "minimapButton",
+    for _, k in ipairs({ "cardFont", "feltPicture", "lookDefaults2", "cardBack", "feltVignette", "minimapButton", "minimapOnByDefault",
                          "autoOpen", "autoOpenFlight", "autoOpenCampfire", "autoOpenSleepingBag", "autoOpenDead",
                          "autoClose", "autoCloseFlight", "autoCloseCombat", "autoCloseAlive" }) do
         old.settings[k] = nil
@@ -124,8 +124,24 @@ do
         check(after.settings.feltPicture == "transparent" and after.settings.felt == "feltGreen",
             "an old Transparent choice moves to the Picture list")
         check(after.settings.autoCloseCampfire == nil, "a removed setting is cleared")
-        check(after.settings.autoCloseCombat == true and after.settings.minimapButton == false, "new settings get defaults")
+        check(after.settings.autoCloseCombat == true and after.settings.minimapButton == true, "new settings get defaults")
         check(after.stats.cardsStolen == 0 and ns.Klondike.stats().gamesWon == 0, "new counters start at 0")
+    end)
+end
+
+---------------------------------------------------------------------------
+-- The minimap button: turned on once for current players, then their choice (2026-12-12)
+---------------------------------------------------------------------------
+do
+    local old = copy(base)
+    old.settings.minimapButton, old.settings.minimapOnByDefault = false, nil   -- a 1.0.2 save
+    opensAndPlays(old, "a 1.0.2 save", function(_, after)
+        check(after.settings.minimapButton == true, "current players get the minimap button once")
+    end)
+    local hidden = copy(base)
+    hidden.settings.minimapButton, hidden.settings.minimapOnByDefault = false, true
+    opensAndPlays(hidden, "a hidden minimap button", function(_, after)
+        check(after.settings.minimapButton == false, "hiding it after that sticks")
     end)
 end
 

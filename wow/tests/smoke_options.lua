@@ -39,9 +39,10 @@ check(s.autoCloseCampfire == nil and s.autoCloseSleepingBag == nil,
       "Leaving Campfire and Leaving Sleeping Bag are gone (Leah, 2026-11-28)")
 check(s.autoOpenDead == false and s.autoCloseAlive == false,
       "When Dead and When Alive Again are off by default (feature 19)")
-check(not s.minimapButton and s.cardFont == "friz" and s.feltPicture == "talentWARRIOR",
-      "no minimap button, Friz Quadrata and Warrior: Arms by default (Leah, 2026-11-27)")
-check(not ns.MinimapButton._test.button(), "no minimap button made unless asked for")
+check(s.minimapButton and s.cardFont == "friz" and s.feltPicture == "talentWARRIOR",
+      "minimap button on (Leah, 2026-12-12), Friz Quadrata and Warrior: Arms by default")
+check(ns.MinimapButton._test.button() and ns.MinimapButton._test.button():IsShown(),
+      "the minimap button shows from login")
 
 SlashCmdList.HONEYCOMB("")
 local P = OP._test

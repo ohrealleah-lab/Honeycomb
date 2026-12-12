@@ -395,9 +395,9 @@ Do this on **both Forever and Retail**.
    Campfire and Leaving Sleeping Bag were removed on 2026-11-28, see F21.) Tick
    After Flight Ends and take a flight: it opens on take-off, closes on landing. Untick
    Entering Combat and fight something: the game stays open.
-7. **Minimap button:** tick Show Minimap Button, OK: a bee button on the minimap's edge.
+7. **Minimap button:** on by default (since 2026-12-12): a bee button on the minimap's edge.
    Click it to open and close; drag it round the edge; `/reload` keeps its place. Untick
-   to hide it.
+   Show Minimap Button to hide it; after another `/reload` it stays hidden.
 
 ## F17. Coloured windows, new defaults, Transparent and Pink (2026-11-27)
 

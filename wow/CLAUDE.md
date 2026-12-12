@@ -48,7 +48,8 @@ It is a **port of Mac Honeycomb**, not a separate fork:
   and a Swarm to the Death restart goes to the side that didn't place last (Leah, 2026-11-24).
 - **Combat:** every Honeycomb window hides and the computer stops thinking; the game comes back
   after combat if it was open. **Flights:** the window pops up when a flight starts.
-- **Opening:** `/honeycomb` (or `/hcb`) and WoW's addon menu. No minimap button.
+- **Opening:** `/honeycomb` (or `/hcb`), WoW's addon menu, and a minimap button (on by default
+  since 2026-12-12, Leah; current players get it turned on once, and can hide it in Settings).
 - **Look:** a WoW window frame with Honeycomb's felt (Felt Green or the Background chosen in
   Options) and cards inside. Two card backs: **Rainbow Bee** (the default for everyone) and
   SoliBee. Their names are WoW-only, with hand-written Spanish.

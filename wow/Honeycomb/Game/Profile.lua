@@ -109,11 +109,16 @@ function Profile.load()
                        autoClose = true, autoCloseFlight = false, autoCloseCombat = true,
                        -- Feature 19 (Leah, 2026-11-28): both off by default.
                        autoOpenDead = false, autoCloseAlive = false,
-                       minimapButton = false }  -- off by default (Leah)
+                       minimapButton = true }  -- on by default (Leah, 2026-12-12; it was off)
     -- Card Font and Picture came out the same day their defaults changed (Leah, 2026-11-27);
     -- anyone who saved Options before that gets the new defaults once.
     if not st.lookDefaults2 then
         st.cardFont, st.feltPicture, st.lookDefaults2 = nil, nil, true
+    end
+    -- The minimap button went from off to on by default (Leah, 2026-12-12). "Off" was saved
+    -- for everyone, so current players get it turned on once; hiding it after that sticks.
+    if not st.minimapOnByDefault then
+        st.minimapButton, st.minimapOnByDefault = nil, true
     end
     -- Transparent moved from the colour swatches to the Picture list (Leah, 2026-11-27).
     if st.felt == "transparent" then st.felt, st.feltPicture = "feltGreen", "transparent" end
