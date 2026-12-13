@@ -1079,6 +1079,15 @@ public final class GameViewModel {
         return safeCount == 2
     }
 
+    /// This card can go up to a foundation right now without ever being missed.
+    private func canSafelyGoUp(_ card: Card) -> Bool {
+        isSafeFoundationMove(card: card) && state.foundations.contains { isValidMove(cards: [card], to: $0) }
+    }
+
+    /// A column move for a card that can safely go up instead: kept in the list, but it
+    /// never comes before sending the card up (Leah, 2026-12-12).
+    private static let parkInsteadOfUpScore = 10
+
     private func evaluateImmediateMoves(depth: Int = 0) -> [(HintMove, Int)] {
         var scored: [(HintMove, Int)] = []
 
@@ -1101,9 +1110,10 @@ public final class GameViewModel {
 
         // Waste to tableau
         if let topWaste = state.waste.topCard {
+            let score = canSafelyGoUp(topWaste) ? Self.parkInsteadOfUpScore : 300
             for targetCol in state.tableau where isValidMove(cards: [topWaste], to: targetCol) {
                 scored.append((HintMove(card: topWaste, sourcePileId: state.waste.id, targetPileId: targetCol.id,
-                    description: "Move \(topWaste.rankString)\(topWaste.suit.symbol) from Waste to Tableau."), 300))
+                    description: "Move \(topWaste.rankString)\(topWaste.suit.symbol) from Waste to Tableau."), score))
             }
         }
 
@@ -1117,6 +1127,7 @@ public final class GameViewModel {
             guard let firstFaceUpIdx = col.cards.firstIndex(where: { $0.faceUp }) else { continue }
             for startIdx in firstFaceUpIdx..<col.cards.count {
                 let dragStack = Array(col.cards[startIdx...])
+                let goesUpInstead = dragStack.count == 1 && canSafelyGoUp(dragStack[0])
 
                 for targetCol in state.tableau where targetCol.id != col.id && isValidMove(cards: dragStack, to: targetCol) {
                     guard isProgressiveMove(cards: dragStack, source: col, target: targetCol) else { continue }
@@ -1132,10 +1143,10 @@ public final class GameViewModel {
                         // just the depth-weighted score bonus, not how many actually flip.
                         let label = "Reveal 1 face-down card."
                         scored.append((HintMove(card: dragStack.first!, sourcePileId: col.id, targetPileId: targetCol.id,
-                            description: "Move \(dragStack.first!.rankString)\(dragStack.first!.suit.symbol) — \(label)"), 500 + faceDownCount * 150 + vacateBonus))
+                            description: "Move \(dragStack.first!.rankString)\(dragStack.first!.suit.symbol) — \(label)"), goesUpInstead ? Self.parkInsteadOfUpScore : 500 + faceDownCount * 150 + vacateBonus))
                     } else if !targetCol.isEmpty {
                         scored.append((HintMove(card: dragStack.first!, sourcePileId: col.id, targetPileId: targetCol.id,
-                            description: "Move \(dragStack.first!.rankString)\(dragStack.first!.suit.symbol) to \(targetCol.topCard!.rankString)\(targetCol.topCard!.suit.symbol)."), 150 + vacateBonus))
+                            description: "Move \(dragStack.first!.rankString)\(dragStack.first!.suit.symbol) to \(targetCol.topCard!.rankString)\(targetCol.topCard!.suit.symbol)."), goesUpInstead ? Self.parkInsteadOfUpScore : 150 + vacateBonus))
                     } else {
                         let score = emptiesColumn ? 50 : 150
                         scored.append((HintMove(card: dragStack.first!, sourcePileId: col.id, targetPileId: targetCol.id,
@@ -1198,7 +1209,9 @@ public final class GameViewModel {
                     self.state.foundations[tgtIdx].cards.append(contentsOf: dragStack)
                 }
                 
-                let nextLevel = evaluateImmediateMoves(depth: 1)
+                // Moving the same card again earns nothing: parking a card on a column used to
+                // be paid for the foundation move it could have made straight away.
+                let nextLevel = evaluateImmediateMoves(depth: 1).filter { $0.0.card.id != move.card.id }
                 if let bestNext = nextLevel.max(by: { $0.1 < $1.1 }) {
                     let futureScore = Int(Double(bestNext.1) * 0.8)
                     enhancedScores.append((move, baseScore + futureScore))

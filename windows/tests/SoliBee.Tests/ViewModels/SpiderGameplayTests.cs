@@ -825,6 +825,32 @@ public class SpiderGameplayTests : DataSandbox
         Assert.Equal(1, vm.ActiveHint!.Index);                      // wraps around
     }
 
+    // Splitting a same-suit run onto another suit, or sliding a card between two equal spots,
+    // ranks below dealing unless it opens up something good (Leah, 2026-12-12).
+    [Fact]
+    public void Hint_DealsRatherThanShufflingCardsAbout()
+    {
+        var vm = Fresh();
+        // 7♠ could leave its 8♠ for the 8♥.
+        Board(vm, Padded(L(C(CardSuit.Spades, 8), C(CardSuit.Spades, 7)), L(C(CardSuit.Hearts, 8))), FaceDownStock(10));
+        vm.FindHint();
+        Assert.Equal("deal", vm.ActiveHint!.Card.Id);
+        vm.FindHint();
+        Assert.Equal("Tableau_1", vm.ActiveHint!.TargetPileId);   // the split is still offered after it
+
+        // 7♠ could slide from one red 8 to the other.
+        Board(vm, Padded(L(C(CardSuit.Hearts, 8), C(CardSuit.Spades, 7)), L(C(CardSuit.Diamonds, 8))), FaceDownStock(10));
+        vm.FindHint();
+        Assert.Equal("deal", vm.ActiveHint!.Card.Id);
+
+        // Sliding 7♥ off the 8♠ lets the 7♠ join it, so that one is worth it.
+        Board(vm, Padded(L(C(CardSuit.Spades, 8), C(CardSuit.Hearts, 7)), L(C(CardSuit.Diamonds, 8)),
+            L(C(CardSuit.Clubs, 10), C(CardSuit.Spades, 7))), FaceDownStock(10));
+        vm.FindHint();
+        Assert.Equal("Tableau_0", vm.ActiveHint!.SourcePileId);
+        Assert.Equal("Tableau_1", vm.ActiveHint.TargetPileId);
+    }
+
     [Fact]
     public void Hint_FallsBackToDealOrNoMoves()
     {

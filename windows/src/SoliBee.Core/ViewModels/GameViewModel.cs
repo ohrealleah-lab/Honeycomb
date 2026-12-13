@@ -1379,6 +1379,14 @@ public partial class GameViewModel : ObservableObject, ISolitaireGameViewModel, 
         }
     }
 
+    /// <summary>This card can go up to a foundation right now without ever being missed.</summary>
+    private bool CanSafelyGoUp(Card card) =>
+        IsSafeFoundationMove(card) && Foundations.Any(f => CanMoveCard(card, f));
+
+    // A column move for a card that can safely go up instead: kept in the list, but it never
+    // comes before sending the card up (same as the Mac).
+    private const int ParkInsteadOfUpScore = 10;
+
     private List<(int Score, HintMove Hint)> EvaluateImmediateMoves(int depth = 0)
     {
         var scored   = new List<(int Score, HintMove Hint)>();
@@ -1427,6 +1435,7 @@ public partial class GameViewModel : ObservableObject, ISolitaireGameViewModel, 
             {
                 var card = src.Cards[i];
                 bool revealsHidden = i == firstFaceUp && firstFaceUp > 0;
+                bool goesUpInstead = i == src.Cards.Count - 1 && CanSafelyGoUp(card);
 
                 foreach (var tgt in Tableaus)
                 {
@@ -1439,12 +1448,12 @@ public partial class GameViewModel : ObservableObject, ISolitaireGameViewModel, 
 
                     if (revealsHidden)
                     {
-                        scored.Add((500 + firstFaceUp * 150 + vacateBonus, new HintMove(card, src.Id, tgt.Id,
+                        scored.Add((goesUpInstead ? ParkInsteadOfUpScore : 500 + firstFaceUp * 150 + vacateBonus, new HintMove(card, src.Id, tgt.Id,
                             $"Move {RankStr(card.Rank)}{SuitStr(card.Suit)} sequence.")));
                     }
                     else if (tgt.Cards.Count > 0)
                     {
-                        scored.Add((150 + vacateBonus, new HintMove(card, src.Id, tgt.Id,
+                        scored.Add((goesUpInstead ? ParkInsteadOfUpScore : 150 + vacateBonus, new HintMove(card, src.Id, tgt.Id,
                             $"Move {RankStr(card.Rank)}{SuitStr(card.Suit)} sequence.")));
                     }
                     else
@@ -1461,7 +1470,7 @@ public partial class GameViewModel : ObservableObject, ISolitaireGameViewModel, 
         if (wasteTop != null)
             foreach (var t in Tableaus)
                 if (CanMoveCard(wasteTop, t))
-                    scored.Add((300, new HintMove(wasteTop, Waste.Id, t.Id,
+                    scored.Add((CanSafelyGoUp(wasteTop) ? ParkInsteadOfUpScore : 300, new HintMove(wasteTop, Waste.Id, t.Id,
                         $"Move {RankStr(wasteTop.Rank)}{SuitStr(wasteTop.Suit)} from waste.")));
 
         // Priority 5 (50) / 6 (20): draw from stock / recycle waste — only when a card
@@ -1548,7 +1557,9 @@ public partial class GameViewModel : ObservableObject, ISolitaireGameViewModel, 
                     }
                 }
                 
-                var nextLevel = EvaluateImmediateMoves(1);
+                // Moving the same card again earns nothing: parking a card on a column used to
+                // be paid for the foundation move it could have made straight away.
+                var nextLevel = EvaluateImmediateMoves(1).Where(x => x.Hint.Card.Id != move.Card.Id).ToList();
                 if (nextLevel.Count > 0)
                 {
                     int bestNextScore = nextLevel.Max(x => x.Score);

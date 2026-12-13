@@ -20,7 +20,7 @@ import org.junit.Test
 // Player-visible Spider behaviour on fixed layouts, ported from Mac's SpiderGameplayTests:
 // the deal for each suit count, stock deals, move rules, finished runs and scoring, winning
 // and stats, No Stress, streak and restart rules, undo, "stuck", Autocomplete, double-tap,
-// and what survives a relaunch. Hints are timing-dependent and Mac's keyboard tests have no
+// and what survives a relaunch. Hint cycling is timing-dependent and Mac's keyboard tests have no
 // Android equivalent, so neither is ported.
 @OptIn(ExperimentalCoroutinesApi::class)
 class SpiderGameplayTest : ViewModelTestBase() {
@@ -83,6 +83,39 @@ class SpiderGameplayTest : ViewModelTestBase() {
         clock.scheduler.advanceTimeBy(600)   // past the 500 ms save debounce
         clock.scheduler.runCurrent()
         awaitSaves()
+    }
+
+    // ---- Hints ----
+
+    // Every hint in the order Hint shows them (the scoring itself; findHint runs it off the main thread).
+    @Suppress("UNCHECKED_CAST")
+    private fun SpiderViewModel.allHints(): List<SpiderViewModel.HintMove> {
+        val m = javaClass.getDeclaredMethod("collectHints")
+        m.isAccessible = true
+        return m.invoke(this) as List<SpiderViewModel.HintMove>
+    }
+
+    // Splitting a same-suit run onto another suit, or sliding a card between two equal spots,
+    // ranks below dealing unless it opens up something good (Leah, 2026-12-12).
+    @Test fun hintDealsRatherThanShufflingCardsAbout() {
+        val vm = newVm()
+        val stock = (0 until 10).map { c(Suit.Hearts, 2, up = false) }
+        // 7♠ could leave its 8♠ for the 8♥.
+        vm.board(padded(listOf(listOf(c(Suit.Spades, 8), c(Suit.Spades, 7)), listOf(c(Suit.Hearts, 8)))), stock)
+        val hints = vm.allHints()
+        assertEquals("stock", hints[0].sourcePileId)
+        assertEquals("tableau_1", hints[1].targetPileId)   // the split is still offered after it
+
+        // 7♠ could slide from one red 8 to the other.
+        vm.board(padded(listOf(listOf(c(Suit.Hearts, 8), c(Suit.Spades, 7)), listOf(c(Suit.Diamonds, 8)))), stock)
+        assertEquals("stock", vm.allHints()[0].sourcePileId)
+
+        // Sliding 7♥ off the 8♠ lets the 7♠ join it, so that one is worth it.
+        vm.board(padded(listOf(
+            listOf(c(Suit.Spades, 8), c(Suit.Hearts, 7)), listOf(c(Suit.Diamonds, 8)), listOf(c(Suit.Clubs, 10), c(Suit.Spades, 7))
+        )), stock)
+        val best = vm.allHints()[0]
+        assertEquals("tableau_0" to "tableau_1", best.sourcePileId to best.targetPileId)
     }
 
     // ---- Deal ----

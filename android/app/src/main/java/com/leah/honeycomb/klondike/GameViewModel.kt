@@ -291,6 +291,14 @@ class GameViewModel(
         return safeCount == 2
     }
 
+    // This card can go up to a foundation right now without ever being missed.
+    private fun canSafelyGoUp(card: Card, foundations: List<Pile>): Boolean =
+        isSafeFoundationMove(card, foundations) && foundations.any { isValidMove(listOf(card), it) }
+
+    // A column move for a card that can safely go up instead: kept in the list, but it never
+    // comes before sending the card up (same as the Mac).
+    private val parkInsteadOfUpScore = 10
+
     // Ported from evaluateImmediateMoves(depth:) — depth 0 does the real 1-ply lookahead
     // (mutate a copy of state, recurse at depth 1, discount the best follow-up score by
     // 0.8, restore state); depth 1 is just the base scored-candidate list, no recursion.
@@ -318,9 +326,10 @@ class GameViewModel(
         }
 
         if (topWaste != null) {
+            val score = if (canSafelyGoUp(topWaste, st.foundations)) parkInsteadOfUpScore else 300
             for (targetCol in st.tableau) {
                 if (isValidMove(listOf(topWaste), targetCol)) {
-                    scored.add(HintMove(topWaste, st.waste.id, targetCol.id, "Move ${topWaste.rankString}${topWaste.suit.symbol} from Waste to Tableau.") to 300)
+                    scored.add(HintMove(topWaste, st.waste.id, targetCol.id, "Move ${topWaste.rankString}${topWaste.suit.symbol} from Waste to Tableau.") to score)
                 }
             }
         }
@@ -332,6 +341,7 @@ class GameViewModel(
             if (firstFaceUpIdx == -1) continue
             for (startIdx in firstFaceUpIdx until col.cards.size) {
                 val dragStack = col.cards.subList(startIdx, col.cards.size)
+                val goesUpInstead = dragStack.size == 1 && canSafelyGoUp(dragStack[0], st.foundations)
                 for (targetCol in st.tableau) {
                     if (targetCol.id == col.id) continue
                     if (!isValidMove(dragStack, targetCol)) continue
@@ -345,11 +355,11 @@ class GameViewModel(
                     when {
                         revealsHidden -> {
                             val faceDownCount = firstFaceUpIdx
-                            scored.add(HintMove(first, col.id, targetCol.id, "Move ${first.rankString}${first.suit.symbol} — Reveal 1 face-down card.") to (500 + faceDownCount * 150 + vacateBonus))
+                            scored.add(HintMove(first, col.id, targetCol.id, "Move ${first.rankString}${first.suit.symbol} — Reveal 1 face-down card.") to (if (goesUpInstead) parkInsteadOfUpScore else 500 + faceDownCount * 150 + vacateBonus))
                         }
                         !targetCol.isEmpty -> {
                             val targetTop = targetCol.topCard!!
-                            scored.add(HintMove(first, col.id, targetCol.id, "Move ${first.rankString}${first.suit.symbol} to ${targetTop.rankString}${targetTop.suit.symbol}.") to (150 + vacateBonus))
+                            scored.add(HintMove(first, col.id, targetCol.id, "Move ${first.rankString}${first.suit.symbol} to ${targetTop.rankString}${targetTop.suit.symbol}.") to (if (goesUpInstead) parkInsteadOfUpScore else 150 + vacateBonus))
                         }
                         else -> {
                             val score = if (emptiesColumn) 50 else 150
@@ -425,7 +435,10 @@ class GameViewModel(
                     } else working
                 }
 
+                // Moving the same card again earns nothing: parking a card on a column used to
+                // be paid for the foundation move it could have made straight away.
                 val nextLevel = evaluateImmediateMoves(depth = 1, stateOverride = working)
+                    .filter { it.first.card.id != move.card.id }
 
                 val bestNext = nextLevel.maxByOrNull { it.second }
                 if (bestNext != null) {

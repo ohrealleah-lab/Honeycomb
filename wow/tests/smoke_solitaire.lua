@@ -202,6 +202,12 @@ do
     local g = position({ tableau = { { "H9" }, {}, {}, { "D1" }, {}, {}, {} }, waste = { "S8" }, stock = { "C4" } })
     local h = g:hints()
     check(#h >= 2 and h[1].to.kind == "foundation", "hints put foundation moves first")
+    -- A card that can safely go up is never sent to a column first (Leah, 2026-12-12).
+    local up = position({ tableau = { { "H4" }, { "H13" }, { "D13" }, { "C13" }, {}, {}, {} }, waste = { "C3" },
+                          foundations = { { "C1", "C2" }, { "H1", "H2" }, { "D1", "D2" }, {} } })
+    check(up:hints()[1].to.kind == "foundation", "hint: the 3 goes up, not onto the red 4")
+    local deep = position({ tableau = { { "-C4", "-C6", "-C8", "-C10", "H1" }, { "S2" }, { "H13" }, { "D13" }, { "C13" }, {}, {} } })
+    check(deep:hints()[1].to.kind == "foundation", "hint: the Ace goes up, not onto the 2 (both turn a card over)")
     -- Restart: the same deal.
     local g2 = K.new()
     local firstCard = g2.state.tableau[7][7].suit .. g2.state.tableau[7][7].rank

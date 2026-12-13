@@ -22,7 +22,7 @@ import org.junit.Test
 // Player-visible Klondike behaviour on fixed layouts, ported from Mac's KlondikeGameplayTests:
 // exact point values, the undo penalty, move legality, draw and recycle, the timed-win bonus,
 // No Stress, "no moves left", Autocomplete, and what survives a relaunch. Android has no Vegas
-// scoring (hard-off), so those Mac cases are not ported; hints are timing-dependent and skipped.
+// scoring (hard-off), so those Mac cases are not ported; hint cycling is timing-dependent and skipped.
 @OptIn(ExperimentalCoroutinesApi::class)
 class KlondikeGameplayTest : ViewModelTestBase() {
 
@@ -665,6 +665,32 @@ class KlondikeGameplayTest : ViewModelTestBase() {
         val back = newRig(rig.ds).vm
         clock.scheduler.runCurrent()
         assertTrue(back.isAutocompleteAvailable.value)
+    }
+
+    // ---- Hints ----
+
+    // Every hint in the order Hint shows them (the scoring itself; findHint runs it off the main thread).
+    @Suppress("UNCHECKED_CAST")
+    private fun GameViewModel.allHints(): List<GameViewModel.HintMove> {
+        val m = javaClass.getDeclaredMethod("collectHints")
+        m.isAccessible = true
+        return m.invoke(this) as List<GameViewModel.HintMove>
+    }
+
+    // A card that can safely go up is never sent to a column first (Leah, 2026-12-12).
+    @Test fun hintSendsACardUpBeforeParkingIt() {
+        val vm = newVm()
+        val kings = listOf(listOf(c(Suit.Hearts, 13)), listOf(c(Suit.Diamonds, 13)), listOf(c(Suit.Clubs, 13)))
+        vm.board(
+            tableau = listOf(listOf(c(Suit.Hearts, 4))) + kings, waste = listOf(c(Suit.Clubs, 3)),
+            found = mapOf(Suit.Clubs to 2, Suit.Hearts to 2, Suit.Diamonds to 2)
+        )
+        assertEquals("foundation_Clubs", vm.allHints()[0].targetPileId)   // 3♣ up, not onto the 4♥
+
+        // Even when the column move turns over a card with a deep pile under it: going up does that too.
+        val deep = listOf(4, 6, 8, 10).map { c(Suit.Clubs, it, up = false) } + c(Suit.Hearts, 1)
+        vm.board(tableau = listOf(deep, listOf(c(Suit.Spades, 2))) + kings)
+        assertTrue(vm.allHints()[0].targetPileId.startsWith("foundation"))
     }
 
     @Test fun anUnstartedDealNeverBreaksAStreakWhenReplaced() {

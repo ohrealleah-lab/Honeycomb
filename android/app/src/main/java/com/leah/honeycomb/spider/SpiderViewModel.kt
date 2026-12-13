@@ -243,6 +243,11 @@ class SpiderViewModel(
                             }
 
                             val sameSuit = topCard.suit == first.suit
+                            // Already sitting on a card one higher: moving to another suit either
+                            // splits a same-suit run or just slides sideways. Ranks below dealing
+                            // unless it opens up something good (same as the Mac).
+                            val gainsNothing = !sameSuit && k > 0 && col.cards[k - 1].faceUp &&
+                                col.cards[k - 1].rank == first.rank + 1
                             val faceDownBonus = faceDownBelow * 150
                             val vacateBonus = if (freesColumn) 250 else 0
 
@@ -263,7 +268,7 @@ class SpiderViewModel(
                                 val label = if (faceDownBelow > 0) " — Reveal 1 face-down card." else "."
                                 scored.add(HintMove(first, col.id, targetCol.id, "Move ${first.rankString}${first.suit.symbol} onto ${topCard.rankString}${topCard.suit.symbol}$label") to score)
                             } else {
-                                val score = if (faceDownBelow > 0) 600 + faceDownBonus + vacateBonus + cleanStackPenalty else 400 + vacateBonus + cleanStackPenalty
+                                val score = if (gainsNothing) 5 else if (faceDownBelow > 0) 600 + faceDownBonus + vacateBonus + cleanStackPenalty else 400 + vacateBonus + cleanStackPenalty
                                 val label = if (faceDownBelow > 0) " — Reveal 1 face-down card." else "."
                                 scored.add(HintMove(first, col.id, targetCol.id, "Move ${first.rankString}${first.suit.symbol} to ${topCard.rankString}${topCard.suit.symbol}$label") to score)
                             }
@@ -314,6 +319,9 @@ class SpiderViewModel(
                 newTableau[tgtIdx] = newTableau[tgtIdx].copy(cards = newTableau[tgtIdx].cards + dragStack)
 
                 val nextLevel = evaluateImmediateMoves(depth = 1, stateOverride = originalState.copy(tableau = newTableau))
+                    // Moving the same card again earns nothing: putting it straight back on its
+                    // run used to count as a same-suit build.
+                    .filter { it.first.card.id != move.card.id }
 
                 val bestNext = nextLevel.maxByOrNull { it.second }
                 if (bestNext != null) {

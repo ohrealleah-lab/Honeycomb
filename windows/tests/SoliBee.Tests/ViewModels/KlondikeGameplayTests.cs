@@ -892,6 +892,28 @@ public class KlondikeGameplayTests : DataSandbox
         Assert.Null(vm.ActiveHint);
     }
 
+    // A card that can safely go up is never sent to a column first (Leah, 2026-12-12).
+    [Fact]
+    public void Hint_SendsACardUp_BeforeParkingItOnAColumn()
+    {
+        var vm = Fresh();
+        Board(vm, new() { L(C(CardSuit.Hearts, 4)), L(C(CardSuit.Hearts, 13)), L(C(CardSuit.Diamonds, 13)), L(C(CardSuit.Clubs, 13)) },
+            waste: L(C(CardSuit.Clubs, 3)), found: Found(clubs: 2, diamonds: 2, hearts: 2));
+        vm.FindHint();
+        Assert.Equal(vm.Foundations[1].Id, vm.ActiveHint!.TargetPileId);   // 3♣ up, not onto the 4♥
+
+        // Even when the column move turns over a card with a deep pile under it: going up does that too.
+        var ace = C(CardSuit.Hearts, 1);
+        Board(vm, new()
+        {
+            L(C(CardSuit.Clubs, 4, up: false), C(CardSuit.Clubs, 6, up: false), C(CardSuit.Clubs, 8, up: false), C(CardSuit.Clubs, 10, up: false), ace),
+            L(C(CardSuit.Spades, 2)), L(C(CardSuit.Hearts, 13)), L(C(CardSuit.Diamonds, 13)), L(C(CardSuit.Clubs, 13))
+        });
+        vm.FindHint();
+        Assert.Equal(ace.Id, vm.ActiveHint!.Card.Id);
+        Assert.Contains(vm.Foundations, f => f.Id == vm.ActiveHint.TargetPileId);
+    }
+
     [Fact]
     public void Hint_OnABoardWithNoMoves_ShowsNothing()
     {

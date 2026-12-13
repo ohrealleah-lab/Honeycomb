@@ -1071,6 +1071,11 @@ public partial class SpiderViewModel : ObservableObject, ISolitaireGameViewModel
                         if (IsLateralMove(src, startIdx, tgt)) continue;
 
                         bool sameSuit        = subSeq[0].Suit == tgt.Cards.Last().Suit;
+                        // Already sitting on a card one higher: moving to another suit either splits
+                        // a same-suit run or just slides sideways. Ranks below dealing unless it
+                        // opens up something good (same as the Mac).
+                        bool gainsNothing    = !sameSuit && startIdx > 0 && src.Cards[startIdx - 1].IsFaceUp
+                            && src.Cards[startIdx - 1].Rank == subSeq[0].Rank + 1;
                         int faceDownBonus    = revealsHidden ? firstFaceUpIdx * 150 : 0;
                         int vacateBonus      = emptiesColumn ? 250 : 0;
                         
@@ -1086,7 +1091,7 @@ public partial class SpiderViewModel : ObservableObject, ISolitaireGameViewModel
                         }
                         int cleanStackPenalty = (!sameSuit && targetIsClean) ? -100 : 0;
 
-                        int score = (sameSuit, revealsHidden) switch
+                        int score = gainsNothing ? 5 : (sameSuit, revealsHidden) switch
                         {
                             (true,  true)  => 1000 + faceDownBonus + vacateBonus,
                             (true,  false) => 900 + vacateBonus,
@@ -1145,7 +1150,9 @@ public partial class SpiderViewModel : ObservableObject, ISolitaireGameViewModel
                     }
                     tgtCol.Cards.AddRange(dragStack);
                     
-                    var nextLevel = EvaluateImmediateMoves(1);
+                    // Moving the same card again earns nothing: putting it straight back on its
+                    // run used to count as a same-suit build.
+                    var nextLevel = EvaluateImmediateMoves(1).Where(x => x.Hint.Card.Id != move.Card.Id).ToList();
                     if (nextLevel.Count > 0)
                     {
                         int bestNextScore = nextLevel.Max(x => x.Score);

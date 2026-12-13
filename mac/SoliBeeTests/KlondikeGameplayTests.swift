@@ -27,6 +27,7 @@ struct KlondikeGameplayTests {
         isolated(testAutocompleteAvailabilityAndRun)
         isolated(testHintTexts)
         isolated(testHintCyclingAndNoRepeatOfLastMove)
+        isolated(testHintSendsACardUpBeforeParkingIt)
         isolated(testKeyboardTopRowAndSelection)
         isolated(testKeyboardAutoMoveAndEmptyColumns)
         isolated(testBannersAndMilestones)
@@ -658,6 +659,22 @@ struct KlondikeGameplayTests {
         expect(vm.activeHint?.description == "No such luck, friend! Try a new game!", "No-moves message: \(vm.activeHint?.description ?? "nil")")
         vm.clearHint()
         expect(vm.activeHint == nil, "clearHint removes it")
+    }
+
+    /// A card that can safely go up is never sent to a column first: the column move used to be
+    /// paid for the foundation move it could have made straight away (Leah, 2026-12-12).
+    static func testHintSendsACardUpBeforeParkingIt() {
+        let vm = GameViewModel()
+        board(vm, tableau: [[CovCards.card(.hearts, 4)]] + kings3(), waste: [CovCards.card(.clubs, 3)],
+              found: [.clubs: 2, .hearts: 2, .diamonds: 2])
+        var h = hintFor(vm)
+        expect(h?.targetPileId == "foundation_clubs", "3♣ goes up, not onto the 4♥: \(h?.description ?? "nil")")
+
+        // Even when the column move turns over a card with a deep pile under it: going up does that too.
+        let deep = [4, 6, 8, 10].map { CovCards.card(.clubs, $0, up: false) } + [CovCards.card(.hearts, 1)]
+        board(vm, tableau: [deep, [CovCards.card(.spades, 2)]] + kings3())
+        h = hintFor(vm)
+        expect(h?.targetPileId.hasPrefix("foundation") == true, "A♥ goes up, not onto the 2♠: \(h?.description ?? "nil")")
     }
 
     static func testHintCyclingAndNoRepeatOfLastMove() {

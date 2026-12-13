@@ -35,6 +35,7 @@ struct SpiderGameplayTests {
         isolated(testHintSuggestsEmptyColumnMoves)
         isolated(testHintPrefersSameSuitAndCycles)
         isolated(testHintFallbacksAndStockHints)
+        isolated(testHintDealsRatherThanShufflingCardsAbout)
         isolated(testHintDoesNotSuggestUndoingTheLastMove)
         isolated(testHintClearsWhenTheBoardChanges)
         isolated(testDoubleClickPicksTheBestTarget)
@@ -714,6 +715,32 @@ struct SpiderGameplayTests {
         expect(vm.findHint(), "Hint found")
         expect(vm.activeHintIsFillEmptyColumns, "Hint reports that every empty column must be filled before dealing")
         expect(vm.activeHint?.description.contains("Fill all empty columns") == true, "...with the fill-columns text")
+        vm.clearHint()
+    }
+
+    /// Splitting a same-suit run onto another suit, or sliding a card between two equal spots,
+    /// ranks below dealing unless it opens up something good (Leah, 2026-12-12).
+    static func testHintDealsRatherThanShufflingCardsAbout() {
+        let vm = SpiderViewModel()
+        let stock = (0..<10).map { _ in CovCards.card(.hearts, 2, up: false) }
+        // 7♠ could leave its 8♠ for the 8♥.
+        board(vm, padded([[CovCards.card(.spades, 8), CovCards.card(.spades, 7)], [CovCards.card(.hearts, 8)]]), stock: stock)
+        _ = vm.findHint()
+        expect(vm.activeHint?.sourcePileId == "stock", "Deal, don't split 8♠ 7♠: \(vm.activeHint?.description ?? "nil")")
+        _ = vm.findHint()
+        expect(vm.activeHint?.targetPileId == "tableau_1", "...the split is still offered after it")
+        vm.clearHint()
+        // 7♠ could slide from one red 8 to the other.
+        board(vm, padded([[CovCards.card(.hearts, 8), CovCards.card(.spades, 7)], [CovCards.card(.diamonds, 8)]]), stock: stock)
+        _ = vm.findHint()
+        expect(vm.activeHint?.sourcePileId == "stock", "Deal, don't slide 7♠ sideways: \(vm.activeHint?.description ?? "nil")")
+        vm.clearHint()
+        // Sliding 7♥ off the 8♠ lets the 7♠ join it, so that one is worth it.
+        board(vm, padded([[CovCards.card(.spades, 8), CovCards.card(.hearts, 7)], [CovCards.card(.diamonds, 8)],
+                          [CovCards.card(.clubs, 10), CovCards.card(.spades, 7)]]), stock: stock)
+        _ = vm.findHint()
+        expect(vm.activeHint?.sourcePileId == "tableau_0" && vm.activeHint?.targetPileId == "tableau_1",
+               "A slide that makes room for a same-suit build comes first: \(vm.activeHint?.description ?? "nil")")
         vm.clearHint()
     }
 

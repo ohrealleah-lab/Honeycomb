@@ -1108,6 +1108,11 @@ public final class SpiderViewModel {
                         }
                         
                         let sameSuit = topCard.suit == dragStack.first!.suit
+                        // Already sitting on a card one higher: moving to another suit either splits
+                        // a same-suit run or just slides sideways. Ranks below dealing unless it
+                        // opens up something good (Leah, 2026-12-12).
+                        let gainsNothing = !sameSuit && k > 0 && col.cards[k-1].faceUp
+                            && col.cards[k-1].rank == dragStack.first!.rank + 1
                         let faceDownBonus = faceDownBelow * 150
                         let vacateBonus = freesColumn ? 250 : 0
                         
@@ -1133,7 +1138,7 @@ public final class SpiderViewModel {
                                 description: "Move \(dragStack.first!.rankString)\(dragStack.first!.suit.symbol) onto \(topCard.rankString)\(topCard.suit.symbol)\(label)"), score))
                         } else {
                             // Cross-suit build
-                            let score = faceDownBelow > 0 ? 600 + faceDownBonus + vacateBonus + cleanStackPenalty : 400 + vacateBonus + cleanStackPenalty
+                            let score = gainsNothing ? 5 : faceDownBelow > 0 ? 600 + faceDownBonus + vacateBonus + cleanStackPenalty : 400 + vacateBonus + cleanStackPenalty
                             let label = faceDownBelow > 0 ? " — Reveal 1 face-down card." : "."
                             scored.append((SpiderHintMove(card: dragStack.first!, sourcePileId: col.id, targetPileId: targetCol.id,
                                 description: "Move \(dragStack.first!.rankString)\(dragStack.first!.suit.symbol) to \(topCard.rankString)\(topCard.suit.symbol)\(label)"), score))
@@ -1182,7 +1187,9 @@ public final class SpiderViewModel {
                     }
                     self.state.tableau[tgtIdx].cards.append(contentsOf: dragStack)
                     
-                    let nextLevel = evaluateImmediateMoves(depth: 1)
+                    // Moving the same card again earns nothing: putting it straight back on its
+                    // run used to count as a same-suit build.
+                    let nextLevel = evaluateImmediateMoves(depth: 1).filter { $0.0.card.id != move.card.id }
                     if let bestNext = nextLevel.max(by: { $0.1 < $1.1 }) {
                         let futureScore = Int(Double(bestNext.1) * 0.8)
                         enhancedScores.append((move, baseScore + futureScore))

@@ -608,7 +608,9 @@ end
 ---------------------------------------------------------------------------
 -- Hints, scored like the app's evaluateImmediateMoves/collectHints (review 3, #12): each
 -- move gets points, plus 80% of the best move it opens up (one move ahead), best first;
--- never the move that undoes your last one (unless it's the only move).
+-- never the move that undoes your last one (unless it's the only move). Moving the same card
+-- again earns no bonus, and a card that can safely go up is never sent to a column first
+-- (Leah, 2026-12-12).
 ---------------------------------------------------------------------------
 -- A move up that can't strand a card: an Ace or 2, or both opposite-colour foundations
 -- already hold the card below it (the app's isSafeFoundationMove).
@@ -622,6 +624,8 @@ function Game:isSafeFoundationMove(c)
     return safe == 2
 end
 
+local PARK_INSTEAD_OF_UP = 10   -- a column move for a card that can safely go up instead
+
 local function sameRef(a, b) return a.kind == b.kind and a.i == b.i end
 
 -- Every move the app scores, as { cards, from, to, score } (or { stock = true, score }).
@@ -630,6 +634,7 @@ local function scoredMoves(self)
     local function add(cards, from, to, score)
         out[#out + 1] = { cards = cards, from = from, to = to, score = score }
     end
+    local goesUp = {}   -- cards (by id) that can safely go up right now
     -- Up to the foundations (one target per card: any of them shows the same move).
     local sources = {}
     if #s.waste > 0 then sources[#sources + 1] = { kind = "waste" } end
@@ -640,7 +645,8 @@ local function scoredMoves(self)
             for i = 1, 4 do
                 local to = { kind = "foundation", i = i }
                 if self:isValidMove({ c }, to) then
-                    add({ c }, from, to, self:isSafeFoundationMove(c) and 1000 or 200)
+                    goesUp[c.id] = self:isSafeFoundationMove(c)
+                    add({ c }, from, to, goesUp[c.id] and 1000 or 200)
                     break
                 end
             end
@@ -651,7 +657,9 @@ local function scoredMoves(self)
     if w then
         for i = 1, 7 do
             local to = { kind = "tableau", i = i }
-            if self:isValidMove({ w }, to) then add({ w }, { kind = "waste" }, to, 300) end
+            if self:isValidMove({ w }, to) then
+                add({ w }, { kind = "waste" }, to, goesUp[w.id] and PARK_INSTEAD_OF_UP or 300)
+            end
         end
     end
     -- Tableau to tableau: every run start in the face-up part, progressive moves only.
@@ -667,7 +675,9 @@ local function scoredMoves(self)
                     if j ~= i and run and self:isValidMove(run, to) and self:isProgressive(run, from, to) then
                         local empties = k == 1
                         local vacate = empties and 250 or 0
-                        if k == first and first > 1 then
+                        if k == #col and goesUp[col[k].id] then
+                            add(run, from, to, PARK_INSTEAD_OF_UP)
+                        elseif k == first and first > 1 then
                             add(run, from, to, 500 + (first - 1) * 150 + vacate)   -- turns a card over
                         elseif #s.tableau[j] > 0 then
                             add(run, from, to, 150 + vacate)
@@ -700,7 +710,8 @@ local function lookAhead(self, m)
     for _, c in ipairs(m.cards) do dst[#dst + 1] = c end
     local best
     for _, n in ipairs(scoredMoves(self)) do
-        if not best or n.score > best then best = n.score end
+        local sameCard = not n.stock and n.cards[1].id == m.cards[1].id
+        if not sameCard and (not best or n.score > best) then best = n.score end
     end
     self.state = real
     return best
