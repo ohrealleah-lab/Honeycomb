@@ -7,6 +7,7 @@ import com.leah.honeycomb.Pile
 import com.leah.honeycomb.PileType
 import com.leah.honeycomb.PreferencesHelper
 import com.leah.honeycomb.Suit
+import com.leah.honeycomb.UndoStack
 import com.leah.honeycomb.ViewModelTestBase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -90,9 +91,10 @@ class SpiderGameplayTest : ViewModelTestBase() {
     // Every hint in the order Hint shows them (the scoring itself; findHint runs it off the main thread).
     @Suppress("UNCHECKED_CAST")
     private fun SpiderViewModel.allHints(): List<SpiderViewModel.HintMove> {
-        val m = javaClass.getDeclaredMethod("collectHints")
+        val history = javaClass.getDeclaredField("undoStack").apply { isAccessible = true }.get(this) as UndoStack<SpiderState>
+        val m = javaClass.getDeclaredMethod("collectHints", List::class.java)
         m.isAccessible = true
-        return m.invoke(this) as List<SpiderViewModel.HintMove>
+        return m.invoke(this, history.states) as List<SpiderViewModel.HintMove>
     }
 
     // Splitting a same-suit run onto another suit, or sliding a card between two equal spots,
@@ -116,6 +118,28 @@ class SpiderGameplayTest : ViewModelTestBase() {
         )), stock)
         val best = vm.allHints()[0]
         assertEquals("tableau_0" to "tableau_1", best.sourcePileId to best.targetPileId)
+    }
+
+    // 5♥ and 9♦ can each sit on a black card or in their own column, so Hint could walk
+    // round those four boards for ever. A board already seen ranks last (Leah, 2026-12-12).
+    @Test fun hintDoesNotGoInCircles() {
+        val vm = newVm()
+        vm.board(padded(listOf(listOf(c(Suit.Spades, 6)), listOf(c(Suit.Hearts, 5)),
+            listOf(c(Suit.Spades, 10)), listOf(c(Suit.Diamonds, 9)))), (0 until 20).map { c(Suit.Hearts, 2, up = false) })
+        fun move(from: Int, to: Int) = assertTrue(vm.moveCards(listOf(vm.t(from).cards.last()), vm.t(from), vm.t(to)))
+        fun top() = vm.allHints()[0].sourcePileId
+        val freesAColumn = setOf("tableau_1", "tableau_3")
+
+        assertTrue(top() in freesAColumn)
+        move(1, 0)
+        vm.undoLastAction()
+        assertTrue(top() in freesAColumn)   // undoing a move doesn't count it as seen
+
+        move(1, 0); move(3, 2); move(0, 1)
+        assertEquals("", top())   // 9♦ back to its column is a board already seen: fill the columns first
+        move(2, 3)
+        assertEquals("stock", top())   // back at the start, every move leads to a board already seen
+        assertTrue(vm.allHints()[1].sourcePileId in freesAColumn)   // still offered after it
     }
 
     // ---- Deal ----

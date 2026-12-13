@@ -38,7 +38,7 @@ Mac is the parity reference for Windows, Android and iOS (except Beekeeper, see 
 **Game behaviour**
 - Blackjack: dealer stands on all 17s and only draws while a player hand is live (not after every hand busts or a natural); dealer natural is checked at the deal; a natural pays 3:1 and only counts on an unsplit hand; one split per round, split Aces get one card.
 - A settings change that deals a new game (Klondike draw mode/Vegas, Spider suits, Beecell decks) asks "Start a new game?" first when a game is in progress. Desktop Video Poker/Blackjack have no New Game/Restart (menu items/shortcuts disabled there; also during a Honeycomb match).
-- Spider Autocomplete is offered only when simulating it finishes the game (capped at 1000 moves — the uncapped loop froze the app). Hint shows the "fill all empty columns" toast when that's the blocker.
+- Spider Autocomplete is offered only when simulating it finishes the game (capped at 1000 moves — the uncapped loop froze the app). Hint shows the "fill all empty columns" toast when that's the blocker. Hint ranks a move back to a board already seen since the last deal (from the undo history, up to 100 moves) below everything else, so it deals instead of going in circles.
 - Klondike "no moves left": immediately once the deck can't be cycled; never while Vegas allows another pass; otherwise only after the player recycles past where it was first detected.
 - Desktop timers keep running when the window is in the background; mobile pauses. Only Android saves a game in progress across launches (by decision — don't add it elsewhere). This covers the card games; Beekeeper is the exception below.
 

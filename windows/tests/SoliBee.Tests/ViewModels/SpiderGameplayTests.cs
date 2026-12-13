@@ -851,6 +851,39 @@ public class SpiderGameplayTests : DataSandbox
         Assert.Equal("Tableau_1", vm.ActiveHint.TargetPileId);
     }
 
+    // 5♥ and 9♦ can each sit on a black card or in their own column, so Hint could walk
+    // round those four boards for ever. A board already seen ranks last (Leah, 2026-12-12).
+    [Fact]
+    public void Hint_DoesNotGoInCircles()
+    {
+        var vm = Fresh();
+        Board(vm, Padded(L(C(CardSuit.Spades, 6)), L(C(CardSuit.Hearts, 5)),
+            L(C(CardSuit.Spades, 10)), L(C(CardSuit.Diamonds, 9))), FaceDownStock(20));
+        HintMove Top()
+        {
+            vm.ClearHintCycle();
+            vm.FindHint();
+            return vm.ActiveHint!;
+        }
+        string[] freesAColumn = { "Tableau_1", "Tableau_3" };
+
+        Assert.Contains(Top().SourcePileId, freesAColumn);
+        Move(vm, 1, 0);
+        vm.Undo();
+        Assert.Contains(Top().SourcePileId, freesAColumn);   // undoing a move doesn't count it as seen
+
+        Move(vm, 1, 0);
+        Move(vm, 3, 2);
+        Move(vm, 0, 1);
+        // 9♦ back to its column is a board already seen, so "fill all empty columns" comes first.
+        Assert.Equal("deal", Top().Card.Id);
+        Move(vm, 2, 3);
+        // Back at the start, every move leads to a board already seen: deal.
+        Assert.Equal("deal", Top().Card.Id);
+        vm.FindHint();
+        Assert.Contains(vm.ActiveHint!.SourcePileId, freesAColumn);   // still offered after it
+    }
+
     [Fact]
     public void Hint_FallsBackToDealOrNoMoves()
     {

@@ -1048,6 +1048,26 @@ public final class SpiderViewModel {
 
     public var debugBannerRequest: DebugBannerKind? = nil
 
+    // A move back to a board already seen since the last deal ranks below everything else,
+    // so following Hint can't go round in circles (Leah, 2026-12-12).
+    private static let seenBoardScore = 0
+
+    // The columns by card face, in any order: two boards that only swap whole columns, or
+    // two identical cards, play the same.
+    private static func boardKey(_ state: SpiderState) -> [[Int]] {
+        state.tableau.map { col in
+            col.cards.map { card in
+                let suit = Card.Suit.allCases.firstIndex(of: card.suit) ?? 0
+                return (card.faceUp ? 100 : 0) + suit * 20 + card.rank
+            }
+        }.sorted { $0.lexicographicallyPrecedes($1) }
+    }
+
+    // Read from the undo history, so a board you undid out of doesn't count as seen.
+    private func boardsSeenSinceLastDeal() -> Set<[[Int]]> {
+        Set(undoStack.states.filter { $0.stock.cards.count == state.stock.cards.count }.map(Self.boardKey))
+    }
+
     private func evaluateImmediateMoves(depth: Int = 0) -> [(SpiderHintMove, Int)] {
         var scored: [(SpiderHintMove, Int)] = []
 
@@ -1163,6 +1183,7 @@ public final class SpiderViewModel {
         if depth == 0 {
             var enhancedScores: [(SpiderHintMove, Int)] = []
             let originalState = self.state
+            let seenBoards = boardsSeenSinceLastDeal()
             
             for (move, baseScore) in scored {
                 if move.sourcePileId.isEmpty || move.sourcePileId == state.stock.id {
@@ -1187,6 +1208,12 @@ public final class SpiderViewModel {
                     }
                     self.state.tableau[tgtIdx].cards.append(contentsOf: dragStack)
                     
+                    if seenBoards.contains(Self.boardKey(self.state)) {
+                        enhancedScores.append((move, Self.seenBoardScore))
+                        self.state = originalState
+                        continue
+                    }
+
                     // Moving the same card again earns nothing: putting it straight back on its
                     // run used to count as a same-suit build.
                     let nextLevel = evaluateImmediateMoves(depth: 1).filter { $0.0.card.id != move.card.id }

@@ -36,6 +36,7 @@ struct SpiderGameplayTests {
         isolated(testHintPrefersSameSuitAndCycles)
         isolated(testHintFallbacksAndStockHints)
         isolated(testHintDealsRatherThanShufflingCardsAbout)
+        isolated(testHintDoesNotGoInCircles)
         isolated(testHintDoesNotSuggestUndoingTheLastMove)
         isolated(testHintClearsWhenTheBoardChanges)
         isolated(testDoubleClickPicksTheBestTarget)
@@ -741,6 +742,36 @@ struct SpiderGameplayTests {
         _ = vm.findHint()
         expect(vm.activeHint?.sourcePileId == "tableau_0" && vm.activeHint?.targetPileId == "tableau_1",
                "A slide that makes room for a same-suit build comes first: \(vm.activeHint?.description ?? "nil")")
+        vm.clearHint()
+    }
+
+    // 5♥ and 9♦ can each sit on a black card or in their own column, so Hint could walk
+    // round those four boards for ever. A board already seen ranks last (Leah, 2026-12-12).
+    static func testHintDoesNotGoInCircles() {
+        let vm = SpiderViewModel()
+        let stock = (0..<20).map { _ in CovCards.card(.hearts, 2, up: false) }
+        board(vm, padded([[CovCards.card(.spades, 6)], [CovCards.card(.hearts, 5)],
+                          [CovCards.card(.spades, 10)], [CovCards.card(.diamonds, 9)]]), stock: stock)
+        func move(_ from: Int, _ to: Int) {
+            vm.moveCards([vm.state.tableau[from].cards.last!], from: vm.state.tableau[from], to: vm.state.tableau[to])
+        }
+        func top() -> String {
+            vm.clearHint()
+            _ = vm.findHint()
+            defer { vm.clearHint() }
+            return "\(vm.activeHint?.sourcePileId ?? "nil")>\(vm.activeHint?.targetPileId ?? "nil")"
+        }
+        expect(top() == "tableau_1>tableau_0" || top() == "tableau_3>tableau_2", "A new board: freeing a column comes first: \(top())")
+        move(1, 0)
+        vm.undoLastAction()
+        expect(top() == "tableau_1>tableau_0" || top() == "tableau_3>tableau_2", "Undoing a move doesn't count it as seen: \(top())")
+        move(1, 0); move(3, 2); move(0, 1)
+        expect(top() == ">", "9♦ back to its column is a board already seen, so filling columns comes first: \(top())")
+        move(2, 3)
+        expect(top() == "stock>", "Back at the start, every move leads to a board already seen: deal: \(top())")
+        _ = vm.findHint()
+        _ = vm.findHint()
+        expect(vm.activeHint?.sourcePileId.hasPrefix("tableau") == true, "...and those moves are still offered after it")
         vm.clearHint()
     }
 

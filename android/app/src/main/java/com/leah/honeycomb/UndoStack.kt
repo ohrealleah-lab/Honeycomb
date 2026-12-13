@@ -19,6 +19,10 @@ class UndoStack<T>(private val capacity: Int = 100) {
         stack.clear()
     }
 
+    // A copy, safe to read from another thread.
+    val states: List<T>
+        get() = stack.toList()
+
     val canUndo: Boolean
         get() = stack.isNotEmpty()
         

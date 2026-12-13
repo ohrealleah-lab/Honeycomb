@@ -157,10 +157,11 @@ class SpiderViewModel(
         val currentActiveHint = _activeHint.value
         val currentQueue = hintQueue
         val currentIndex = hintQueueIndex
+        val earlierStates = undoStack.states // copied here: the history changes on the main thread
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
             val cycled = HintCycling.findHint(
                 current = HintCycleState(activeHint = currentActiveHint, hintQueue = currentQueue, hintQueueIndex = currentIndex),
-                collectHints = { collectHints() },
+                collectHints = { collectHints(earlierStates) },
                 label = { hint, index, total -> labeled(hint, index, total) },
                 noHintFallback = {
                     HintMove(Card(suit = Suit.Spades, rank = 1, faceUp = false), "", "", com.leah.honeycomb.Strings.get(com.leah.honeycomb.StringKey.NoHintsAvailable, bannerCatalog.currentLanguage))
@@ -199,10 +200,25 @@ class SpiderViewModel(
         return hint.copy(description = prefix + hint.description)
     }
 
+    // A move back to a board already seen since the last deal ranks below everything else,
+    // so following Hint can't go round in circles (same as the Mac).
+    private val seenBoardScore = 0
+
+    // The columns by card face, in any order: two boards that only swap whole columns, or
+    // two identical cards, play the same.
+    private fun boardKey(st: SpiderState): List<String> =
+        st.tableau.map { col ->
+            col.cards.joinToString(",") { "${if (it.faceUp) "" else "#"}${it.suit.ordinal}.${it.rank}" }
+        }.sorted()
+
+    // Read from the undo history, so a board you undid out of doesn't count as seen.
+    private fun boardsSeenSinceLastDeal(st: SpiderState, earlierStates: List<SpiderState>): Set<List<String>> =
+        earlierStates.filter { it.stock.cards.size == st.stock.cards.size }.map { boardKey(it) }.toSet()
+
     // Ported from evaluateImmediateMoves(depth:) — same-suit run extension scoring,
     // cross-suit build with a clean-stack penalty, empty-column priority (only worthwhile
     // if it reveals a face-down card), stock-deal fallback, 1-ply lookahead at depth 0.
-    private fun evaluateImmediateMoves(depth: Int = 0, stateOverride: SpiderState? = null): List<Pair<HintMove, Int>> {
+    private fun evaluateImmediateMoves(depth: Int = 0, stateOverride: SpiderState? = null, earlierStates: List<SpiderState> = emptyList()): List<Pair<HintMove, Int>> {
         val st = stateOverride ?: _state.value
         var scored = mutableListOf<Pair<HintMove, Int>>()
 
@@ -290,6 +306,7 @@ class SpiderViewModel(
         if (depth == 0) {
             val originalState = _state.value
             val enhanced = mutableListOf<Pair<HintMove, Int>>()
+            val seenBoards = boardsSeenSinceLastDeal(originalState, earlierStates)
 
             for ((move, baseScore) in scored) {
                 if (move.sourcePileId.isEmpty() || move.sourcePileId == st.stock.id) {
@@ -318,7 +335,13 @@ class SpiderViewModel(
                 newTableau[srcIdx] = newTableau[srcIdx].copy(cards = remaining)
                 newTableau[tgtIdx] = newTableau[tgtIdx].copy(cards = newTableau[tgtIdx].cards + dragStack)
 
-                val nextLevel = evaluateImmediateMoves(depth = 1, stateOverride = originalState.copy(tableau = newTableau))
+                val newState = originalState.copy(tableau = newTableau)
+                if (boardKey(newState) in seenBoards) {
+                    enhanced.add(move to seenBoardScore)
+                    continue
+                }
+
+                val nextLevel = evaluateImmediateMoves(depth = 1, stateOverride = newState)
                     // Moving the same card again earns nothing: putting it straight back on its
                     // run used to count as a same-suit build.
                     .filter { it.first.card.id != move.card.id }
@@ -336,8 +359,8 @@ class SpiderViewModel(
         return scored
     }
 
-    private fun collectHints(): List<HintMove> {
-        val scored = evaluateImmediateMoves(depth = 0)
+    private fun collectHints(earlierStates: List<SpiderState>): List<HintMove> {
+        val scored = evaluateImmediateMoves(depth = 0, earlierStates = earlierStates)
         val src = lastMoveSourceId
         val tgt = lastMoveTargetId
         val filtered = if (src != null && tgt != null) {

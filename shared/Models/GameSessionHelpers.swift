@@ -38,6 +38,7 @@ struct UndoStack<State> {
     }
 
     var isEmpty: Bool { stack.isEmpty }
+    var states: [State] { stack }
 
     mutating func push(_ state: State) {
         stack.append(state)

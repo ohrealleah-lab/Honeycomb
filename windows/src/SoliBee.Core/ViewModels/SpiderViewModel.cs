@@ -1014,6 +1014,27 @@ public partial class SpiderViewModel : ObservableObject, ISolitaireGameViewModel
         ActiveHint      = hint with { Index = shownIndex + 1, Total = _hintCycleList.Count };
     }
 
+    // A move back to a board already seen since the last deal ranks below everything else,
+    // so following Hint can't go round in circles (same as the Mac).
+    private const int SeenBoardScore = 0;
+
+    // How far back to look: the Mac's undo history holds 100 moves.
+    private const int SeenBoardsLimit = 100;
+
+    // The columns by card face, in any order: two boards that only swap whole columns, or
+    // two identical cards, play the same.
+    private static string BoardKey(IEnumerable<List<Card>> columns) =>
+        string.Join("|", columns
+            .Select(col => string.Join(",", col.Select(c => $"{(c.IsFaceUp ? "" : "#")}{(int)c.Suit}.{c.Rank}")))
+            .OrderBy(col => col, StringComparer.Ordinal));
+
+    // Read from the undo history, so a board you undid out of doesn't count as seen.
+    private HashSet<string> BoardsSeenSinceLastDeal() =>
+        _undoStack.Take(SeenBoardsLimit)
+            .Where(s => s.StockPiles.Count == StockPiles.Count)
+            .Select(s => BoardKey(s.Tableaus))
+            .ToHashSet();
+
     private List<(int Score, HintMove Hint)> EvaluateImmediateMoves(int depth = 0)
     {
         var scored = new List<(int Score, HintMove Hint)>();
@@ -1119,6 +1140,7 @@ public partial class SpiderViewModel : ObservableObject, ISolitaireGameViewModel
         if (depth == 0)
         {
             var enhancedScores = new List<(int Score, HintMove Hint)>();
+            var seenBoards = BoardsSeenSinceLastDeal();
             
             foreach (var (baseScore, move) in scored)
             {
@@ -1152,8 +1174,13 @@ public partial class SpiderViewModel : ObservableObject, ISolitaireGameViewModel
                     
                     // Moving the same card again earns nothing: putting it straight back on its
                     // run used to count as a same-suit build.
-                    var nextLevel = EvaluateImmediateMoves(1).Where(x => x.Hint.Card.Id != move.Card.Id).ToList();
-                    if (nextLevel.Count > 0)
+                    bool seen = seenBoards.Contains(BoardKey(Tableaus.Select(t => t.Cards)));
+                    var nextLevel = seen ? new() : EvaluateImmediateMoves(1).Where(x => x.Hint.Card.Id != move.Card.Id).ToList();
+                    if (seen)
+                    {
+                        enhancedScores.Add((SeenBoardScore, move));
+                    }
+                    else if (nextLevel.Count > 0)
                     {
                         int bestNextScore = nextLevel.Max(x => x.Score);
                         int futureScore = (int)(bestNextScore * 0.8);
