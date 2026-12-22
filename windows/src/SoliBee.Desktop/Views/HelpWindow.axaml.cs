@@ -59,6 +59,7 @@ public partial class HelpWindow : Window
     // (Leah, 2026-11-10) when No Stress Mode is on. Hover tips in the game stay as they are.
     private void ApplyBeekeeperVisibility(bool noStressMode)
     {
+        noStressMode &= SoliBee.Core.Services.Features.BeekeeperEnabled; // hidden in Release builds for now
         IdxBeekeeper.IsVisible = noStressMode;
         BeekeeperAnchor.IsVisible = noStressMode;
         BeekeeperSection.IsVisible = noStressMode;

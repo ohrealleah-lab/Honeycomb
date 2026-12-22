@@ -76,6 +76,11 @@ public partial class MainWindow : Window
         // without touching anything else the user has saved.
         ThemeService.MergeInDefaultThemes();
 
+        // Beekeeper is still in development: Release builds leave it out of the picker.
+        // It's the last item, so the other games' indexes don't move.
+        if (!SoliBee.Core.Services.Features.BeekeeperEnabled)
+            GameSelectionBox.Items.Remove(BeekeeperModeItem);
+
         // Restore the last game the user had open; SelectionChanged handler sets content + DataContext
         GameSelectionBox.SelectedIndex = GameModeToIndex(_coordinator.GameViewModel.Options.LastGameMode);
 
@@ -1414,7 +1419,7 @@ public partial class MainWindow : Window
         "VideoPoker"                                        => 3,
         "Blackjack"                                         => 4,
         "Honeycomb"                                         => 5,
-        "Beekeeper"                                         => 6,
+        "Beekeeper" when SoliBee.Core.Services.Features.BeekeeperEnabled => 6,
         _                                                   => 0,
     };
 

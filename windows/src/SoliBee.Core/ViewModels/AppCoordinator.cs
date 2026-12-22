@@ -258,7 +258,11 @@ public partial class AppCoordinator : ObservableObject
 
     private static string LoadLastMode()
     {
-        try { return File.Exists(LastModeFile) ? File.ReadAllText(LastModeFile).Trim() : "Klondike"; }
+        try
+        {
+            var mode = File.Exists(LastModeFile) ? File.ReadAllText(LastModeFile).Trim() : "Klondike";
+            return mode == "Beekeeper" && !Features.BeekeeperEnabled ? "Klondike" : mode;
+        }
         catch { return "Klondike"; }
     }
 
