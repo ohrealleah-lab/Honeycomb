@@ -1,9 +1,9 @@
-## Interface: 120001, 120005, 120007, 120100, 120105, 16001
+## Interface: 120001, 120005, 120007, 120100, 120105, 120107, 16001
 ## Title: Honeycomb Card Suite
 ## Notes: Honeycomb's card battle game, Solitaire, Beecell, Draw Poker and Video Blackjack in one window. Type /honeycomb to play.
 ## Notes-esES: El juego de cartas de Honeycomb, Solitario, Beecell, Póker de Descarte y Video Blackjack en una sola ventana. Escribe /honeycomb para jugar.
 ## Notes-esMX: El juego de cartas de Honeycomb, Solitario, Beecell, Póker de Descarte y Video Blackjack en una sola ventana. Escribe /honeycomb para jugar.
-## Version: 1.0.2
+## Version: 1.0.3
 ## IconTexture: Interface\AddOns\Honeycomb\Media\icon
 ## AddonCompartmentFunc: Honeycomb_OnAddonCompartmentClick
 ## SavedVariables: HoneycombDB

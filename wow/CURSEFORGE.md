@@ -11,7 +11,7 @@ written by hand; please review it.
 | Summary (short line under the name) | Five cosy card games in one window: the Honeycomb card battle, Solitaire, Beecell, Draw Poker and Video Blackjack. |
 | Category | Minigames (and Roleplay / Miscellaneous if it fits) |
 | Game versions | WoW: Forever (Interface 16001) and Retail 12.x |
-| File | `dist/Honeycomb-1.0.2.zip` (made by `make package`) |
+| File | `dist/Honeycomb-1.0.3.zip` (made by `make package`) |
 | Release type | **Release** |
 | Licence | Custom License: paste the text of `LICENSE.txt` (PolyForm Noncommercial 1.0.0), unless PolyForm is in CurseForge's list |
 
@@ -146,6 +146,20 @@ dibujados a partir de Noto Sans Symbols 2 (SIL Open Font License).
 ---
 
 ## Changelog
+
+### 1.0.3
+
+**Changed**
+- The minimap button is now on by default, and is turned on once for current players. You can
+  hide it on the Settings tab.
+- Better hints in Beecell: they keep ordered runs of cards together.
+- Better hints in Solitaire: they no longer move cards back and forth, and a card that can
+  safely go to the foundation is suggested first.
+- Updated for Retail 12.1.7.
+
+**Fixed**
+- "Still there?" style banners no longer pile up while the window is closed and then play one
+  after another when it opens.
 
 ### 1.0.2
 
